@@ -2944,7 +2944,7 @@ The `marketplace.json` install path is `"plugin"` (not `"dist/claude"`), reflect
 
 | Step | Input | Output | Shared? |
 |------|-------|--------|---------|
-| 1 | `src/agents/gse-orchestrator.md` (body) | `plugin/agents/gse-orchestrator.md` + `plugin/rules/gse-orchestrator.mdc` + `plugin/opencode/AGENTS.md` (wrapped in markers) | Body identical across 3 outputs, frontmatter/wrapper differs |
+| 1 | `src/agents/gse-orchestrator.md` (body) | `plugin/agents/gse-orchestrator.md` + `plugin/rules/gse-orchestrator.mdc` + `plugin/opencode/AGENTS.md` (wrapped in markers) | Body identical across 3 outputs, frontmatter/wrapper differs. Before writing, the marker `<!-- GSE:OPTIONS-CATALOGUE -->` is replaced by the **Command Options Catalogue** built from the `## Options` table of every `src/activities/*.md` (`options_catalogue()`); `--verify` fails if the deployed catalogue is out of sync, or if one of the 24 commands has no row in the hand-written `/gse:go` situations table |
 | 2 | `src/activities/*.md` (24) | `plugin/skills/<name>/SKILL.md` + `plugin/commands/gse-<name>.md` + `plugin/opencode/skills/<name>/SKILL.md` + `plugin/opencode/commands/gse-<name>.md` | Shared body; opencode skills inject `name:` frontmatter |
 | 3 | `src/agents/*.md` (10 specialized) | `plugin/agents/<name>.md` + `plugin/opencode/agents/<name>.md` (with `mode: subagent`) | Shared body; opencode agents get `mode: subagent`, reviewers also `steps:` + read-only `permission:` |
 | 4 | `src/templates/*` (29) | `plugin/templates/*` | Shared across platforms via `~/.gse-one` registry |

@@ -172,6 +172,35 @@ def copy_skill_with_name(src: Path, dst: Path, skill_name: str) -> None:
             content = "---".join(parts)
     write_file(dst, content)
 
+OPTIONS_MARKER = "<!-- GSE:OPTIONS-CATALOGUE -->"
+
+
+def options_catalogue() -> tuple[str, int]:
+    """Build the Command Options Catalogue from the `## Options` table of every activity (single source of truth).
+
+    Injected into the orchestrator body in place of OPTIONS_MARKER, so the orchestrator — the user's entry point —
+    always sees every option of every command. Returns (markdown, option count). `--help` and `(no args)` are skipped.
+    """
+    lines, count = [], 0
+    for p in sorted(ACTIVITIES_DIR.glob("*.md")):
+        text = p.read_text(encoding="utf-8")
+        m = re.search(r"\n## Options\n(.*?)\n## ", text, re.S)
+        if not m:
+            continue
+        items = []
+        rows = [r for r in m.group(1).splitlines() if r.startswith("|") and not re.match(r"\|\s*:?-{3}", r)]
+        for r in rows[1:]:
+            cells = [c.strip() for c in r.strip().strip("|").split("|")]
+            if len(cells) < 2 or "--help" in cells[0] or "no args" in cells[0]:
+                continue
+            flag = cells[0] if cells[0].startswith("`") else f"`{cells[0]}`"
+            items.append(f"{flag} — {cells[1]}")
+            count += 1
+        if items:
+            lines.append(f"- **`/gse:{p.stem}`**: " + " · ".join(items))
+    return "\n".join(lines), count
+
+
 def generate_command(src: Path, dst: Path, cmd_name: str) -> None:
     """Convert a SKILL.md source to a flat Cursor command file (gse-<name>.md).
 
@@ -301,11 +330,15 @@ def generate(clean: bool = False) -> None:
             print(f"  WARNING: missing {agent_file}")
     print(f"  {sum(1 for f in SPECIALIZED_AGENTS if (AGENTS_DIR / f).exists())}/{len(SPECIALIZED_AGENTS)}\n")
 
-    # 3. Generate orchestrator + .mdc from src/principles/
+    # 3. Generate orchestrator + .mdc from src/agents/gse-orchestrator.md (src/principles/ files are only counted)
     print("Methodology (from src/principles/ + src/agents/gse-orchestrator.md):")
     orchestrator_src = AGENTS_DIR / "gse-orchestrator.md"
     if orchestrator_src.exists():
         body = extract_body(orchestrator_src)
+        catalogue, n_opts = options_catalogue()
+        if OPTIONS_MARKER in body:
+            body = body.replace(OPTIONS_MARKER, catalogue)
+            print(f"  Command Options Catalogue: {n_opts} options injected")
 
         # Claude: agents/gse-orchestrator.md
         orchestrator_content = (
@@ -1622,6 +1655,27 @@ def verify() -> None:
 
     if agents < len(SPECIALIZED_AGENTS): errors.append(f"Missing {len(SPECIALIZED_AGENTS)-agents} specialized agents")
     if not orchestrator: errors.append("Missing gse-orchestrator.md")
+    if orchestrator:
+        _orch_text = (PLUGIN / "agents" / "gse-orchestrator.md").read_text(encoding="utf-8")
+        if OPTIONS_MARKER in _orch_text:
+            errors.append("Orchestrator: options catalogue marker not replaced")
+        _cat, _n = options_catalogue()
+        if _cat not in _orch_text:
+            errors.append("Orchestrator: Command Options Catalogue out of date with src/activities Options tables")
+        else:
+            print(f"  Command Options Catalogue: {_n} options, in sync with the activities")
+        _m = re.search(r"#### Situations → command \+ options.*?\n\n(.*?)\n\n", _orch_text, re.S)
+        _all = {p.stem for p in ACTIVITIES_DIR.glob("*.md")}
+        if not _m:
+            errors.append("Orchestrator: 'Situations → command + options' table missing")
+        else:
+            _tbl = _orch_text[_m.start():_m.start() + 12000].split("\n\n**")[0]
+            _covered = set(re.findall(r"/gse:([a-z]+)", _tbl)) & _all
+            _missing = sorted(_all - _covered)
+            if _missing:
+                errors.append(f"Orchestrator situations table: commands with no situation: {_missing}")
+            else:
+                print(f"  Situations table: all {len(_all)} commands have at least one situation")
     if templates == 0: errors.append("No templates found")
 
     # Claude-specific

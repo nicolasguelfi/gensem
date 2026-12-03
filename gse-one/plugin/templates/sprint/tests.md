@@ -26,6 +26,10 @@ gse:
 - **Pyramid target:** Unit {N}% / Integration {N}% / E2E {N}% / Policy {N}%
 - **Coverage target:** {N}%
 - **Framework:** {pytest | jest | ...}
+- **Rationale:** {three reasons drawn from this project: domain, risks, must-REQ priorities, quality gaps}
+- **Alternative considered:** {one credible alternative and its consequences (Now / 3 months / 1 year)}
+- **Revisit when:** {what would change this strategy: new domain or sub-domain, security-sensitive module, new HIGH quality gap, mode change}
+- **CI:** {which levels run in CI, on which event}
 
 ## Unit Tests
 

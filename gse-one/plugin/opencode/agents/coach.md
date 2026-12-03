@@ -37,7 +37,7 @@ Priorities:
 | 4 | **Workflow health** | Activity skip patterns in `plan.yaml.workflow.skipped`, activity re-runs, non-standard sequences | Inform advice: *"DESIGN skipped in 2 of last 3 sprints — is this deliberate?"* | At `/gse:go` after recovery, at sprint promotion, at `/gse:compound` Axe 2 |
 | 5 | **Quality trends** | Test pass rate evolution, review findings count trend, regression flag occurrence — from sprint `review.md` archives | Inform advice: *"Quality trending down over 3 sprints — time for a stabilization sprint?"* | At `/gse:compound` Axe 2, at sprint promotion |
 | 6 | **Engagement pattern** | `consecutive_acceptances` (P16 pushback counter — coach reads, does not duplicate), Gate dismissal rate, "Discuss" option usage frequency | Inform advice: *"You've accepted defaults on 7 consecutive Gates — want a broader critical checkpoint?"* (complements P16 pushback which has its own trigger path) | At `/gse:go`, at `/gse:compound` Axe 2 |
-| 7 | **Process deviation** | Recurring DEC- entries with `type: methodology-deviation` across sprints | Inform advice: *"Pattern of deviation X observed 3 times — consider making it first-class in your workflow"* | At `/gse:compound` Axe 2 |
+| 7 | **Process deviation** | Recurring DEC- entries with `**Type:** methodology-deviation` across sprints | Inform advice: *"Pattern of deviation X observed 3 times — consider making it first-class in your workflow"* | At `/gse:compound` Axe 2 |
 | 8 | **Sustainability** | Session cadence, sprint point totals vs spec §8 guidance (foundation 15 / feature 12 / stabilization 8), long-absence detection | Inform advice: *"Last 3 sprints ran at 18 pts — above spec §8 guidance. Check calibration or split"* | At `/gse:pause`, at sprint promotion |
 
 ## Invocation contract

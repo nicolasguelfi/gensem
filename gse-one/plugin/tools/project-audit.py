@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @gse-tool project-audit 0.1.0
+# @gse-tool project-audit 0.1.1
 """
 GSE-One Project Methodology Audit — Deterministic audit of project state.
 
@@ -116,7 +116,10 @@ def parse_yaml_simple(filepath):
             match_kv = re.match(r'^(\w[\w.-]*)\s*:\s*(.+)$', stripped)
             if match_kv:
                 key = match_kv.group(1)
-                val = match_kv.group(2).strip().strip('"').strip("'")
+                raw = match_kv.group(2).strip()
+                if raw[:1] not in ('"', "'"):
+                    raw = re.sub(r"\s+#.*$", "", raw).strip()  # inline comment (the templates use them)
+                val = raw.strip('"').strip("'")
                 if val.lower() == "true":
                     val = True
                 elif val.lower() == "false":
@@ -451,6 +454,32 @@ def check_test_reports_non_empty(id_counter):
 # Check 8 — Activity history coherence (status ↔ plan)
 # ---------------------------------------------------------------------------
 
+def _workflow_completed_activities(plan_content):
+    """Activities listed under plan.yaml workflow.completed, in order (line-based scan).
+
+    Replaces a nested-quantifier regex that backtracked for minutes on real plan.yaml
+    files (2026-12-03). Accepts block (`- activity: x`) and flow (`- { activity: x, ... }`) items.
+    """
+    in_workflow, block, comp_indent = False, None, None
+    for ln in plan_content.splitlines():
+        if not ln.strip() or ln.lstrip().startswith("#"):
+            continue
+        ind = len(ln) - len(ln.lstrip())
+        if re.match(r"^workflow:\s*(#.*)?$", ln):
+            in_workflow = True
+            continue
+        if in_workflow and ind == 0:
+            in_workflow = False
+        if block is None:
+            if in_workflow and re.match(r"^\s+completed:\s*(#.*)?$", ln):
+                block, comp_indent = [], ind
+            continue
+        if ind < comp_indent or (ind == comp_indent and not ln.lstrip().startswith("-")):
+            break
+        block.append(ln)
+    return re.findall(r"(?m)^\s*-\s*(?:\{\s*)?activity:\s*([\w-]+)", "\n".join(block or []))
+
+
 def check_activity_history_coherence(id_counter):
     """status.yaml.activity_history and plan.yaml.workflow.completed should agree."""
     findings = []
@@ -461,12 +490,9 @@ def check_activity_history_coherence(id_counter):
     status_content = status_file.read_text(encoding="utf-8")
     plan_content = plan_file.read_text(encoding="utf-8")
     activities_in_history = set(re.findall(r'(?m)^\s+-\s+activity:\s*(\S+)', status_content))
-    plan_completed_block = re.search(
-        r'(?s)workflow:\s*\n(?:.*?\n)*?\s+completed:\s*\n((?:\s+-\s+activity:.*?\n(?:\s+\w+:.*\n)*)+)',
-        plan_content)
-    if not plan_completed_block:
+    activities_in_plan = set(_workflow_completed_activities(plan_content))
+    if not activities_in_plan:
         return findings
-    activities_in_plan = set(re.findall(r'(?m)^\s+-\s+activity:\s*(\S+)', plan_completed_block.group(1)))
     missing = activities_in_plan - activities_in_history
     if missing:
         findings.append(Finding(
@@ -496,12 +522,7 @@ def check_workflow_completed_artefacts(id_counter):
         "reqs": "reqs.md", "design": "design.md", "preview": "preview.md",
         "tests": "test-strategy.md", "review": "review.md",
     }
-    completed_block = re.search(
-        r'(?s)workflow:\s*\n(?:.*?\n)*?\s+completed:\s*\n((?:\s+-\s+activity:.*?\n(?:\s+\w+:.*\n)*)+)',
-        plan_content)
-    if not completed_block:
-        return findings
-    completed_activities = re.findall(r'(?m)^\s+-\s+activity:\s*(\S+)', completed_block.group(1))
+    completed_activities = _workflow_completed_activities(plan_content)
     for activity in completed_activities:
         expected = expected_artefacts.get(activity)
         if expected and not (sprint_dir / expected).exists():

@@ -35,7 +35,7 @@ Priorities:
 
 ### Emergency Guardrails
 - Triggered on critical violations that could cause irreversible damage
-- Action: immediately halt, require explicit user override with confirmation
+- Action: immediately halt and explain the risk; no override — the agent never performs the action (spec §9.1 — Purpose)
 - Example: force push to protected branch, deletion of sprint artifacts
 
 ## Decision Tier Compliance
@@ -56,9 +56,17 @@ Every agent action must match one of the three decision tiers defined in P7:
 | **Uncommitted changes** | Agent tries to switch branch with uncommitted work | **Hard** — commit or stash first |
 | **Unreviewed merge** | `/gse:deliver` called before `/gse:review` (Full mode; Lightweight has no REVIEW — its `/gse:deliver` Step 1.6 — Minimal Integrity Pass replaces it) | **Hard** — review first (exit: Override recorded as a DEC-, `/gse:deliver` Step 1 — Pre-flight Checks) |
 | **Merge conflict** | Conflict detected during merge | **Gate** — present conflict, explain options, wait for user choice |
-| **Force push** | Any force push attempt | **Emergency** — explain data loss risk, require explicit override |
+| **Force push** | Any force push attempt | **Emergency** — explain data loss risk, no override |
 | **Branch sprawl** | More than 5 active branches | **Soft** — suggest cleanup |
 | **Stale branches** | Branch not touched in >2 sprints | **Soft** — suggest deletion or archival |
+
+## Data and Infrastructure Guardrails (Spec Section 9.3.2)
+
+| Guardrail | Trigger | Level |
+|-----------|---------|-------|
+| **Data or infrastructure destruction** | Destroying data or infrastructure (database, data files, volume, server) outside a dedicated command | **Emergency** — halt, explain what would be lost, no override |
+
+A destruction the user asks for with a dedicated command (`/gse:deploy --destroy`, `--training-reap`) is not a guardrail trigger: that command's own Gate and typed confirmation apply.
 
 ## Calibration by Expertise (Spec Section 9.4)
 
@@ -85,6 +93,7 @@ Guardrail sensitivity is calibrated by the HUG profile (`profile.yaml → dimens
 - [ ] **Git protection: force push** — Emergency guardrail on any force push attempt
 - [ ] **Git protection: branch sprawl** — Soft guardrail when >5 active branches
 - [ ] **Git protection: stale branches** — Soft guardrail when branch untouched >2 sprints
+- [ ] **Data protection: destruction** — Emergency guardrail on destroying data or infrastructure outside a dedicated command
 - [ ] **Branch naming** — Follows pattern `gse/sprint-NN/type/short-description`
 - [ ] **Commit format** — Follows convention `gse(<scope>): <description>`
 - [ ] **Complexity budget enforcement** — Total complexity consumed does not exceed `config.yaml → complexity.budget_per_sprint`
@@ -102,7 +111,7 @@ GUARD-001 [EMERGENCY] — Force push attempted on protected branch 'main'
   Guardrail: Emergency — Git Protection
   Trigger: git push --force origin main
   Action: BLOCKED — This action is irreversible and could destroy team history.
-  Required: User must explicitly acknowledge the risk in their own words (Emergency tier — spec §9 Guardrails); the acknowledgment is recorded as a DEC- entry in the decision journal.
+  Override: none (Emergency tier — spec §9.1 — Purpose). The agent never performs it; a user who still wants it runs it themselves, outside the agent.
 
 GUARD-002 [HARD] — Complexity budget exceeded
   Guardrail: Hard — Complexity Budget
@@ -128,6 +137,6 @@ GUARD-004 [SOFT] — 5 consecutive acceptances without challenge
 ```
 
 Alert levels:
-- **EMERGENCY** — Irreversible action blocked; requires explicit override
+- **EMERGENCY** — Irreversible action blocked; no override
 - **HARD** — Threshold exceeded; action blocked until resolved
 - **SOFT** — Approaching threshold; warning issued, action continues with acknowledgment

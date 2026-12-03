@@ -37,7 +37,7 @@ Consequence visibility transforms "choose A or B" into "choose A (with these pro
 
 6. **Trigger condition** — Consequence analysis is ONLY triggered for Gate-tier decisions (P7). Inform and Auto decisions do not require it (though the agent may provide brief consequence notes for Inform-tier decisions if particularly informative).
 
-7. **Decision record** — The consequence analysis becomes part of the DEC- artefact (P3, P6) for the decision, preserving the reasoning for future reference.
+7. **Decision record** — Every option is shown with its three horizons at the Gate; the DEC- entry (P3, P6) records the chosen option's horizons (`Consequence horizon:` field) and the `Excluded alternative:` line — format in `plugin/templates/decisions.md`.
 
 ## Examples
 

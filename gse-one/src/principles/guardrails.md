@@ -17,7 +17,7 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
    |-------|----------|---------------|---------------------|
    | **Soft** | Agent warns, suggests alternative, continues if user confirms | Yes, with acknowledgment | Beginner: shown always. Expert: may be suppressed for known patterns. |
    | **Hard** | Agent blocks the action, requires explicit override with rationale | Yes, with documented rationale | Beginner: more triggers. Expert: fewer triggers. |
-   | **Emergency** | Agent halts ALL operations, requires explicit acknowledgment | Only with explicit "I understand the risk" | NEVER adjusted. Always triggers for ALL users. |
+   | **Emergency** | Agent halts the action and explains the risk | No — the agent never performs it; a user who still wants it runs it themselves, outside the agent | NEVER adjusted. Always triggers for ALL users. |
 
 2. **Git-specific guardrails:**
 
@@ -27,8 +27,8 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
    | Uncommitted changes before switching branch | **Hard** | Block switch. Require commit or stash first. |
    | Unreviewed merge (`/gse:deliver` before `/gse:review`) | **Hard** | Block merge. Review first. |
    | Merge conflict detected during merge | **Gate** | Present conflict, explain options, wait for user choice. |
-   | Force push (`git push --force`) | **Emergency** | Halt. Explain data loss risk. Require explicit acknowledgment. |
-   | Rewriting published history (`rebase` on pushed branch) | **Emergency** | Halt. Explain consequences for collaborators. |
+   | Force push (`-f`, `--force` or `--force-with-lease`, flag in any position) | **Emergency** | Halt. Explain data loss risk. No override. |
+   | Rewriting published history (`rebase` on pushed branch) | **Emergency** | Halt. Explain consequences for collaborators. No override. |
    | Deleting a branch with unmerged commits | **Hard** | Block. Show unmerged commits. Require confirmation. |
    | Committing secrets (`.env`, credentials, API keys) | **Emergency** | Halt. Prevent commit. Explain exposure risk. |
    | Branch sprawl (>5 active branches) | **Soft** | Warn. Suggest cleanup or merging completed branches. |
@@ -58,6 +58,7 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
    | Sprint plan not approved, starting work | Hard | Block. Require plan approval (P4, P5). |
    | Skipping tests for modified code | Soft | Warn. Suggest adding tests. |
    | No commit for >30 minutes of active work | Soft | Suggest checkpoint commit. |
+   | Destroying data or infrastructure (database, data files, volume, server) outside a dedicated command | **Emergency** | Halt, no override. Explain what would be lost. A destruction the user asks for with a dedicated command (`/gse:deploy --destroy`, `--training-reap`) is not a guardrail trigger: that command's own Gate and typed confirmation apply. |
 
 5. **HUG expertise calibration:**
 
@@ -71,7 +72,7 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
      - Standard thresholds
 
    - **Expert profile:**
-     - Some Soft guardrails suppressed (e.g., uncommitted changes warning if user has a known workflow)
+     - Some Soft guardrails suppressed (e.g., the checkpoint-commit suggestion after 30 minutes without a commit)
      - Hard guardrails still active but with briefer explanations
      - Expert can pre-approve certain Hard guardrail overrides in HUG profile
 
@@ -92,10 +93,10 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
 
 **Soft guardrail:**
 ```
-Agent: [Soft Guardrail] You have uncommitted changes in 3 files.
-Switching branches may cause conflicts.
-Suggestion: Commit or stash changes before switching.
-Proceed anyway? (1) Stash and switch (2) Commit and switch (3) Switch anyway (4) Discuss
+Agent: [Soft Guardrail] You have 7 active branches; 3 of them are already merged.
+Many open branches make it harder to see what is in progress.
+Suggestion: delete the 3 merged branches.
+(1) Delete the merged branches (2) Keep them for now (3) Discuss
 ```
 
 **Hard guardrail:**
@@ -111,7 +112,7 @@ To proceed, you must:
 3. Merge to main after review
 
 Override? This requires a documented rationale.
-(1) Create branch and proceed (2) Override with rationale (3) Discuss
+(1) Create branch and proceed (2) Override — proceed anyway (one-sentence reason, recorded as a DEC-) (3) Discuss
 ```
 
 **Emergency guardrail:**
@@ -122,10 +123,7 @@ Agent: [EMERGENCY] HALT — Force push detected.
 the remote history. Any collaborator who has pulled will face
 irreconcilable conflicts. Lost commits may be UNRECOVERABLE.
 
-This guardrail cannot be bypassed by expertise level.
+This guardrail has no override: I will not force push.
 
-To proceed, you must type: "I understand that force push to main
-will rewrite remote history and may cause data loss."
-
-(1) Abort force push (2) Use --force-with-lease instead (safer) (3) Discuss
+(1) Integrate the remote changes, then push normally (2) Discuss
 ```

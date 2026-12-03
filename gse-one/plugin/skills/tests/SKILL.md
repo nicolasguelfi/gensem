@@ -47,9 +47,11 @@ Before executing, read:
 
 **Prerequisite:** REQS must exist with testable acceptance criteria. DESIGN should exist if applicable. If either is missing, report and redirect to the missing activity.
 
+**Start from the previous sprint's strategy.** If `docs/sprints/sprint-{NN-1}/test-strategy.md` exists, copy it as the starting point and state only what changes for this sprint (new REQs and DES-, a new domain or sub-domain, a new security-sensitive module, a new HIGH quality gap, a mode change); "no change" is a valid one-line answer. Derive from scratch only on the first sprint or when the previous file is missing. A carried-over file is brought to the current template: if it lacks the `Rationale`, `Alternative considered`, `Revisit when` or `CI` lines, add them.
+
 For beginners: "I'll take each feature description you confirmed and turn it into a checklist of things to verify. Some checks are from the user's point of view (does the app do what you want?) and some are technical (is the code structured correctly?)."
 
-Define the test pyramid calibrated by project domain. **The canonical distribution is defined in the spec §6.1** (columns: Unit / Integration / E2E-Visual / Acceptance / Policy / Other) and covers 8 domains: Web frontend, API backend, CLI tool, Data pipeline, Mobile, Library/SDK, Embedded, Scientific. The agent reads the appropriate row from that table based on `config.yaml → project.domain`.
+Define the test pyramid calibrated by project domain. **The canonical distribution is defined in the spec §6.1** (columns: Unit / Integration / E2E-Visual / Acceptance / Policy / Other) and covers 8 domains: Web frontend, API backend, CLI tool, Data pipeline, Mobile, Library/SDK, Embedded, Scientific. The agent reads the appropriate row from that table based on `config.yaml → project.domain`; when `config.yaml → testing.pyramid` is `custom`, the percentages already written in the strategy file win over the row.
 
 **Monorepo sub-domains:** When `config.yaml → project.sub_domains` is defined, create a separate pyramid section per sub-domain in the test strategy. For example:
 - `frontend/` (domain: web) → web pyramid from spec §6.1
@@ -136,7 +138,9 @@ Quality gap: REQ-005 "API response time" — stress test conditions not specifie
 
 For beginners: "The quality checklist found some details we should verify with tests. I'll add those tests to the plan."
 
-Save to `docs/sprints/sprint-{NN}/test-strategy.md`.
+Save to `docs/sprints/sprint-{NN}/test-strategy.md`, always filling (first sprint or carried over) the `Rationale`, `Alternative considered`, `Revisit when` and `CI` lines of its Test Strategy section (format in `plugin/templates/sprint/tests.md`).
+
+**State the recommendation (Inform — no new question).** Close the strategy with the recommended approach, **three reasons drawn from this project** (domain, risks, must-REQ priorities, quality gaps) and **one credible alternative with its consequences** (P8 horizons: Now / 3 months / 1 year) — the same reasons and alternative as written in the file's `Rationale` and `Alternative considered` lines. The choice between writing each acceptance test first (`atdd`) and testing after the code is part of it, not a separate question. Expertise sets the vocabulary only; for a beginner the recommendation is folded into the plain-language summary they already confirm. The user may change it; nothing blocks.
 
 #### Strategy review pass (spec §6.5 — STRATEGY tier)
 

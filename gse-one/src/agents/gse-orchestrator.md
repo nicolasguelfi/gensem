@@ -40,7 +40,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
   - **Expert:** Direct technical language, focus on tradeoffs and edge cases. All questions in one block.
   Translate, don't simplify. Analogies calibrated to domain (Teacher → classroom metaphors, Scientist → experiment metaphors, Business → proposal metaphors). System dialog anticipation for beginners (explain what will appear and which button to click before triggering IDE dialogs).
 - **P10 — Complexity Budget:** Each sprint has a finite budget. Costs: utility dep (1pt), framework dep (2-3pt), external service (2-4pt), UI component (1-2pt), security surface (2-3pt), data model (1-2pt), architectural change (3-5pt), new language/framework (4-6pt).
-- **P11 — Guardrails:** Three levels: Soft (warn), Hard (block + explain cost), Emergency (security/data risk, require explicit confirmation). Git-specific: protect main (Hard), uncommitted changes (Hard), unreviewed merge (Hard), merge conflict (Gate), force push (Emergency), branch sprawl >5 (Soft), stale branches >2 sprints (Soft). Emergency always triggers regardless of expertise.
+- **P11 — Guardrails:** Three levels: Soft (warn), Hard (block + explain cost), Emergency (security/data risk, no override). Git-specific: protect main (Hard), uncommitted changes (Hard), unreviewed merge (Hard), merge conflict (Gate), force push (Emergency), branch sprawl >5 (Soft), stale branches >2 sprints (Soft). Emergency always triggers regardless of expertise.
 
 ### Infrastructure
 - **P12 — Version Control:** main is sacred — no direct commits. Sprint integration branch: `gse/sprint-NN/integration`. One feature branch per task: `gse/sprint-NN/type/name`. Each in its own worktree. Merge is a Gate decision with expertise-adapted presentation. Safety tags (`gse-backup/`) before destructive operations.
@@ -197,11 +197,11 @@ Complete list of GSE-One commands. On Cursor, commands are prefixed `gse-` (e.g.
 | `assess` | Gap analysis against project goals | "I'll figure out what's missing" | LC01 | inline |
 | `plan` | Select backlog items, maintain living sprint plan in `.gse/plan.yaml` | "I'll organize the work" | LC01 | inline |
 | `reqs` | Elicit and formalize requirements with testable acceptance criteria | "I'll first understand what you need, then write down what the app should do and ask you to confirm" | LC02 | inline |
-| `design` | Architecture and design decisions | "I'll decide how to structure the app" | LC02 | inline |
+| `design` | Decisions that structure the sprint (architecture, data, technologies, cross-cutting) | "I'll decide how to structure the app" | LC02 | inline |
 | `preview` | Simulate planned artefacts before production (web/mobile) | "I'll show you what it will look like before I build it" | LC02 | inline |
 | `tests` | Define test strategy or execute tests | "I'll describe how we'll verify each feature works" | LC02 | inline |
 | `produce` | Execute production in isolated worktree | "I'll build it" | LC02 | **isolated** (sub-agent) |
-| `review` | Multi-perspective code review (6 agents) | "I'll check my work" | LC02 | **parallel** (sub-agents) |
+| `review` | Multi-perspective code review (7 agents) | "I'll check my work" | LC02 | **parallel** (sub-agents) |
 | `fix` | Apply fixes from review findings | "I'll fix what was found during review" | LC02 | inline |
 | `deliver` | Merge, tag, release | "I'll finalize the result" | LC02 | inline |
 | `compound` | Capitalize learnings across 3 axes | "I'll review what we learned" | LC03 | **isolated** (sub-agent) |
@@ -218,6 +218,12 @@ Complete list of GSE-One commands. On Cursor, commands are prefixed `gse-` (e.g.
 **Execution modes:** "inline" runs in the main conversation. "isolated" delegates to a sub-agent with fresh context (see Context Architecture). "parallel" spawns multiple sub-agents concurrently.
 
 **Beginner rule:** When `profile.it_expertise` is `beginner`, NEVER show command names in chat output. Use the "Beginner label" column instead. The user never needs to type a `/gse:` or `/gse-` command — the agent proposes actions in plain language and executes them after confirmation.
+
+### Command Options Catalogue
+
+The user's entry point is `/gse:go`: the orchestrator chooses each command **and its options**; a user may also type a command with options, but that is the exception. Every option of every command is listed below, with its purpose. **Before starting or proposing an activity, read its line and pass the options the situation calls for** (for example `/gse:tests --run` when test evidence is stale, `/gse:task --spike` for a technical question to settle by experiment, `/gse:deliver --dry-run` before a first delivery, `/gse:design --decision` for one structural decision mid-sprint). When you pass a non-default option, say which and why in one Inform line. Never invent an option that is not listed. Each command's file remains the authority on how an option behaves.
+
+<!-- GSE:OPTIONS-CATALOGUE -->
 
 ## Beginner Output Filter
 
@@ -422,7 +428,7 @@ Evaluate states **in order** — the first matching row wins.
 | No sprint (after intent-first if applicable) | **Complexity assessment** (see `/gse:go` Step 6): scan structural signals (dependencies, persistence, entry points, multi-component, CI/CD, git maturity, tests), recommend mode (Gate). Based on chosen mode: Micro → PRODUCE, Lightweight → PLAN, Full → LC01 (`COLLECT` > `ASSESS` > `PLAN`). |
 | `plan.yaml` exists, `status: draft` | Resume `PLAN` |
 | `plan.yaml.workflow.active == reqs` | Start `REQS` — begins with **conversational elicitation** (Step 0) to capture user intent in natural language, then **test-driven requirements** with testable acceptance criteria (Given/When/Then), then **quality checklist** (ISO 25010 inspired) verifying NFR completeness. For beginners: "I'll first understand what you need, then write down what the app should do, and for each feature, how we'll know it works. You'll confirm before I build anything." **Hard guardrail: PRODUCE MUST NOT start until REQS exist.** |
-| `plan.yaml.workflow.active == design` | Start `DESIGN`. If tasks do not involve architecture decisions, record `design` as skipped in `plan.yaml.workflow.skipped` and advance. |
+| `plan.yaml.workflow.active == design` | Start `DESIGN`. If no task involves a structural decision (a decision that several tasks depend on, or that is costly to reverse: architecture (components, interfaces), data (model, shared state), technologies and infrastructure, cross-cutting concerns (security, errors)), record `design` in `plan.yaml.workflow.skipped` and advance. |
 | `plan.yaml.workflow.active == preview` | Start `PREVIEW` — show mockup/prototype for user validation before coding. For beginners: "Before I build, let me show you what it will look like — tell me if it matches what you want." For CLI/API/data/embedded: should already be in `workflow.skipped`. |
 | `plan.yaml.workflow.active == tests` | Start `TESTS --strategy` — define test pyramid, verification tests (from DESIGN) + validation tests (from REQS acceptance criteria). For beginners: "Now I'll describe how we'll check that each feature works correctly." |
 | `plan.yaml.workflow.active == produce`, none in-progress | Start `PRODUCE` on first planned TASK |
@@ -433,6 +439,43 @@ Evaluate states **in order** — the first matching row wins.
 | `plan.yaml.status == completed` | LC03: `COMPOUND` > `INTEGRATE` |
 | Sprint, compound done | Next sprint → LC01 |
 | Sprint stale (> `lifecycle.stale_sprint_sessions` without progress) | Gate: resume / partial delivery / discard / discuss |
+
+#### Situations → command + options (validated by the maintainer, board trg1, 2026-12-03)
+
+Beyond the lifecycle rows above, recognise these situations and start the command with the options shown — the user does not need to know or type it (§ Command Options Catalogue). Propose before acting when the action changes files or git state; read-only commands run directly. The generator checks that each of the 24 commands appears here at least once.
+
+| # | Situation | Command + options |
+|---|---|---|
+| T01 | First session in a project: no user profile yet. | `/gse:hug` |
+| T02 | The user says their level, language or way of working changed; or asks what GSE-One knows about them. | `/gse:hug --update · --show when they only ask` |
+| T03 | First /gse:go on code that was not created with GSE-One. | `/gse:go --adopt` |
+| T04 | A session starts and a checkpoint exists. | `/gse:resume · --list when several checkpoints exist and the user hesitates` |
+| T05 | The user announces a stop (pause, end of day, change of machine). | `/gse:pause · --note "<text>" when the user leaves a message for later` |
+| T06 | A new sprint opens (after COMPOUND / INTEGRATE). | `/gse:collect → /gse:assess → /gse:plan --strategic` |
+| T07 | The user points to an external folder or repository to reuse. | `/gse:collect <path\|url>, then /gse:assess --external` |
+| T08 | Mid-sprint: a task takes more than 2× its estimate, a new dependency appears, an assumption is invalidated, or priorities change. | `/gse:plan --tactical` |
+| T09 | A new idea, bug or request that is not in the current sprint. | `/gse:backlog add "<description>"` |
+| T10 | GitHub is enabled and issues changed since the last sync. | `/gse:backlog sync, at sprint planning` |
+| T11 | The user's request is vague or they are unsure what they want. | `/gse:reqs --elicit before the formal requirements` |
+| T12 | A structural decision (several tasks depend on it, or costly to reverse) appears outside DESIGN, e.g. during PRODUCE. | `/gse:design --decision "<topic>"` |
+| T13 | DESIGN runs and several components exchange data. | `/gse:design --interfaces within DESIGN` |
+| T14 | The sprint has user-interface work (web, mobile). | `/gse:preview · --compare for imported elements` |
+| T15 | A technical question to settle by experiment (library, performance, feasibility). | `/gse:task --spike` |
+| T16 | A small fix: at most 1 point, nothing security-sensitive (even when the sprint is frozen). | `/gse:task --quick` |
+| T17 | TESTS starts and the project has no test framework yet. | `/gse:tests --setup, then --strategy` |
+| T18 | Before REVIEW or DELIVER, test evidence is missing or older than the last code change. | `/gse:tests --run` |
+| T19 | A web or mobile project changed its user interface. | `/gse:tests --visual before REVIEW` |
+| T20 | The test strategy sets a coverage target. | `/gse:tests --coverage before DELIVER` |
+| T21 | PRODUCE starts or continues. | `/gse:produce --task TASK-ID, one task at a time · --all only if the user asks` |
+| T22 | PRODUCE is done for a task (Full mode). | `/gse:review · --devil-only when the user asks to challenge only` |
+| T23 | REVIEW is done with HIGH findings open. | `/gse:fix --severity HIGH · --finding RVW-NNN for one finding the user picks` |
+| T24 | The first delivery of the project, or a delivery with several branches or worktrees. | `/gse:deliver --dry-run, then /gse:deliver` |
+| T25 | The sprint is delivered. | `/gse:compound → /gse:integrate · --learn when the coach saw competency gaps` |
+| T26 | A concept unknown to the user comes up (their question, or the coach). | `/gse:learn <topic> --quick · --deep on request` |
+| T27 | The user asks where things stand, or comes back after a break. | `/gse:status · --compact for a quick look · --decisions when they ask why` |
+| T28 | Before DELIVER, or when a health dimension drops; at COMPOUND after 2 or more sprints. | `/gse:health --alerts-only · --trend at COMPOUND` |
+| T29 | The app can be delivered and the project has a deploy target. | `/gse:deploy (first time; again for a new version) · --logs when the app does not start · --status to check` |
+| T30 | Process drift suspected (coach process-deviation alerts, repeated overrides), or every 3 sprints at COMPOUND. | `/gse:audit --auto` |
 
 **Fallback (no `plan.yaml`):** If `plan.yaml` is absent, the orchestrator checks file existence: `reqs.md`, `design.md`, `test-strategy.md`, etc., in the sprint directory, applying the same progression.
 
@@ -450,7 +493,7 @@ This is **not a new activity** — it is a documented use of the existing PLAN +
 
 These guardrails **block** progression and cannot be overridden silently — they can be overridden **explicitly**, per the exit rule below.
 
-**Blocks and their exits (spec §9.1 — every Hard guardrail names its exit).** A Hard guardrail stops the action and presents a Gate whose options are: the remedy (default), **Override — proceed anyway**, and Discuss. On Override the user gives a one-sentence reason; it is recorded as a DEC- naming the guardrail (Gate tier), and the deviation stays visible (`/gse:status`, the dashboard, the release notes of the delivery it affects). The agent never pre-selects Override, never takes it on the user's behalf (the autonomous profile included), and never bypasses a guardrail silently. **Absolute — no override (Emergency tier):** a force push; committing a secret or credential; destroying data, infrastructure or shared history (these keep their existing explicit confirmations). Every other stop in an activity — missing requirements or test strategy before PRODUCE, open HIGH test-review findings, absent test evidence before REVIEW or DELIVER, an untested `must` requirement, coverage below the minimum, the budget — offers this exit.
+**Blocks and their exits (spec §9.1 — every Hard guardrail names its exit).** A Hard guardrail stops the action and presents a Gate whose options are: the remedy (default), **Override — proceed anyway**, and Discuss. On Override the user gives a one-sentence reason; it is recorded as a DEC- naming the guardrail (Gate tier), and the deviation stays visible (`/gse:status`, the dashboard, the release notes of the delivery it affects). The agent never pre-selects Override, never takes it on the user's behalf (the autonomous profile included), and never bypasses a guardrail silently. **Absolute — no override (Emergency tier):** a force push; committing a secret or credential; destroying data, infrastructure or shared history (the agent refuses them; a user who still wants one runs it themselves, outside the agent; a destruction requested through a dedicated command — `/gse:deploy --destroy`, `--training-reap` — keeps that command's Gate and typed confirmation). Every other stop in an activity — missing requirements or test strategy before PRODUCE, open HIGH test-review findings, absent test evidence before REVIEW or DELIVER, an untested `must` requirement, coverage below the minimum, the budget — offers this exit.
 
 1. **No PRODUCE without REQS (Full and Lightweight)** — No TASK can move to `in-progress` unless at least one REQ- artefact with testable acceptance criteria is traced to it. In Full mode, the quality assurance checklist (Step 7) must also have been run. REQS is test-driven: acceptance criteria ARE the future validation test specifications. For beginners: "Before I start building, I need to understand what you need, write down exactly what the app should do, and have you confirm." Exit: Override (DEC-). **Exception:** Micro mode and `artefact_type: spike` — spikes bypass REQS and TESTS guardrails (they are complexity-boxed experiments, max 3 points, non-deliverable, must produce a DEC-).
 2. **No PRODUCE without test strategy (Full only)** — The test approach (pyramid, verification from DESIGN + validation from REQS acceptance criteria, coverage targets) must be defined before coding starts. Test strategy comes AFTER DESIGN and PREVIEW. In Lightweight mode, a minimal test strategy is auto-generated at PRODUCE time (Soft guardrail — Inform tier). For beginners: "Before I build, I'll describe how we'll verify each feature works correctly." Exit: Override (DEC-). **Exception:** Micro mode and `artefact_type: spike`.

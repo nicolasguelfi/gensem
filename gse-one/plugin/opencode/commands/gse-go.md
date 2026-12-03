@@ -116,7 +116,7 @@ Evaluate states **in order** — the first matching row wins.
 | No sprint defined | Sub-decision below |
 | `plan.yaml` exists, `status: draft` | Resume PLAN — present plan summary, ask for approval Gate |
 | `plan.yaml.workflow.active == reqs` | Start REQS — **test-driven requirements**: every REQ MUST include testable acceptance criteria (Given/When/Then or equivalent) and identify open technical questions. These criteria become the spec for validation tests. **Hard guardrail: PRODUCE MUST NOT start until REQS exist.** |
-| `plan.yaml.workflow.active == design` | Start DESIGN. If tasks do not involve architecture decisions (new data model, API design, component structure), record `design` in `workflow.skipped` and advance. |
+| `plan.yaml.workflow.active == design` | Start DESIGN. If no task involves a structural decision (a decision that several tasks depend on, or that is costly to reverse: architecture (components, interfaces), data (model, shared state), technologies and infrastructure, cross-cutting concerns (security, errors)), record `design` in `workflow.skipped` and advance. |
 | `plan.yaml.workflow.active == preview` | Start PREVIEW — show mockup/prototype for user validation before coding. For CLI/API/data/embedded: `preview` should already be in `workflow.skipped`. |
 | `plan.yaml.workflow.active == tests` | Start TESTS `--strategy` — define test pyramid: verification tests (from DESIGN) + validation tests (from REQS acceptance criteria). |
 | `plan.yaml.workflow.active == produce`, none in-progress | Start PRODUCE on first planned TASK |

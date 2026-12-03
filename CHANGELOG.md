@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.93.6] - 2026-12-03
+
+*Guardrails, decision journal and planning texts aligned with what GSE-One actually does.*
+
+### Added
+- Added the Emergency guardrail "destroying data or infrastructure outside a dedicated command" (P11, spec §9.3.2, guardrail-enforcer); agent-enforced, no hook.
+- Added the Command Options Catalogue to the orchestrator: every option of the 24 commands, generated from their Options tables; `--verify` checks it.
+- Added the orchestrator rule: `/gse:go` chooses each command and its options; non-default options are announced in one Inform line.
+- Added the `/gse:go` situations table (30 rows, validated board trg1): situation → command + options; `--verify` checks every command has one.
+- Added proactive triggers: pause on announced stop, backlog sync per sprint, design --interfaces, tests --visual, deliver --dry-run first, audit --auto every 3 sprints.
+- Added spec §1.2 — When GSE-One fits — and when it does not: solo + evolving scope fits; fixed-scope dated contracts and teams do not (issue #15).
+
+### Changed
+- Changed Emergency guardrails to absolute: no override, the agent never performs the action; dedicated commands (`/gse:deploy --destroy`, `--training-reap`) keep their own Gate.
+- Changed the decision journal template into the single DEC- format (Activity, Branch, Chosen, Consequence horizon, Reversibility, Review trigger, Status, Decided by); `/gse:design` and spec §11.2 follow it.
+- Changed P8: every option's horizons are shown at the Gate; only the chosen option's are recorded in the DEC-.
+- Changed the P5 Project level to the project backlog (`docs/intent.md` + `.gse/backlog.yaml`): GSE-One plans one sprint at a time.
+- Changed `/gse:design` scope: decisions that structure the sprint (architecture, data, technologies and infrastructure, cross-cutting), checked as four areas; also the DESIGN skip rule.
+- Changed `/gse:design --decision` into a cross-cutting use: one structural decision with its Gate, at any time.
+- Changed `/gse:tests --strategy` (issue #16 T1/T4): starts from the previous sprint's strategy; ends with a recommendation, three project reasons and one alternative (Inform, no new question).
+- Changed the test strategy template (#16 T3): Rationale, Alternative considered, Revisit when, CI.
+- Changed spec §6.1 (#16 T2): one line of why per domain row; `testing.pyramid: custom` now read (the strategy file's percentages win).
+
+### Fixed
+- Fixed `project-audit.py` (the `/gse:audit` engine): inline YAML comments, as in the status template, crashed it on every project.
+- Fixed `project-audit.py`: reading `plan.yaml` workflow.completed hung for minutes (regex backtracking); now a line scan, 0.2 s.
+- Fixed the orchestrator's review line: 7 reviewer agents, not 6 (issue #18).
+- Fixed the spec §9.2 — Levels Emergency example, which invited a confirmation; it now refuses a secret commit.
+- Fixed the P11 examples: uncommitted changes stay Hard (Soft example is branch sprawl); Hard exit named "Override — proceed anyway".
+- Fixed the P11 force-push row: `-f`, `--force`, `--force-with-lease`, as the hook blocks.
+- Fixed `/gse:compound`, the coach and the spec coach axes: DEC- filters cite `**Type:**` and `**Sprint:**` as the template writes them.
+
+### Removed
+- Removed `docs/project-plan.md` from P5 (nothing produced it) and the template's free-text `Consequences:` field.
+
 ## [0.93.5] - 2026-11-27
 
 ### Fixed

@@ -392,6 +392,12 @@ Most AI-native development approaches optimize **throughput**: better prompts, m
 - **Adaptivity** — the methodology calibrates itself to the human (HUG profile, P9 communication, three lifecycle modes) instead of assuming a developer persona.
 - **Integrity** — the AI itself is treated as a risk source: confidence signaling (P15), adversarial self-review and pushback encouragement (P16), falsifiable calibration constants. Frameworks that only orchestrate agents have no equivalent layer.
 
+#### When GSE-One fits — and when it does not
+
+- **Fits:** one developer working with an AI agent, a scope that evolves as the product is discovered, and planning one sprint at a time (§P5 — Planning at Every Level).
+- **Does not fit as-is:** a contract with a fixed specification, a development plan, a global acceptance-test plan and dated milestones. GSE-One plans one sprint at a time, sprints are complexity-boxed rather than time-boxed (the point-to-hour anchor of §P10 — Complexity Budget is "not a deadline"), and neither `backlog.yaml` nor `plan.yaml` carries a planned or due date (only timestamps of what already happened). Team work is not supported as a mode either (§13.3 — Team Usage).
+- Under a traditional contract, GSE-One works only inside a contractual frame kept elsewhere. Tracked in gensem issue #15 (https://github.com/nicolasguelfi/gensem/issues/15).
+
 ### 1.3 GSE-One Overview
 
 GSE-One (Generative Software Engineering One) is an AI engineering companion that guides users through the full software development lifecycle. It is implemented as a plugin for AI coding agents (Claude Code, Cursor, or any compatible agent-based IDE) and provides 24 commands covering planning, requirements, design, production, quality, delivery, deployment, and capitalization.
@@ -430,7 +436,7 @@ GSE-One is built for a fundamental asymmetry: the **user has the intent** but th
 | **Backlog** | The single list of all work items (TASK). Unplanned items are in the pool; planned items are in a sprint. |
 | **Artefact** | Any project deliverable: code, requirements, design, tests, documentation, learning notes. |
 | **Decision tier** | Every decision is classified as Auto (agent decides), Inform (agent decides + explains), or Gate (user must validate). |
-| **Guardrail** | Protection against high-consequence actions. Three levels: Soft (warn), Hard (block until override), Emergency (halt until risk acknowledgment). |
+| **Guardrail** | Protection against high-consequence actions. Three levels: Soft (warn), Hard (block until override), Emergency (halt, no override). |
 | **Health score** | A 0–10 composite metric reflecting project quality across 8 dimensions. |
 | **Worktree** | An isolated working directory per task — the user and agent can work on multiple tasks in parallel without interference. |
 | **Learning note** | A persistent, reusable course note written by the agent in the user's language, grounded in the project context. |
@@ -538,10 +544,12 @@ Planning is a cross-cutting activity, not bound to a single lifecycle phase. It 
 
 | Level | Scope | Artefact | Approval tier |
 |-------|-------|----------|---------------|
-| **Project** | Multi-sprint roadmap, major goals | Project backlog | Gate |
+| **Project** | Project backlog: goals and ordered work, no sequence of sprints | Goals in `docs/intent.md`; ordered work in `.gse/backlog.yaml` | Validated through each sprint plan's Gate |
 | **Sprint** | What to deliver this sprint, complexity budget, workflow tracking | `.gse/plan.yaml` (living) → `docs/sprints/sprint-NN/plan-summary.md` (archive at delivery) | Gate (creation), Auto (updates) |
 | **Task** | How to implement a single TASK | Inline in activity (no separate file) | Inform |
 | **Micro** | Step ordering within an activity | None (ephemeral) | Auto |
+
+GSE-One plans one sprint at a time, agile-style: it does not plan a sequence of sprints. The next sprint is chosen from the backlog at `/gse:plan --strategic`, calibrated by the previous sprint's velocity.
 
 **Re-planning triggers:** The agent proposes re-planning when:
 1. A task exceeds 2x its estimated complexity
@@ -580,7 +588,7 @@ Each TASK carries an `artefact_type` indicating what kind of deliverable it prod
 |---------------|----------|
 | `code` | Source code, scripts |
 | `requirement` | FR/NFR definitions, user stories |
-| `design` | Architecture, interface contracts |
+| `design` | Structural decisions (architecture, data, technologies, cross-cutting), interface contracts |
 | `test` | Test definitions, test code |
 | `doc` | Documentation, learning notes |
 | `config` | Configuration, infrastructure |
@@ -709,6 +717,8 @@ The consequence horizon is evaluated across all relevant dimensions (quality, co
 
 **No false certainty:** The agent MUST NOT present speculative consequence projections with the same tone as verified ones. If a 3-month projection is uncertain, it must say so: "3 months → if >100 concurrent users, migration required (~2 sprints of rework) [Moderate confidence — depends on actual user growth]".
 
+**What the decision journal records:** every option is shown with its three horizons at the Gate; the DEC- entry records the chosen option's horizons only (`Consequence horizon:` field, format in `plugin/templates/decisions.md`).
+
 **Excluded-alternative disclosure (anti-framing rule):** For every choice-Gate carrying this P8 consequence analysis (architecture, technology, data decisions — not approval or navigation Gates), the agent MUST disclose at least one credible alternative it considered and deliberately did NOT offer, with the exclusion reason (P4 pattern line `**Excluded alternative:**`). Rationale: the agent frames the option menu itself; without disclosure the user picks the best of the *shown* options, not the best option — and the devil's advocate only challenges framing a posteriori at review time. The disclosure is recorded in the DEC- entry (`Excluded alternative:` field, see `plugin/templates/decisions.md`) and audited by the devil-advocate checklist. If no credible alternative was actually set aside, the line is omitted — no ritual "none" (noise discipline).
 
 ### P9 — Adaptive Communication
@@ -781,7 +791,7 @@ Every planned task consumes points based on what it introduces (a new dependency
 The budget size is calibrated by project size and team context (via HUG). A solo beginner gets a smaller budget (fewer moving parts to manage); an expert team gets a larger one.
 
 ### P11 — Guardrails (Risk Mitigation and Traceability)
-Guardrails are the enforcement mechanism of the P7→P8→P11 risk analysis chain. They ensure that high-consequence actions are formally validated by the user and traced in the decision journal. Guardrails make cost visible and require proportional acknowledgment: Soft guardrails warn without blocking; Hard guardrails block until the user provides a documented rationale for overriding; Emergency guardrails halt operations until explicit acknowledgment of risk. See Section 9 for levels, calibration by expertise, and git-specific guardrails.
+Guardrails are the enforcement mechanism of the P7→P8→P11 risk analysis chain. They ensure that high-consequence actions are formally validated by the user and traced in the decision journal. Guardrails make cost visible and require proportional acknowledgment: Soft guardrails warn without blocking; Hard guardrails block until the user provides a documented rationale for overriding; Emergency guardrails halt the action and offer no override. See Section 9 for levels, calibration by expertise, and git-specific guardrails.
 
 **Infrastructure**
 
@@ -964,7 +974,7 @@ Beyond pedagogy (axis 1), the coach monitors seven workflow axes that observe th
 | 4 | `workflow_health` | Activity skip patterns, re-runs, non-standard sequences | Inform advice on workflow deviations |
 | 5 | `quality_trends` | Test pass rate evolution, review findings trend, regression flag occurrence | Inform advice on quality direction |
 | 6 | `engagement_pattern` | P16 `consecutive_acceptances` counter, Gate dismissal rate, "Discuss" usage | Inform advice on engagement health |
-| 7 | `process_deviation` | Recurring DEC- entries with `type: methodology-deviation` | Inform advice on sanctioning deviations |
+| 7 | `process_deviation` | Recurring DEC- entries with `**Type:** methodology-deviation` | Inform advice on sanctioning deviations |
 | 8 | `sustainability` | Session cadence, sprint point totals vs spec §8 guidance | Inform advice on pacing |
 
 Each axis is individually toggleable via `config.yaml → coach.axes.<axis_name>` (snake_case). All workflow-axis outputs are Inform-tier (never blocks). The mechanism and invocation moments are defined in design §5.17 — Additional Skill Extensions (Coach agent subsection); the agent implementation lives in `plugin/agents/coach.md`.
@@ -1278,7 +1288,7 @@ The agent also creates backlog items **automatically** during other activities (
 | Command | Activity | Description |
 |---------|----------|-------------|
 | `/gse:reqs` | **Requirements** | Define product functions and qualities (FR & NFR). Begins with conversational elicitation (Step 0) to capture user intent in natural language before formalization. Includes user stories with testable acceptance criteria for validation testing. Ends with a quality assurance checklist (ISO 25010 inspired) verifying NFR completeness and measurability |
-| `/gse:design` | **Design** | Define architecture decisions, component decomposition, interface contracts, **shared state identification** (state that must be consistent across components/pages — mandatory section with an explicit disclaimer if none), and technical choices. Produces design artefacts traced to requirements. All significant choices are logged to the decision journal |
+| `/gse:design` | **Design** | Record the decisions that structure the sprint — those several tasks depend on, or costly to reverse — in four areas: architecture, data, technologies and infrastructure, cross-cutting concerns (choices local to one task stay in PRODUCE). `--decision` records one such decision at any time (cross-cutting). Also defines component decomposition, interface contracts, **shared state identification** (state that must be consistent across components/pages — mandatory section with an explicit disclaimer if none), and technical choices. Produces design artefacts traced to requirements. All significant choices are logged to the decision journal |
 | `/gse:preview` | **Preview** | Simulate and show what the planned artefacts will look like before building them. Two variants are officially supported and chosen at activity start via a Gate: **(a) static description** (default, any domain) — wireframes, API contracts, component diagrams, user story walkthroughs written into the preview artefact, throwaway; **(b) scaffold-as-preview** (recommended for web/mobile) — minimal runnable project (framework scaffold) that becomes the base for the following `/gse:produce`, with placeholder code marked by `PREVIEW:` comments (idiomatic per language: `//`, `#`, `<!-- -->`) for later replacement. The variant choice is adapted to the project domain (web/mobile → scaffold recommended; api/cli/library/scientific → static recommended). **Sprint-level skip:** PREVIEW is legitimately skipped when the current sprint contains no user-visible or demonstrable task (foundation sprints doing infrastructure only) — recorded in `plan.yaml → workflow.skipped`, no deviation. Preview-ahead (previewing future-sprint tasks from the current sprint) is explicitly NOT supported — PREVIEW is just-in-time. See Section 5. |
 | `/gse:tests` | **Tests** | Define test strategy, write tests, set up test environment, execute test campaigns, and produce test evidence. Covers verification (unit, integration), validation (acceptance, E2E, visual), **policy** (static structural enforcement: architecture layering, license compliance, conventions — see Section 6), and dynamic constraints (accessibility, performance, compatibility). Adapts the test pyramid to the project domain. Installs required tools (test frameworks, browsers, coverage tools). Produces test campaign reports with screenshots and optional video. See Section 6 |
 | `/gse:produce` | **Produce** | **Create feature branch + worktree** for the task, then execute the production plan in the isolated worktree. All code, tests, and docs are committed to the feature branch. With `testing.strategy` `atdd` (or `auto` on a code task with acceptance criteria), the task's acceptance test is written, run and seen failing, and committed before the code; tests are then executed after production and results are attached as evidence. |
@@ -1552,6 +1562,15 @@ The agent proposes a test distribution adapted to the project type (from `config
 | **Library / SDK** | 65% | 20% | 0% | 5% | 5% | 5% (compat, docs) |
 | **Embedded** | 45% | 25% | 0% | 10% | 5% | 15% (hardware sim) |
 | **Scientific** | 35% | 20% | 0% | 30% | 5% | 10% (data quality) |
+
+**Why the rows differ** (what each domain's risk puts first):
+- **Web frontend / Mobile** — most defects show at the user's screen and across devices: E2E, visual and acceptance carry the weight.
+- **API backend** — logic and contracts sit behind the interface: unit and integration first, load and security in Other.
+- **CLI tool** — small, deterministic commands: unit tests are cheap and decisive.
+- **Data pipeline / Scientific** — the danger is a wrong number that looks right: acceptance on reference data and data-quality checks.
+- **Library / SDK** — the public API is the product: unit tests per function, compatibility across versions.
+- **Embedded** — the hardware is scarce: unit tests plus hardware simulation.
+A deviation from the row says which risk it trades for which (Inform). With `testing.pyramid: custom`, the percentages written in the project's strategy file replace the row.
 
 The **Policy** column — added in v0.35 — groups tests that **enforce structural rules** on the codebase (architecture, licenses, conventions) rather than verify behavior. A policy test scans the static state of the code (imports, dependencies, naming, file size) and produces a deterministic pass/fail that fails CI when a rule is violated. Examples: *"src/domain/** must not import src/ui/**"*, *"no GPL-licensed dependency"*, *"all public functions must have a docstring"*, *"no file > 500 lines"*. Policy tests run fast (static analysis, no runtime) and guard the codebase's **shape**, not its behaviour. The 5% baseline is indicative — projects with strict layered architecture, regulated licensing, or strong convention enforcement may raise it to 10-15%.
 
@@ -1934,9 +1953,9 @@ Guardrails are the enforcement mechanism of the risk analysis system (P7→P8→
 1. **Formal validation** — ensure that actions with significant consequences on any project dimension (quality, cost, time, security, scope) are explicitly approved by the user before execution.
 2. **Traceability** — every guarded decision is logged in the decision journal with the full risk analysis, the user's choice, and the rationale, so it can be audited and revisited.
 
-Guardrails make cost visible and require proportional acknowledgment. Soft guardrails warn without blocking. Hard guardrails block until the user provides a documented rationale. Emergency guardrails halt until explicit risk acknowledgment. The stronger the guardrail, the more explicit the acknowledgment must be.
+Guardrails make cost visible and require proportional acknowledgment. Soft guardrails warn without blocking. Hard guardrails block until the user provides a documented rationale. Emergency guardrails halt the action and offer no override. The stronger the guardrail, the higher the bar to proceed.
 
-**Every Hard guardrail names its exit.** A Hard stop presents a Gate with the remedy (default), **Override — proceed anyway** and Discuss. Override requires a one-sentence reason, recorded as a DEC- naming the guardrail, and the deviation stays visible (status, dashboard, release notes of the affected delivery). The agent never pre-selects Override and never takes it for the user. Only Emergency guardrails are absolute: a force push; committing a secret or credential; destroying data, infrastructure or shared history. Rationale: a method that traps its user is abandoned; a recorded override keeps the user in control and the deviation auditable (2026-11-21 lightness analysis).
+**Every Hard guardrail names its exit.** A Hard stop presents a Gate with the remedy (default), **Override — proceed anyway** and Discuss. Override requires a one-sentence reason, recorded as a DEC- naming the guardrail, and the deviation stays visible (status, dashboard, release notes of the affected delivery). The agent never pre-selects Override and never takes it for the user. Only Emergency guardrails are absolute: a force push; committing a secret or credential; destroying data, infrastructure or shared history. The agent refuses them and offers no override; a user who still wants one runs it themselves, outside the agent. A destruction the user asks for with a dedicated command (`/gse:deploy --destroy`, `--training-reap`) is not a guardrail trigger: that command's own Gate and typed confirmation apply. Rationale: a method that traps its user is abandoned; a recorded override keeps the user in control and the deviation auditable (2026-11-21 lightness analysis).
 
 ### 9.2 Levels
 
@@ -1944,7 +1963,7 @@ Guardrails make cost visible and require proportional acknowledgment. Soft guard
 |-------|---------|----------------|
 | **Soft** | User skips a recommended step | "Skipping tests for this feature. I'll mark it as untested and flag it in health. Proceed?" |
 | **Hard** | User makes an unrealistic scope decision | "Adding 12 features to a 1-week sprint will result in none being properly tested. I recommend picking 3. Here's how I'd prioritize: ..." |
-| **Emergency** | User's choice creates a security or data risk | "Deploying without fixing the authentication finding exposes user data. I strongly recommend fixing it first. To proceed anyway, please confirm explicitly." |
+| **Emergency** | A force push, committing a secret or credential, destroying data, infrastructure or shared history (§9.1 — Purpose) | "This commit contains an API key in `config.js`; once committed it is exposed in the history. I will not commit it. I can move the key to `.env`, which git ignores." |
 
 ### 9.3 Git-Specific Guardrails
 
@@ -1954,7 +1973,7 @@ Guardrails make cost visible and require proportional acknowledgment. Soft guard
 | Uncommitted changes | Agent tries to switch branch with uncommitted work | **Hard** — commit or stash first |
 | Unreviewed merge | `/gse:deliver` called before `/gse:review` (Full mode; in Lightweight, `/gse:deliver` Step 1.6 — Minimal Integrity Pass replaces REVIEW) | **Hard** — review first |
 | Merge conflict | Conflict detected during merge | **Gate** — present conflict, explain options, wait for user choice *(Gate is a decision tier, not a guardrail level — this row routes to a decision rather than a Soft/Hard/Emergency block; kept here for completeness of git-event coverage)* |
-| Force push | Any force push attempt | **Emergency** — explain data loss risk |
+| Force push | Any force push attempt | **Emergency** — explain data loss risk, no override |
 | Branch sprawl | More than 5 active branches | **Soft** — suggest cleanup |
 | Stale branches | Branch not touched in >2 sprints | **Soft** — suggest deletion or archival |
 
@@ -1967,6 +1986,14 @@ Guardrails make cost visible and require proportional acknowledgment. Soft guard
 | Stale test evidence | `test_evidence.timestamp` predates the latest code change in the TASK's feature branch (detected via `git log`) | **Soft** — warn and suggest re-running |
 
 These guardrails are enforced by `/gse:deliver` Step 1.5 — Test Execution Evidence.
+
+### 9.3.2 Data and Infrastructure Guardrails
+
+| Guardrail | Trigger | Level |
+|-----------|---------|-------|
+| Data or infrastructure destruction | Destroying data or infrastructure (database, data files, volume, server) outside a dedicated command (e.g., dropping a database, deleting data files, removing a volume or a server) | **Emergency** — halt, explain what would be lost, no override |
+
+A destruction the user asks for with a dedicated command (`/gse:deploy --destroy`, `--training-reap`) is not a guardrail trigger: that command's own Gate and typed confirmation apply. Enforced by the agent (no hook).
 
 ### 9.4 Calibration
 
@@ -2199,12 +2226,16 @@ The agent automatically maintains a decision journal (`.gse/decisions.md`). Its 
 ## DEC-005 — Database engine: PostgreSQL
 
 - **Sprint:** 2
+- **Type:** architectural
+- **Tier:** Gate
 - **Date:** 2026-04-10
 - **Activity:** /gse:design
-- **Tier:** Gate
 - **Branch:** gse/sprint-02/feat/data-layer
-- **Options considered:** SQLite, PostgreSQL, MongoDB
+- **Decision:** Store the data in PostgreSQL.
+- **Context:** Multi-user access is required from sprint 3 (REQ-007).
+- **Options considered:** SQLite, PostgreSQL
 - **Chosen:** PostgreSQL
+- **Excluded alternative:** MongoDB — the data is relational (joins on every screen).
 - **Rationale:** User expects >500 concurrent users within 6 months.
   SQLite would require a costly migration later.
 - **Consequence horizon:**
@@ -3048,7 +3079,7 @@ Evaluate states **in order** — the first matching row wins.
 | No sprint (after intent-first if applicable) | **Complexity assessment** (Step 6): scan structural signals (dependencies, persistence, entry points, multi-component, CI/CD, git maturity, tests), recommend mode (Gate). Based on chosen mode: Micro → PRODUCE, Lightweight → PLAN, Full → LC01 (`COLLECT` > `ASSESS` > `PLAN`). |
 | `plan.yaml` exists, `status: draft` | Resume `PLAN` |
 | `plan.yaml.workflow.active == reqs` | Start `REQS` — begins with **conversational elicitation** (Step 0) to capture user intent in natural language, then **test-driven requirements** with testable acceptance criteria (Given/When/Then) and open technical questions, then **quality assurance checklist** (Step 7, ISO 25010 inspired) verifying NFR completeness. **Hard guardrail: PRODUCE MUST NOT start until REQS exist.** |
-| `plan.yaml.workflow.active == design` | Start `DESIGN`. If tasks do not involve architecture decisions, move `design` to `workflow.skipped` and advance to PREVIEW or TESTS. |
+| `plan.yaml.workflow.active == design` | Start `DESIGN`. If no task involves a structural decision (a decision that several tasks depend on, or that is costly to reverse: architecture (components, interfaces), data (model, shared state), technologies and infrastructure, cross-cutting concerns (security, errors)), move `design` to `workflow.skipped` and advance to PREVIEW or TESTS. |
 | `plan.yaml.workflow.active == preview` | Start `PREVIEW` — show mockup/prototype for user validation before coding. For domains ∉ {web, mobile}: `preview` should already be in `workflow.skipped`. |
 | `plan.yaml.workflow.active == tests` | Start `TESTS --strategy` — define test pyramid: verification tests (from DESIGN) + validation tests (from REQS acceptance criteria). |
 | `plan.yaml.workflow.active == produce`, none in-progress | Start `PRODUCE` on first planned TASK |
@@ -3313,7 +3344,7 @@ LEARNING            /gse:learn     (reactive + proactive, cross-cutting)
 BACKLOG             /gse:backlog   (unified work items, cross-cutting)
 DISCOVERY           /gse:collect   /gse:assess
 PLANNING            /gse:plan      (cross-cutting, any level, any time)
-ENGINEERING         /gse:reqs      /gse:design     /gse:preview
+ENGINEERING         /gse:reqs      /gse:design (--decision: any time)  /gse:preview
                     /gse:tests     /gse:produce    /gse:deliver
 DEPLOYMENT          /gse:deploy
 QUALITY             /gse:review    /gse:fix

@@ -1,6 +1,6 @@
 ---
 name: audit
-description: "Audit the project for methodology drift. Detects format inconsistencies, missing evidence, skipped steps, and other deviations from the canonical methodology. Triggered manually by /gse:audit or auto-triggered by the orchestrator when drift signals accumulate (Phase 3)."
+description: "Audit the project for methodology drift. Detects format inconsistencies, missing evidence, skipped steps, and other deviations from the canonical methodology. Triggered manually by /gse:audit or auto-triggered by the orchestrator when drift signals accumulate (/gse:go situation T30)."
 ---
 
 # GSE-One Audit — Project Methodology Audit
@@ -12,7 +12,7 @@ Arguments: $ARGUMENTS
 | Flag / Sub-command | Description |
 |--------------------|-------------|
 | (no args)          | Run a complete audit (deterministic checks in Phase 1; semantic layer added in Phase 2). Generate report. Present findings and propose corrections via Gate. |
-| `--auto`           | Auto-triggered invocation (reserved for orchestrator use in Phase 3). Shorter presentation: Inform + Gate instead of full report. |
+| `--auto`           | Auto-triggered by the orchestrator (`/gse:go` situation T30: process drift suspected, or every 3 sprints at COMPOUND). Shorter presentation: Inform + Gate instead of full report. |
 | `--fix`            | Auto-apply safe LOW-severity corrections flagged `auto_fixable: true`. HIGH and MEDIUM still require per-finding confirmation. |
 | `--no-fix`         | Audit only — produce the report, no correction offered. Useful for CI or dry inspection. |
 | `--quick`          | Deterministic checks only (in Phase 1 this is identical to `(no args)` since the semantic layer is not yet available). |
@@ -79,7 +79,7 @@ Use the template `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)
 
 **Flag `--no-fix`:** skip Step 4 and Step 5 entirely. Report is written, activity terminates.
 
-**Flag `--auto` (Phase 3):** present a single Inform *"[Inform] Methodology drift detected (N HIGH, M MEDIUM, K LOW findings). Report at `{report_path}`."* + compact Gate with 3 options: "Run full audit now" / "Defer" / "Discuss". No full-report display to avoid interrupting the user's current activity.
+**Flag `--auto` (orchestrator, situation T30):** present a single Inform *"[Inform] Methodology drift detected (N HIGH, M MEDIUM, K LOW findings). Report at `{report_path}`."* + compact Gate with 3 options: "Run full audit now" / "Defer" / "Discuss". No full-report display to avoid interrupting the user's current activity.
 
 ### Step 5 — Apply corrections
 
@@ -135,7 +135,7 @@ Severity scale baseline: `HIGH` / `MEDIUM` / `LOW` (identical to review severity
 ## Invocation scenarios
 
 - **Manual by user** — `/gse:audit` invoked at any moment. Typical contexts: before `/gse:deliver` as a self-check, after suspicion of drift, periodic (weekly) review, after a training day to understand what happened.
-- **Auto by orchestrator (Phase 3)** — the orchestrator's *Methodology Audit Auto-Trigger Invariant* (documented in `plugin/agents/gse-orchestrator.md` after Phase 3 sub-proposition lands) detects drift signals in conversation history (user pushback patterns + coach correlation) and invokes `/gse:audit --auto`.
+- **Auto by orchestrator** — situation T30 of the `/gse:go` situations table (`plugin/agents/gse-orchestrator.md`): process drift suspected (coach process-deviation alerts, repeated overrides) or every 3 sprints at COMPOUND → `/gse:audit --auto`.
 - **Scheduled / CI** — `plugin/tools/project-audit.py` can be invoked directly from CI or cron for headless execution, bypassing the activity workflow entirely.
 
 ## Interaction with other activities

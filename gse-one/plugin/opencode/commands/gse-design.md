@@ -1,6 +1,6 @@
 ---
 name: "gse-design"
-description: "Define architecture decisions, component decomposition, interface contracts. Triggered by /gse:design."
+description: "Record the decisions that structure the sprint (architecture, data, technologies and infrastructure, cross-cutting concerns), component decomposition, interface contracts. Triggered by /gse:design."
 ---
 
 
@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 | Flag / Sub-command | Description |
 |--------------------|-------------|
 | (no args)          | Start design activity for the current sprint |
-| `--decision <topic>` | Log a specific architecture decision |
+| `--decision <topic>` | Record one structural decision with its Gate, at any time (cross-cutting, like `/gse:plan`), without re-running the whole activity |
 | `--show`           | Display current design document |
 | `--interfaces`     | Focus on interface contract definitions |
 | `--validate`       | Check design for completeness and consistency |
@@ -135,7 +135,7 @@ Interface: AuthModule
 
 ### Step 4 — Architecture Decisions
 
-For each significant technical choice, create a decision record as a Gate decision:
+For each decision that structures the sprint — a decision that several tasks depend on, or that is costly to reverse — create a decision record as a Gate decision. Check the four areas in turn: architecture (components, interfaces), data (model, shared state), technologies and infrastructure, cross-cutting concerns (security, errors). A choice local to one task stays in PRODUCE as an Inform-tier decision (spec §P16 — Inform-Tier Decisions Summary).
 
 ```
 Decision: DEC-{NNN} — {Topic}
@@ -166,14 +166,18 @@ Each decision is appended to `.gse/decisions.md` (the decision journal — autho
 ## DEC-{NNN} — {Topic}
 
 - **Sprint:** {NN}
+- **Type:** architectural | scope-shaping
+- **Tier:** Gate | Inform
 - **Date:** {YYYY-MM-DD}
 - **Activity:** /gse:design
-- **Tier:** Gate | Inform
 - **Branch:** {branch-name}
+- **Decision:** {what was decided, one sentence}
+- **Context:** {why this decision was needed}
 - **Options considered:** {option A}, {option B}, ...
 - **Chosen:** {selected option}
+- **Excluded alternative:** {credible option not offered + reason — omit if none}
 - **Rationale:** {why this option was chosen}
-- **Consequence horizon:**
+- **Consequence horizon:** (the chosen option's)
   - **Now:** {immediate impact}
   - **3 months:** {medium-term}
   - **1 year:** {long-term}

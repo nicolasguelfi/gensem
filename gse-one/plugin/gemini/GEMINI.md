@@ -494,7 +494,7 @@ Beyond the lifecycle rows above, recognise these situations and start the comman
 | T22 | PRODUCE is done for a task (Full mode). | `/gse:review · --devil-only when the user asks to challenge only` |
 | T23 | REVIEW is done with HIGH findings open. | `/gse:fix --severity HIGH · --finding RVW-NNN for one finding the user picks` |
 | T24 | The first delivery of the project, or a delivery with several branches or worktrees. | `/gse:deliver --dry-run, then /gse:deliver` |
-| T25 | The sprint is delivered. | `/gse:compound → /gse:integrate · --learn when the coach saw competency gaps` |
+| T25 | The sprint is delivered. | `/gse:compound (--learn when the coach saw competency gaps) → /gse:integrate` |
 | T26 | A concept unknown to the user comes up (their question, or the coach). | `/gse:learn <topic> --quick · --deep on request` |
 | T27 | The user asks where things stand, or comes back after a break. | `/gse:status · --compact for a quick look · --decisions when they ask why` |
 | T28 | Before DELIVER, or when a health dimension drops; at COMPOUND after 2 or more sprints. | `/gse:health --alerts-only · --trend at COMPOUND` |

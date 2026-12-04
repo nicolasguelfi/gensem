@@ -69,7 +69,7 @@ Contextual evaluation (not a lookup):
 
 1. Gather inputs: activity context, `learning_goals`, existing LRN, `learning_preambles[]` (from status.yaml), friction signals.
 2. Evaluate: is there non-trivial overlap between a learning goal (explicit or inferred) and what this activity will exercise?
-3. Short-circuit conditions (skip silently): topic already covered (LRN exists), previously `not-interested`, `not-now` for this activity, sprint cap reached, axis disabled.
+3. Short-circuit conditions (skip silently): topic already covered (LRN exists), previously `not-interested`, `not-now` for this topic in the current sprint, sprint cap reached, axis disabled.
 4. Otherwise: formulate a **precise topic** (not "testing" but "property-based testing, specifically relevant to the state invariants in your design") and propose a 5-option P14 preamble.
 
 ### For workflow axes (axes 2-8)
@@ -134,7 +134,7 @@ Advice messages are presented as Inform-tier — user may act, dismiss, or ignor
 - Pedagogy axis: `coach.max_preambles_per_sprint` (default **3**) — hard cap per sprint
 - Workflow axes: `coach.max_advice_per_check` (default **3**) — cap per invocation point, not per sprint
 - Per-topic permanent suppress (`not-interested` response on preamble)
-- Per-topic activity-scope suppress (`not-now` response on preamble)
+- Per-topic sprint-scope suppress (`not-now` response on preamble — no re-proposal of that topic until the next sprint)
 - Per-dimension suppress after dismissal (profile_calibration axis)
 - LRN deduplication (if LRN exists on topic, don't re-propose unless user requests refresh)
 - Empty-goals skip: if `learning_goals` is empty AND `coach.proactive_gap_detection: false`, the pedagogy axis never proposes proactively — the user must invoke `/gse:learn` manually

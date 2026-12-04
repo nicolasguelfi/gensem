@@ -103,13 +103,16 @@ Priorities:
 - [ ] **Completeness** — Each requirement states Who (stakeholder/actor), What (capability), and Why (value/rationale)
 - [ ] **Testability** — Each requirement has measurable acceptance criteria that can be verified
 - [ ] **Priority** — Requirements are classified as Must / Should / Could (MoSCoW or equivalent)
-- [ ] **Traceability** — Each requirement links to at least one design element and one test case
+- [ ] **Traceability** — Each active (not `retired`) requirement links to at least one design element and one test case
 - [ ] **Ambiguity detection** — Flag vague terms: "fast", "easy", "intuitive", "flexible", "robust", "user-friendly"
 - [ ] **Missing NFRs** — Check for gaps in: performance, security, accessibility, maintainability, scalability, availability
-- [ ] **Duplicate detection** — Identify overlapping or contradictory requirements
+- [ ] **Duplicate detection** — Identify overlapping or contradictory requirements, including across sprints: a new REQ that repeats an active REQ carried over from an earlier sprint (same `**Feature:**`) should have been a *modify* or a *replace*
+- [ ] **Feature present** — Each REQ carries a `**Feature:**` slug, chosen among the slugs already in `reqs.md` (a new slug only when none fits)
+- [ ] **Lifecycle coherence** — `supersedes (REQ-A)` on REQ-B ↔ `superseded_by (REQ-B)` on REQ-A; every `Status: retired` REQ sits in `## Retired Requirements` and is never deleted; no active REQ is superseded; REQ ids are never reused
 - [ ] **Boundary conditions** — Ensure edge cases and limits are specified (max users, max file size, timeout values)
 - [ ] **Dependency mapping** — Identify requirements that depend on other requirements and flag circular dependencies
 - [ ] **Scope creep detection** (review time) — Flag diff changes that are not traced to any REQ-
+- [ ] **Traces to a retired REQ** (review time) — A commit `Traces:`, a DES- or a TST- pointing to a REQ with `Status: retired` is a finding — MEDIUM for code or a DES-, LOW for a TST; recommend retargeting it to the REQ named in `superseded_by` (same rule as review.md Step 2c)
 - [ ] **Quality checklist completion** (review time) — Verify the quality coverage matrix is present in `reqs.md`; if absent, emit a MEDIUM finding ("Quality assurance checklist was not run during requirements phase — NFR completeness unverified")
 
 ## Output Format
@@ -119,21 +122,21 @@ Findings are reported as structured entries:
 ```
 RVW-001 [HIGH] — Requirement REQ-012 lacks acceptance criteria
   perspective: requirements-analyst
-  Location: sprint/S01/reqs.md, line 45
+  Location: docs/sprints/sprint-01/reqs.md, line 45
   Detail: "The system should respond quickly" has no measurable threshold.
   Suggestion: Define response time target, e.g., "< 200ms at p95 under 100 concurrent users."
 
 RVW-002 [MEDIUM] — Missing NFR: no accessibility requirements defined
   perspective: requirements-analyst
-  Location: sprint/S01/reqs.md (global)
+  Location: docs/sprints/sprint-01/reqs.md (global)
   Detail: No WCAG compliance level is specified for the web interface.
   Suggestion: Add NFR for WCAG 2.1 AA compliance.
 
 RVW-003 [LOW] — Requirement REQ-003 has no traceability link to tests
   perspective: requirements-analyst
-  Location: sprint/S01/reqs.md, line 18
+  Location: docs/sprints/sprint-01/reqs.md, line 18
   Detail: REQ-003 is not referenced in any test definition.
-  Suggestion: Add test case in tests.md covering REQ-003 acceptance criteria.
+  Suggestion: Add a TST- in test-strategy.md covering REQ-003 acceptance criteria.
 ```
 
 Severity levels (baseline):

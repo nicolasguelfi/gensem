@@ -100,6 +100,7 @@ Verify delivery readiness:
 1. **Review status** — Check that all sprint TASKs are ready for delivery (`backlog.yaml` TASK `status: reviewed` or `status: done` — both are terminal "ready to merge" statuses per spec §12.3 Status lifecycle). If any task has `status: in-progress`, `status: planned`, `status: review`, or `status: fixing`:
    - Report: "Task TASK-{ID} is not complete (status: {status})."
    - Present Gate: **Wait** / **Deliver partial** / **Override — deliver anyway** (for `review` or `fixing` only: the user gives a one-sentence reason, recorded as a DEC- naming the guardrail; the unreviewed TASK is listed in the release notes — orchestrator — Blocks and their exits) / **Discuss**
+   - **Deliver partial** — only the ready TASKs are delivered; every remaining TASK of the sprint is set to `status: deferred` in `backlog.yaml` (keeping `sprint: {NN}`), so `/gse:plan --strategic` Step 0.5 — Previous Sprint Analysis proposes it as carryover.
    - **Lightweight exception — `status: review` is expected, not incomplete.** Lightweight has no `/gse:review`, so a produced TASK can only be at `review` when it reaches DELIVER. In Lightweight mode, do NOT report or Gate a TASK at `status: review`: it is a delivery candidate, and Step 1.6 — Minimal Integrity Pass is what moves it to `reviewed`. The Gate above still applies in Lightweight to `in-progress`, `planned` and `fixing`.
 
 2. **Merge conflict detection** — For each feature branch, check for conflicts:
@@ -111,7 +112,7 @@ Verify delivery readiness:
 3. **Uncommitted changes** — For each active worktree, check for uncommitted work:
    - If uncommitted changes exist: report and present Gate: **Commit** / **Stash** / **Discard** / **Discuss**
 
-4. **Requirements coverage (REQ→TST traceability)** — For each REQ- in `docs/sprints/sprint-{NN}/reqs.md`, verify that at least one TST- artefact traces to it:
+4. **Requirements coverage (REQ→TST traceability)** — For each REQ- **added or changed in this sprint** in `docs/sprints/sprint-{NN}/reqs.md` (its `**Since:**` or `**Changed:**` bullet names sprint {NN}; `retired` REQs are skipped), verify that at least one TST- artefact validates it (`**Validates:**` bullet, or `**Implements:**` in older files). Look for TSTs in every sprint, not only this one: a TST stays in the sprint where it was written (`docs/sprints/sprint-*/test-strategy.md` and `tests/`, and `docs/archive/sprint-*/`). REQs carried over unchanged from earlier sprints are not checked here — the end-of-sprint check covers them (`/gse:compound` Step 4.5 — Sprint Consolidation). If the file has no `**Since:**` bullet at all (older format), check every active REQ it contains:
    - **Uncovered REQ with priority `must`** → **Hard guardrail: block delivery.** Report: "Requirement REQ-{NNN} ({description}) has no test covering it. Tests must be written before delivery." For beginners: "One of the things the app should do hasn't been verified yet. I need to add a check for it first." Gate: **Add the test now** (default) / **Override — proceed anyway** (the user gives a one-sentence reason, recorded as a DEC- naming the guardrail; orchestrator — Blocks and their exits) — the requirement is delivered untested and listed as a known limit in the release notes / **Discuss**.
    - **Uncovered REQ with priority `should` or `could`** → **Soft guardrail: warn.** Report: "Requirement REQ-{NNN} has no test. This is acceptable but noted." Add a RVW- finding.
    - **All must-priority REQs covered** → Proceed.
@@ -162,7 +163,15 @@ This step enforces the three canonical Test-Specific Guardrails defined in spec 
 
 Runs only when the project lifecycle mode is **lightweight** (`.gse/config.yaml`). Full mode is already covered by the complete devil's advocate pass in `/gse:review`; Micro mode is excluded by design (Gate-only tier for throwaway experiments — see spec §13.2 mode comparison).
 
-Lightweight has no REVIEW activity, so this is the only P16 integrity net before the code reaches `main`. Keep it minimal — this is NOT a review:
+Lightweight has no REVIEW activity, so this is the only P16 integrity net before the code reaches `main`. Keep it minimal — this is NOT a review.
+
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/devil-advocate.md` in `delivery-integrity` mode, spawned in a fresh sub-agent context: it must not inherit the reasoning that produced the code.
+- **Checks** — the restricted checklist of `## Mode: delivery-integrity` in `plugin/agents/devil-advocate.md` (nothing else).
+- **Returns** — at most 5 RVW-NNN `[AI-INTEGRITY]` findings with `perspective: devil-advocate`, to the orchestrator; routed by item 4 below (MEDIUM/LOW land in the release notes).
+- **If it cannot be spawned** — run the pass inline AND emit an Inform note (*"[Inform] Devil's advocate pass running inline — sub-agent spawn unavailable on this runtime."*), and record `DA execution: inline-degraded` (item 5), same pattern as `/gse:review` Step 3 — Devil's Advocate.
+
+Steps:
 
 1. **Spawn the devil-advocate in `delivery-integrity` mode** (`"$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/devil-advocate.md"`) in a fresh sub-agent context (same isolation contract as review.md Step 3 — inline fallback allowed with the Inform note, execution mode traced).
 2. Input: the sprint diff (`git diff main...HEAD --stat` + changed files) and the sprint artefacts.
@@ -279,7 +288,9 @@ If `config.yaml` field `post_tag_hook` is configured:
 Remove backup tags older than `backup_retention_days` (default: 30):
 
 1. List tags matching `gse-backup/*` with `git tag -l "gse-backup/*"`
-2. For each tag older than the retention period, delete it with `git tag -d <tag>`
+2. For each tag older than the retention period, delete it with `git tag -d <tag>` — **never** the tags of the sprint being delivered (`gse-backup/sprint-{NN}-*`), whatever their age.
+
+Backup tags are lightweight tags and carry no date of their own: their age is approximated by the date of the commit they point to (`git log -1 --format=%cI <tag>`), so a tag on an old commit may look older than it is.
 
 ### Step 9 — Finalize
 
@@ -293,6 +304,6 @@ Remove backup tags older than `backup_retention_days` (default: 30):
    - Version tagged (if applicable)
    - Branches cleaned
    - Plan snapshot: `docs/sprints/sprint-{NN}/plan-summary.md`
-   - Next step: propose `/gse:compound`
+   - Next step: propose `/gse:compound` — besides capturing lessons, it prepares the next sprint's starting files and checks that every requirement still has its tests (`/gse:compound` Step 4.5 — Sprint Consolidation)
 9.5 **Answer advisor tickets** — for each TASK delivered in this sprint with `origin: advisor` and a `github_issue`: `gh issue comment <N> --body "Delivered in <tag> (TASK-NNN)"` then `gh issue close <N> --reason completed` (spec §12.3 — Unified Backlog, "External advisor tickets"). `gh` unavailable → one Inform line; the issue stays open and the next delivery retries.
 9.6 **Regenerate dashboard** — Run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/dashboard.py"` to update `docs/dashboard.html` with delivery status and release info.

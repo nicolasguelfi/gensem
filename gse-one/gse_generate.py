@@ -331,7 +331,7 @@ def generate(clean: bool = False) -> None:
     print(f"  {sum(1 for f in SPECIALIZED_AGENTS if (AGENTS_DIR / f).exists())}/{len(SPECIALIZED_AGENTS)}\n")
 
     # 3. Generate orchestrator + .mdc from src/agents/gse-orchestrator.md (src/principles/ files are only counted)
-    print("Methodology (from src/principles/ + src/agents/gse-orchestrator.md):")
+    print("Methodology (orchestrator from src/agents/gse-orchestrator.md; src/principles/ counted):")
     orchestrator_src = AGENTS_DIR / "gse-orchestrator.md"
     if orchestrator_src.exists():
         body = extract_body(orchestrator_src)

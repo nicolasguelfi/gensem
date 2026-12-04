@@ -16,7 +16,7 @@ Planning is not overhead — it is the mechanism by which complexity is managed,
    | Level | Scope | Artefact | Frequency |
    |-------|-------|----------|-----------|
    | **Project** | Project backlog: goals and ordered work, no sequence of sprints | Goals in `docs/intent.md`; ordered work in `.gse/backlog.yaml` | Intent at project start; backlog revised at every sprint |
-   | **Sprint** | Sprint goals, selected backlog items, workflow tracking | `.gse/plan.yaml` (living) → `docs/sprints/sprint-NN/plan-summary.md` (archive at delivery) | Created at sprint start, maintained continuously, archived at delivery |
+   | **Sprint** | Sprint goals, selected backlog items, workflow tracking | `.gse/plan.yaml` (living) → `docs/sprints/sprint-NN/plan-summary.md` (archive at delivery) | Created at sprint start (reading the previous sprint's alignment report, `docs/sprints/sprint-NN/alignment.md`, at `/gse:plan` Step 0.7 — Alignment Report), maintained continuously, archived at delivery |
    | **Task** | Implementation approach for a single task | Inline in task artefact or commit message | Before each task |
    | **Micro** | Step-by-step approach within a task | Agent's reasoning (visible on request) | Continuous |
 

@@ -1,6 +1,7 @@
 .git
 .gitignore
 .gse/
+.worktrees
 .venv
 venv
 env

@@ -38,6 +38,21 @@ Before executing, read:
 
 ## Workflow
 
+### Step 0 — Sprint Freeze Check (Hard guardrail)
+
+Before any other work, verify the current sprint is writeable (orchestrator — Sprint Freeze Invariant; spec §14.3 — lifecycle guardrail 3 "Sprint Freeze"). Read `.gse/plan.yaml`. If absent (Micro mode), skip this check. If `plan.yaml.status == active`, proceed to Step 1. If `plan.yaml.status ∈ {completed, abandoned}`, the current sprint is **frozen**: do NOT write into `docs/sprints/sprint-{NN}/`. Present the Sprint Freeze Gate:
+
+> **Question:** The current sprint (S{NN}) plan status is `{completed|abandoned}` — it is frozen. Its sprint artefacts cannot be changed.
+>
+> **Options:**
+> 1. **Start next sprint now** (recommended, default) — I'll run the next-sprint opening sequence: in Lightweight mode `/gse:plan --strategic`; in Full mode `/gse:collect` > `/gse:assess` > `/gse:plan --strategic`. Once Sprint S{NN+1} is active, I'll run `/gse:tests` there.
+> 2. **Cancel** — Abort this `/gse:tests` invocation. No changes will be made.
+> 3. **Discuss** — Explore the trade-offs.
+
+On option 1: invoke the mode-appropriate opening sequence inline; after promotion, re-read `.gse/status.yaml → current_sprint` and `.gse/plan.yaml → status`, then proceed to Step 1 in the new sprint context. On option 2: stop execution. On option 3: explain the Sprint Freeze invariant, then re-present the Gate.
+
+*Note — no Quick fix option here (unlike `/gse:task` and `/gse:produce`): this activity writes sprint artefacts, not code, so the quick path (`/gse:task --quick`) does not apply.*
+
 ### Step 1 — Strategy (`--strategy`)
 
 **Test strategy is derived from three sources:**
@@ -47,7 +62,11 @@ Before executing, read:
 
 **Prerequisite:** REQS must exist with testable acceptance criteria. DESIGN should exist if applicable. If either is missing, report and redirect to the missing activity.
 
-**Start from the previous sprint's strategy.** If `docs/sprints/sprint-{NN-1}/test-strategy.md` exists, copy it as the starting point and state only what changes for this sprint (new REQs and DES-, a new domain or sub-domain, a new security-sensitive module, a new HIGH quality gap, a mode change); "no change" is a valid one-line answer. Derive from scratch only on the first sprint or when the previous file is missing. A carried-over file is brought to the current template: if it lacks the `Rationale`, `Alternative considered`, `Revisit when` or `CI` lines, add them.
+**Start from the previous sprint's strategy.** The `## Test Strategy` and `## Test Data` sections are carried from sprint to sprint; the TST definitions stay in the sprint that wrote them.
+- **Seeded file** (`docs/sprints/sprint-{NN}/test-strategy.md` with `gse.status: seeded`, written by `/gse:compound` Step 4.5 — Sprint Consolidation) → it already holds the carried strategy: **review it, do not re-copy it**. Set `status: draft` on the first edit and keep `carried_from`.
+- **No file in the current sprint** → copy the `## Test Strategy` and `## Test Data` sections of the latest `test-strategy.md` found in `docs/sprints/` or `docs/archive/` (highest sprint number, looking back past sprints without one). No question is asked.
+
+Either way, state only what changes for this sprint (new or changed REQs and DES-, a new domain or sub-domain, a new security-sensitive module, a new HIGH quality gap, a mode change); "no change" is a valid one-line answer. Derive from scratch only on the first sprint or when no earlier file exists. A carried-over file is brought to the current template: if it lacks the `Rationale`, `Alternative considered`, `Revisit when` or `CI` lines, add them.
 
 For beginners: "I'll take each feature description you confirmed and turn it into a checklist of things to verify. Some checks are from the user's point of view (does the app do what you want?) and some are technical (is the code structured correctly?)."
 
@@ -70,12 +89,16 @@ The strategy document defines:
 
 **This is the concrete link between test-driven requirements and test execution.**
 
-For each acceptance criterion (Given/When/Then) in `reqs.md`, create a corresponding TST- artefact:
+`reqs.md` holds every REQ of the project (carried over from sprint to sprint). Derive TSTs **only for the REQs that are new or changed this sprint** (`**Since:**` or `**Changed:**` = current sprint) — older REQs keep the TSTs written in earlier sprints:
+- **Changed REQ** → re-check its existing TSTs (found in any sprint, archive included): update or replace those whose Given/When/Then no longer matches.
+- **Retired REQ** → flag each TST that still validates it: retarget it to the REQ that supersedes it, or mark it retired. Never derive a new TST for a retired REQ.
+
+For each acceptance criterion (Given/When/Then) of these REQs, create a corresponding TST- artefact:
 
 1. **One TST per scenario** — Each Given/When/Then scenario in a REQ becomes at least one test
-2. **Naming** — Reference the REQ: e.g., `TST-001` validates `REQ-001` scenario 1
+2. **Naming** — TST ids are project-unique, never reused: next id = highest TST number in any sprint (`docs/sprints/` and `docs/archive/`) + 1. The `**Level:**` bullet, not the number, tells the level.
 3. **Exact conditions** — The test MUST check the exact conditions stated in the criterion, not a different interpretation
-4. **Traceability** — Each TST carries `traces: { validates: [REQ-NNN] }`
+4. **Traceability** — Each TST in `test-strategy.md` carries a `- **Validates:** REQ-NNN` bullet (standalone TST files: `traces.validates: [REQ-NNN]`)
 5. **Distinction from verification tests** — Validation tests (from REQS) verify the app does what the user asked. Verification tests (from DESIGN) verify the code is built correctly. Both appear in the test campaign summary but are clearly labeled.
 
 Example derivation:
@@ -86,14 +109,14 @@ REQ-003 — Filter books by month read
               Then only the 2 March books appear
   
   → TST-007: filterByMonth returns only March books
-    traces: { validates: [REQ-003] }
+    **Validates:** REQ-003
 
   Scenario 2: Given no books read in April,
               When filtering by "April 2026", 
               Then an empty list is shown
   
   → TST-008: filterByMonth returns empty for month with no data
-    traces: { validates: [REQ-003] }
+    **Validates:** REQ-003
 ```
 
 For beginners: "For each feature you confirmed in the requirements, I'll create a test that checks it works exactly as described."
@@ -150,6 +173,12 @@ After saving the strategy, check the auto-trigger conditions. The strategy revie
 - The flag `--review-strategy` or `--deep-review` was passed
 
 When the review fires, spawn the `test-strategist` sub-agent (see `plugin/agents/test-strategist.md`, "Strategy checklist") on the just-saved `test-strategy.md`. Findings are tagged `[STRATEGY]` and written into `docs/sprints/sprint-{NN}/review.md` using the standard RVW-NNN format. HIGH findings block `/gse:produce` (Hard guardrail) until resolved; MEDIUM / LOW warn but do not block.
+
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/test-strategist.md`, spawned in a fresh sub-agent context to challenge the strategy before any test is written against it.
+- **Checks** — the "Strategy checklist" of `plugin/agents/test-strategist.md` (tier STRATEGY).
+- **Returns** — RVW-NNN findings with `perspective: test-strategist`, tagged `[STRATEGY]`, written into `docs/sprints/sprint-{NN}/review.md`; blocking rule above.
+- **If it cannot be spawned** — run the pass inline AND emit an Inform note (*"[Inform] Strategy review running inline — sub-agent spawn unavailable on this runtime."*), same pattern as `/gse:review` Step 3 — Devil's Advocate.
 
 When none of the triggers fire, skip this pass — the strategy is trusted on the fly to keep light sprints agile. The user can always force it later with `--review-strategy`.
 
@@ -226,7 +255,7 @@ Steps:
 
 ### Step 3 — Write Tests
 
-For each requirement (REQ) and design component (DES), generate tests at the appropriate level:
+For each new or changed requirement (REQ — see Step 1 — Strategy, Validation test derivation) and each design component (DES) of this sprint, generate tests at the appropriate level:
 
 Each test has a unique identifier:
 
@@ -275,6 +304,12 @@ After all TST- artefacts are drafted, check the auto-trigger conditions. The spe
 - The flag `--review-specs` or `--deep-review` was passed
 
 When the review fires, spawn the `test-strategist` sub-agent (see `plugin/agents/test-strategist.md`, "Specifications checklist") on the TST- specs. The reviewer checks: exact Given/When/Then correspondence between each TST- and its source REQ-, absence of tautological tests, boundary / empty / error case coverage, coherence of `traces` fields, and that every REQ `priority: must` has at least one TST-. Findings are tagged `[TST-SPEC]` and written into `docs/sprints/sprint-{NN}/review.md`. HIGH findings block `/gse:produce` (Hard guardrail) until resolved.
+
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/test-strategist.md`, spawned in a fresh sub-agent context to check the TST- specs against their REQs before code is written to pass them.
+- **Checks** — the "Specifications checklist" of `plugin/agents/test-strategist.md` (tier TST-SPEC).
+- **Returns** — RVW-NNN findings with `perspective: test-strategist`, tagged `[TST-SPEC]`, written into `docs/sprints/sprint-{NN}/review.md`; blocking rule above.
+- **If it cannot be spawned** — run the pass inline AND emit an Inform note (*"[Inform] TST specs review running inline — sub-agent spawn unavailable on this runtime."*), same pattern as `/gse:review` Step 3 — Devil's Advocate.
 
 When none of the triggers fire, skip this pass to keep sprints with few or low-risk tests agile. The user can always force it later with `--review-specs`.
 
@@ -359,7 +394,7 @@ gse:
   author: agent
   traces:
     derives_from: [TCP-{NNN}, TCP-{NNN}, ...]  # the per-TASK campaigns rolled up
-    implements: [REQ-{NNN}, ...]                # all REQs covered this sprint
+    implements: [REQ-{NNN}, ...]                # doc-level rollup: all REQs covered this sprint
 ---
 ```
 
@@ -386,7 +421,7 @@ On each `--run` or `--setup`:
 
 ### Dependency Audit
 
-If enabled in `.gse/config.yaml` (`security.dependency_audit: true`):
+If enabled in `.gse/config.yaml` (`testing.dependency_audit: true`):
 
 1. Run audit tool:
    - Python: `uv run pip-audit`

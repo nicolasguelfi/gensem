@@ -60,7 +60,7 @@ gse-one/
 │   │   ├── coach.md
 │   │   └── deploy-operator.md
 │   ├── references/                      # Runtime reference docs (hetzner-infrastructure.md, ssh-operations.md)
-│   └── templates/                       # 29 template files (MANIFEST.yaml included as self-descriptor)
+│   └── templates/                       # 30 template files (MANIFEST.yaml included as self-descriptor)
 │
 ├── plugin/                              # Single deployable directory (Claude + Cursor + opencode; experimental: Codex CLI + Gemini CLI)
 │   ├── .claude-plugin/plugin.json       # Claude Code manifest
@@ -68,7 +68,7 @@ gse-one/
 │   ├── skills/                          # 24 skills (shared, `name:` field included)
 │   ├── commands/                        # 24 flat /gse-<name>.md (Cursor + opencode)
 │   ├── agents/                          # 11 agents (shared, incl. orchestrator)
-│   ├── templates/                       # 29 templates (shared — MANIFEST.yaml included as self-descriptor)
+│   ├── templates/                       # 30 templates (shared — MANIFEST.yaml included as self-descriptor)
 │   ├── rules/
 │   │   └── gse-orchestrator.mdc         # Cursor-only (ignored by Claude/opencode)
 │   ├── hooks/
@@ -170,7 +170,7 @@ ONE directory (`plugin/`) serves both platforms. Shared components — skills, a
 | `rules/gse-orchestrator.mdc` | ignored | **used** | Cursor always-on methodology rule |
 | `skills/` (24) | **shared** | **shared** | All activity skills |
 | `agents/` (11 in source, 10 for Cursor) | **shared** (11: 10 specialized + orchestrator) | **shared** (10: specialized only) | Agent roles for sub-agent delegation |
-| `templates/` (29) | **shared** | **shared** | All artefact/config templates (MANIFEST.yaml included — self-descriptor) |
+| `templates/` (30) | **shared** | **shared** | All artefact/config templates (MANIFEST.yaml included — self-descriptor) |
 
 Claude ignores the `rules/` directory silently. Cursor ignores `settings.json` silently. The orchestrator agent (`agents/gse-orchestrator.md`) exists in the source `plugin/` directory for Claude Code, but the installer **excludes it from Cursor** installations — Cursor loads the orchestrator identity via `rules/gse-orchestrator.mdc` instead, avoiding double-loading of the same ~400-line content.
 
@@ -178,7 +178,8 @@ Claude ignores the `rules/` directory silently. Cursor ignores `settings.json` s
 
 `plugin/tools/dashboard.py` reads `.gse/` state + sprint artefacts and reports project health. It is a **consumer** of the canonical artefact formats defined elsewhere — not a format authority. The contracts it depends on are:
 
-- **REQ counting**: `reqs.md` emits `### REQ-NNN — {title}` (H3 heading) per template `src/templates/sprint/reqs.md`.
+- **REQ counting**: `reqs.md` emits `### REQ-NNN — {title}` (H3 heading) per template `src/templates/sprint/reqs.md`, followed by bullets — `- **Feature:** {slug}`, `- **Status:** draft|reviewed|approved|retired`, `- **Since:** sprint N`, `- **Changed:** sprint N — {line}` or `—`, then `Type`, `Priority`, … and `- **Traces:** derives_from (…) | tested_by (…) | supersedes (…) | superseded_by (…)`. Retired REQs sit under `## Retired Requirements`. Since dashboard 1.2, the REQ count is the set of unique **active** ids (retired excluded) of the **latest** `reqs.md` (highest-numbered sprint dir in `docs/sprints/` or `docs/archive/`, seeded included) — no double counting across sprints; per-REQ status comes from the `**Status:**` bullet. For older projects without a carry-over file (no `**Since:**` bullet), the count is the deduplicated union of ids across sprints. Seeded folders are excluded from the sprint history.
+- **TST → REQ links** (read by `project-audit.py` Check 16 — `traceability`): three forms are accepted — the per-TST bullet `- **Validates:** REQ-003` (canonical since v0.93.7), the legacy bullet `- **Implements:** REQ-003`, and the frontmatter lists `validates:` / `implements:` in standalone TST files (`docs/sprints/sprint-NN/tests/*.md`).
 - **Review findings**: `review.md` emits `RVW-NNN [SEVERITY] — {title}` per reviewer agent output format (e.g., `src/agents/code-reviewer.md` "Output Format" section); baseline severity is `HIGH / MEDIUM / LOW` (plus `CRITICAL` reserved for P15 escalation at review merge time — spec §P15 — Agent Fallibility, "Verified but wrong" escalation). The parser tolerates square brackets `[HIGH]` (canonical) and parentheses `(HIGH)` (observed LLM drift) to stay robust against minor variations.
 - **Health scores**: `status.yaml` stores them under `health.dimensions.<dim>` (nested) per `src/templates/status.yaml`.
 - **Test evidence**: `docs/sprints/sprint-NN/test-reports/` per spec §6.3.
@@ -704,8 +705,8 @@ The learn skill receives the topic and trigger context once the preamble Gate is
    5. Discuss — tell me more before I decide
    ```
 2. If accepted (option 1 or 2): run the reactive workflow above with the matching mode
-3. If "Not now" (option 3): record in `status.yaml → learning_preambles[]` as deferred
-4. If "Not interested" (option 4): record in `status.yaml → learning_preambles[]` as declined (never propose again)
+3. If "Not now" (option 3): record in `status.yaml → learning_preambles[]` with `response: not-now` (no re-proposal of that topic until the next sprint)
+4. If "Not interested" (option 4): record in `status.yaml → learning_preambles[]` with `response: not-interested` (never propose again)
 5. If "Discuss" (option 5): engage conversationally; re-propose the preamble after clarification
 
 ## Contextual Tips (cross-cutting)
@@ -884,7 +885,7 @@ At start of /gse:go, when no sprint is defined:
    - Present as Gate decision with rationale
    - Store chosen mode in `config.yaml → lifecycle.mode`
 
-3. If beginner + first sprint → Intent-First mode runs BEFORE complexity assessment (captures intent, then assesses)
+3. If greenfield + no `docs/intent.md` (`INT-001`) → Intent Capture (`/gse:go` Step 7 — Intent Capture) runs BEFORE complexity assessment, all expertise levels, P9-adapted cadence (captures intent, then assesses)
 
 Three project modes based on complexity assessment:
 
@@ -993,7 +994,7 @@ Arguments: $ARGUMENTS
 1. Read `.gse/config.yaml` → `testing` section
 2. Read `.gse/config.yaml` → `project.domain` (for pyramid calibration)
 3. Read `.gse/profile.yaml` → `user.it_expertise` (for interaction depth)
-4. Read latest `docs/sprints/sprint-NN/test-strategy.md` if exists
+4. Read the current sprint's `test-strategy.md`; if it is `status: seeded`, adopt its `## Test Strategy` / `## Test Data` sections and set status `draft`. If the current sprint has none (no consolidation ran), look back to the latest `test-strategy.md` in `docs/sprints/` or `docs/archive/` and start from its strategy sections. TST definitions are never carried; the next TST id is the highest TST number in any sprint + 1
 
 ## Workflow
 
@@ -1240,9 +1241,9 @@ The cross-reference convention "number + name" (CLAUDE.md) supports unambiguous 
 
 | Condition | Action |
 |-----------|--------|
-| `.gse/` absent + project has files | Adopt mode (see 5.4) |
-| `.gse/` absent + project empty | HUG (LC00) |
-| `.gse/` exists | Read `status.yaml` → Preflight sequence (Steps 1.5 / 1.6 / 1.7) → Step 2 |
+| No `.gse/status.yaml` (a `.gse/` with only `registry` counts as none) + project has files | Adopt mode (see 5.4) |
+| No `.gse/status.yaml` + project empty | HUG (LC00) |
+| `.gse/status.yaml` exists | Read `status.yaml` → Preflight sequence (Steps 1.5 / 1.6 / 1.7) → Step 2 |
 
 **Preflight sequence (Steps 1.5 / 1.6 / 1.7):** three short checks run after project-state detection and before determining the next action. They mirror `gse-one-spec.md §14.3` numbering exactly; full semantics are in the spec, concrete shell commands are in `gse-one/src/activities/go.md`.
 
@@ -1273,9 +1274,9 @@ Evaluate states in order — the first matching row wins.
 | `plan.yaml.workflow.active == review` | Start REVIEW |
 | `plan.yaml.workflow.active == fix` | Start FIX |
 | `plan.yaml.workflow.active == deliver` | Start DELIVER |
-| `plan.yaml.status == completed`, no compound | Start LC03: COMPOUND |
+| `plan.yaml.status == completed`, no compound | Start LC03: COMPOUND (Full mode, no-argument run: ends with Step 4.5 — Sprint Consolidation, then Step 5 — Sprint Archival) |
 | Compound done, no integrate | Continue LC03: INTEGRATE |
-| Compound and integrate done | Propose next sprint via `/gse:plan --strategic` (promotion rule increments the sprint counter) → LC01 |
+| Compound and integrate done | Propose next sprint via `/gse:plan --strategic` (promotion rule increments the sprint counter; adopts the seeded `sprint-{NN+1}/` folder and shows `alignment.md` at Step 0.7, Inform) → LC01 |
 | Sprint stale (> `lifecycle.stale_sprint_sessions` sessions without progress) | Step 3 stale detection |
 
 **Post-activity protocol:** after each activity completes, the orchestrator updates `.gse/plan.yaml` per the Sprint Plan Maintenance protocol (workflow transition, coherence evaluation, alerts by mode). See the orchestrator document for the full protocol.
@@ -1434,6 +1435,24 @@ audit_history:
     report_ref: docs/sprints/sprint-03/audit-2026-04-10T1120.md
 ```
 
+**Carried-over requirements & Sprint Consolidation — Design Mechanics (v0.93.7; spec P1 — Iterative & Incremental Lifecycle, P6 — Traceability, §15.6 — Pre-release scope):**
+
+Long projects drifted: requirements were split across per-sprint files, archived sprints were no longer read, REQs had no retirement path, and nothing checked REQ↔TST traceability project-wide. The fix keeps one current state and checks it every sprint:
+
+- **Carry-over.** The latest sprint's `reqs.md` is the complete current state (active + retired REQs, bullets `Feature` / `Status` / `Since` / `Changed`, `supersedes` / `superseded_by` inside `Traces`). REQ and TST ids are project-unique (highest number in any sprint, archive included, + 1).
+- **`/gse:reqs` Step 1.5 — search.** For each new need, the agent looks for active REQs with the same `Feature` slug (and obvious keyword matches) and proposes one action, folded into the Step 8 approval Gate:
+
+  | Situation | Proposal | Effect |
+  |-----------|----------|--------|
+  | No active REQ matches | — (no question) | New REQ, next project-unique id |
+  | Matching REQ, need is additional | **add** | New REQ with the same `Feature` |
+  | Matching REQ, need refines it | **modify** | Edit in place, `Changed: sprint N — …` |
+  | Matching REQ, need contradicts it | **replace** | New REQ with `supersedes (REQ-old)`; old one `Status: retired`, `superseded_by`, moved to `## Retired Requirements` |
+
+  Example: "pick the month from a calendar" matches REQ-003 (Filter books by month, `reading-filter`) → *modify*. Validation (Step 5) covers all active REQs and `supersedes` coherence; Step 8 approval concerns only new/changed REQs. Lightweight: one question; Micro: skipped.
+- **`/gse:compound` Step 4.5 — Sprint Consolidation** (Full mode, no-argument run, before Step 5 — Sprint Archival): (1) seed `sprint-{NN+1}/` (`reqs.md` complete; `design.md` overview sections only; `test-strategy.md` strategy and data sections only; `status: seeded`, `carried_from: NN`; first consolidation = union of every `reqs.md`, latest version of each id wins; abandoned sprint = copy from the last delivered one); (2) run `project-audit.py --check traceability --json`; (3) a HIGH "REQ id lost" finding → Hard stop *Fix (restore the REQ)* / *Override — proceed anyway* (DEC-); (4) write `sprint-{NN}/alignment.md`; (5) report the changes in the existing Step 4 summary. Cost (Meta-4 — Lightness discipline): no new question unless the id guard fails; `/gse:plan` Step 0.7 adds one Inform display.
+- **Fallback** (no consolidation: compound skipped or Lightweight). `/gse:reqs`, `/gse:design`, `/gse:tests` start from the latest file in `docs/sprints/` or `docs/archive/` (plain copy; union the first time). Zero extra questions.
+
 **Sprint Freeze — Design Mechanics (spec §3.1 / lifecycle guardrail 3):**
 
 The spec-level *Sprint Freeze* guardrail materializes as follows:
@@ -1453,7 +1472,7 @@ The spec-level *Sprint Freeze* guardrail materializes as follows:
 
 **Activities exempt from the Sprint Freeze preflight** (three categories — *closed-sprint consumers* operate on a sprint that is already frozen, e.g. post-delivery capitalization; *non-mutating activities* do not transition TASK state; *transition performers* are the activity that effects the freeze transition itself, and consulting a guard they are about to set would be self-defeating):
 
-- `/gse:compound`, `/gse:integrate` — closed-sprint consumers (operate after deliver in LC03).
+- `/gse:compound`, `/gse:integrate` — closed-sprint consumers (operate after deliver in LC03). **Seeding exemption (v0.93.7):** `/gse:compound` Step 4.5 — Sprint Consolidation writes `status: seeded` files (`reqs.md`, `design.md`, `test-strategy.md`) into `docs/sprints/sprint-{NN+1}/` and `alignment.md` into the frozen sprint's folder; this is the only sprint-artefact write allowed during the freeze, and it never creates or transitions a TASK. A `sprint-{NN+1}/` folder that already holds non-seeded files is never overwritten.
 - `/gse:pause`, `/gse:resume`, `/gse:go`, `/gse:status`, `/gse:health`, `/gse:backlog`, `/gse:learn`, `/gse:hug`, `/gse:collect`, `/gse:assess`, `/gse:deploy`, `/gse:audit` — non-mutating activities (do not create sprint-assigned TASKs or transition TASK state; pool-only writes to `backlog.yaml` (`sprint: null`) by `/gse:backlog`, `/gse:collect`, `/gse:assess` do not touch the frozen sprint and are freeze-safe; `/gse:deploy` writes `deploy.json` but not `backlog.yaml`; `/gse:audit` writes only a session-level report snapshot, never TASK state).
 - `/gse:plan --strategic` — sprint-opening activity; resets `plan.yaml.status` to `active` for the successor sprint.
 - `/gse:deliver` — **transition performer**: Step 9.2 is the line that sets `plan.yaml.status: completed` (the freeze trigger itself). A preflight check at the start of deliver would be either pointless (status still `active`) or self-blocking (status already `completed`). Deliver is therefore exempt by necessity, not by scope.
@@ -1464,7 +1483,7 @@ The spec-level *Sprint Freeze* guardrail materializes as follows:
    - **Lightweight mode:** `/gse:plan --strategic`
    - **Full mode:** `/gse:collect` > `/gse:assess` > `/gse:plan --strategic`
 2. `/gse:plan --strategic` increments `.gse/status.yaml → current_sprint` from N to N+1 and creates a fresh `.gse/plan.yaml` with `status: active` and a clean `workflow` array.
-3. Once the new sprint is active, the originally-invoked activity (`/gse:task`, `/gse:produce`, `/gse:fix`, or `/gse:review`) resumes its normal Step 1 in the new sprint context.
+3. Once the new sprint is active, the originally-invoked activity (`/gse:task`, `/gse:produce`, `/gse:fix`, `/gse:review`, `/gse:reqs`, `/gse:design`, `/gse:preview`, or `/gse:tests`) resumes its normal Step 1 in the new sprint context.
 
 **Persistence:** no new field is added to `.gse/status.yaml`. The source of truth for sprint freeze is `.gse/plan.yaml.status`. `current_sprint` in `.gse/status.yaml` continues to hold the number of the sprint in progress, whether frozen or active.
 
@@ -1639,7 +1658,7 @@ git log {activity_start_sha}..HEAD --pretty=format:"%H%n%B%n---"
 
 The first command gives the list of changed files (status: A/M/D/R). The second gives each commit's body, from which the agent parses the `Traces:` trailer line (already mandated by the produce/task commit format).
 
-**c. Load planned scope:** read `docs/sprints/sprint-{NN}/reqs.md` (list of REQ-NNN) and `docs/sprints/sprint-{NN}/design.md` (list of DEC-NNN) to build `planned_ids = {REQ-001, REQ-002, DES-001, ...}`.
+**c. Load planned scope:** read `docs/sprints/sprint-{NN}/reqs.md` (list of REQ-NNN) and `docs/sprints/sprint-{NN}/design.md` (list of DEC-NNN) to build `planned_ids = {REQ-001, REQ-002, DES-001, ...}`. Since `reqs.md` is carried over (spec P1), only **new or changed** REQs count as planned: active REQs whose `**Since:**` or `**Changed:**` names the current sprint. Carried REQs from earlier sprints and retired REQs are not in `planned_ids` (they would otherwise all surface as `OMITTED`); a commit tracing to a carried REQ is `aligned`.
 
 **d. Categorize each delta:**
 
@@ -1670,12 +1689,17 @@ The first command gives the list of changed files (status: A/M/D/R). The second 
 
 - **Option 2 (Revert out-of-scope):** for each ADDED file, revert the originating commit(s). Verify the worktree still builds.
 
-- **Option 3 (Amend):** append a **lightweight** REQ-NNN / DEC-NNN to the relevant sprint artefact — **no elicitation Gate, no approval cycle**. Format example:
+- **Option 3 (Amend):** append a **lightweight** REQ-NNN / DEC-NNN to the relevant sprint artefact — **no elicitation Gate, no approval cycle**. The REQ id is project-unique (highest REQ number in any `reqs.md`, archive and retired included, + 1) and uses the carry-over bullets so Check 16 and the dashboard read it. Format example:
   ```markdown
   ### REQ-{next_id} — {short title} [amended during {activity}]
-  
-  Acceptance criterion: {one line}
-  Rationale: emerged during {activity}; reconciled at {timestamp}.
+  - **Feature:** {existing slug, or a new one announced to the user}
+  - **Status:** draft
+  - **Since:** sprint {NN}
+  - **Changed:** —
+  - **Priority:** Should
+  - **Acceptance Criteria:** {one line}
+  - **Rationale:** emerged during {activity}; reconciled at {timestamp}.
+  - **Traces:** derives_from (TASK-{ID}) | tested_by (—) | supersedes (—) | superseded_by (—)
   ```
 
 - **Option 4 (Discuss):** per-delta mixed decisions — iterate through each delta with its own 1/2/3/discuss choice.
@@ -2391,7 +2415,7 @@ On `coach: propose` (pedagogy), the orchestrator presents the 5-option P14 Gate.
 - Sprint cap (`coach.max_preambles_per_sprint`) — hard budget for pedagogy preambles per sprint
 - Per-invocation cap (`coach.max_advice_per_check`) — hard cap on workflow `advise` blocks returned per invocation (default 3)
 - Per-topic permanent suppress (pedagogy: `not-interested` response)
-- Per-topic activity-scope suppress (pedagogy: `not-now` response)
+- Per-topic sprint-scope suppress (pedagogy: `not-now` response — no re-proposal of that topic until the next sprint)
 - LRN deduplication (pedagogy: if LRN exists on the topic, don't re-propose unless user requests refresh)
 - Drift-signal debouncing (profile calibration: require N consistent observations before proposing `/gse:hug --update`, to avoid over-reacting to a single off-day)
 - Empty-goals skip: pedagogy axis never invoked if `learning_goals` is empty AND `proactive_gap_detection: false`
@@ -2436,7 +2460,7 @@ Policy tests enforce **structural rules** on the codebase via static analysis. T
 
 At strategy definition time (Step 1 of `/gse:tests --strategy`), the agent scans:
 
-- `docs/sprints/sprint-{NN}/design.md` — specifically the *Architecture Overview*, *Component Diagram*, and *Shared State* sections. If layered architecture is documented (e.g., "domain layer / storage layer / UI layer") → propose a policy test enforcing the layering.
+- `docs/sprints/sprint-{NN}/design.md` — specifically the *Architecture Overview*, *Component Diagram*, and *Shared State* sections (carried over by the consolidation; when the current sprint has no `design.md`, the latest one in `docs/sprints/` or `docs/archive/`). If layered architecture is documented (e.g., "domain layer / storage layer / UI layer") → propose a policy test enforcing the layering.
 - `docs/sprints/sprint-{NN}/decisions.md` — DEC- entries with architectural rules (e.g., "DEC-005: framework-free domain module") → propose a policy test enforcing the rule.
 - `config.yaml → project.domain` — apply the baseline Policy percentage from the pyramid.
 
@@ -2599,7 +2623,7 @@ The audit activity implements spec §15 Methodology Audit. This section details 
 #### Deterministic layer — `project-audit.py`
 
 Design pattern mirrors `plugin/tools/dashboard.py`:
-- CLI entry point with argparse (`--json`, `--severity-filter`, `--help`)
+- CLI entry point with argparse (`--json`, `--severity-filter`, `--check <name>`, `--help`). `--check` is a selector: it may be repeated or comma-separated, runs only the named checks, and exits 2 on an unknown name. `/gse:compound` Step 4.5 — Sprint Consolidation calls `project-audit.py --check traceability --json`
 - Project root discovery via `.gse/` directory walk
 - Minimal YAML parser (2-level nesting, flat dict with dotted keys) — **recopied** from dashboard.py rather than imported (decoupling per CLAUDE.md §Tool architecture — tools are autonomous)
 - `@dataclass Finding` for finding serialization
@@ -2608,16 +2632,27 @@ Design pattern mirrors `plugin/tools/dashboard.py`:
 
 Each check is a pure function `check_<name>(id_counter) -> List[Finding]`. The `id_counter` is a mutable single-element list used as a counter box (ensures AUD-NNN allocation is monotonic across checks). IDs are allocation-time, not persistent across audits — stable within a single report, not between reports.
 
-Phase 1 ships 15 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3, RVW brackets, health nested), workflow coherence, git-state, sprint-freeze, intent, backlog-traces, coach-observations, open-questions. See `plugin/tools/project-audit.py` for the canonical list and implementation.
+Phase 1 ships 16 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3, RVW brackets, health nested), workflow coherence, git-state, sprint-freeze, intent, backlog-traces, coach-observations, open-questions, traceability. See `plugin/tools/project-audit.py` for the canonical list and implementation. Engine version `0.2.0` (v0.93.7). Check 2 skips retired REQs; existence checks (Check 3 required files, Check 9) ignore seeded files and folders.
+
+**Check 16 — `traceability`** (category `traceability`). Helpers: `_all_sprint_dirs()` (`docs/sprints/sprint-*` and `docs/archive/sprint-*`, merged and sorted by number), `_parse_reqs(path)` → `{id: {status, priority, feature, since, changed, supersedes, superseded_by}}`, `_parse_tsts(path)` → `{tst_id: [req ids]}` over the three link forms of §3.4. The latest `reqs.md` is the one in the highest-numbered sprint dir that holds one (seeded included). Findings:
+
+| Finding | Severity | Condition |
+|---------|----------|-----------|
+| REQ id lost | HIGH | An id present in any earlier `reqs.md` is missing from the latest one. Only when the latest file is carry-over format (≥ 1 `**Since:**` bullet); skipped otherwise. |
+| Must REQ without TST | MEDIUM | Active REQ with priority Must in the latest `reqs.md` that no TST in any sprint validates. Skipped for REQs whose Since/Changed is the current sprint while that sprint has no TST yet. |
+| TST → unknown REQ | MEDIUM | A TST validates an id absent from every `reqs.md`. |
+| TST of retired REQ | LOW | Every REQ a TST validates is retired. |
+
+Performance target: < 2 s on 20 sprints × 50 REQs.
 
 #### Finding JSON schema
 
 ```json
 {
-  "audit_version": "0.1.0",
+  "audit_version": "0.2.0",
   "timestamp": "2026-04-22T14:30:00+00:00",
   "project_root": "/path/to/project",
-  "phase": "Phase 1 deterministic (checks 1-15)",
+  "phase": "Phase 1 deterministic (checks 1-16)",
   "findings": [
     {
       "id": "AUD-001",
@@ -2899,6 +2934,19 @@ The `marketplace.json` install path is `"plugin"` (not `"dist/claude"`), reflect
     └── checkpoint-YYYY-MM-DD-HHMM.yaml
 ```
 
+Sprint artefacts live outside `.gse/`, in `docs/` (spec §12.1 — Project Layout). Since v0.93.7, a sprint folder may also be **seeded** before the sprint opens:
+
+```
+docs/sprints/
+├── sprint-{NN}/                     # delivered sprint (frozen)
+│   ├── ...
+│   └── alignment.md                 # written by /gse:compound Step 4.5 — Sprint Consolidation
+└── sprint-{NN+1}/                   # seeded by the same step (Full mode); adopted by /gse:plan --strategic
+    ├── reqs.md                      # all REQs (active + retired), status: seeded, carried_from: NN
+    ├── design.md                    # design overview sections only, status: seeded
+    └── test-strategy.md             # Test Strategy + Test Data sections only, status: seeded
+```
+
 ### 10.1 Sprint Plan Lifecycle (`.gse/plan.yaml`)
 
 `.gse/plan.yaml` is a **living document** maintained by the orchestrator, not a static artefact. Its authoritative schema is defined in `plugin/templates/plan.yaml`. The activity `plan.md` references this template for initialization; the template is the single source of truth for the YAML structure.
@@ -2921,7 +2969,9 @@ The `marketplace.json` install path is `"plugin"` (not `"dist/claude"`), reflect
 
 **Archival** — At DELIVER Step 9, the orchestrator reads `.gse/plan.yaml`, generates `docs/sprints/sprint-{NN}/plan-summary.md` (using the `plan-summary.md` template), and sets `plan.yaml.status: completed`. The snapshot is read-only — never consumed by the orchestrator, only used for human reference and COMPOUND process-deviation analysis.
 
-**Reset** — At the start of the next sprint, `/gse:plan --strategic` overwrites `.gse/plan.yaml` with a fresh plan for the new sprint. The prior sprint's `plan-summary.md` remains in its sprint directory as the durable archive.
+**Reset** — At the start of the next sprint, `/gse:plan --strategic` overwrites `.gse/plan.yaml` with a fresh plan for the new sprint and adopts the seeded `sprint-{NN+1}/` folder if one exists. The prior sprint's `plan-summary.md` remains in its sprint directory as the durable archive.
+
+**Sprint archival** — `/gse:compound` Step 5 — Sprint Archival moves completed sprint folders older than the last two to `docs/archive/sprint-{NN}/`. It counts only completed sprints and never moves a seeded folder. Archived folders stay readable by the look-back of `/gse:reqs`, `/gse:design`, `/gse:tests`, by project-audit Check 16 and by REQ/TST id allocation.
 
 **Resilience** — `.gse/plan.yaml` is validated on write (YAML parseable). On corruption, the orchestrator applies the spec §12.7 — Resilience recovery ladder (git-committed version → checkpoint-covered fields → template + session context) and reports the path used. Note: checkpoints carry no plan.yaml fields (§12.5 — Checkpoint Format) — for plan.yaml the ladder skips straight from git to template + context.
 
@@ -2947,7 +2997,7 @@ The `marketplace.json` install path is `"plugin"` (not `"dist/claude"`), reflect
 | 1 | `src/agents/gse-orchestrator.md` (body) | `plugin/agents/gse-orchestrator.md` + `plugin/rules/gse-orchestrator.mdc` + `plugin/opencode/AGENTS.md` (wrapped in markers) | Body identical across 3 outputs, frontmatter/wrapper differs. Before writing, the marker `<!-- GSE:OPTIONS-CATALOGUE -->` is replaced by the **Command Options Catalogue** built from the `## Options` table of every `src/activities/*.md` (`options_catalogue()`); `--verify` fails if the deployed catalogue is out of sync, or if one of the 24 commands has no row in the hand-written `/gse:go` situations table |
 | 2 | `src/activities/*.md` (24) | `plugin/skills/<name>/SKILL.md` + `plugin/commands/gse-<name>.md` + `plugin/opencode/skills/<name>/SKILL.md` + `plugin/opencode/commands/gse-<name>.md` | Shared body; opencode skills inject `name:` frontmatter |
 | 3 | `src/agents/*.md` (10 specialized) | `plugin/agents/<name>.md` + `plugin/opencode/agents/<name>.md` (with `mode: subagent`) | Shared body; opencode agents get `mode: subagent`, reviewers also `steps:` + read-only `permission:` |
-| 4 | `src/templates/*` (29) | `plugin/templates/*` | Shared across platforms via `~/.gse-one` registry |
+| 4 | `src/templates/*` (30) | `plugin/templates/*` | Shared across platforms via `~/.gse-one` registry |
 | 5 | `src/references/*.md` | `plugin/references/*.md` | Shared — consulted by agents at runtime |
 | 6 | Constants | `plugin/.claude-plugin/plugin.json` + `plugin/.cursor-plugin/plugin.json` + `plugin/opencode/opencode.json` | Three manifests |
 | 7 | Shared shell commands | `plugin/hooks/hooks.claude.json` + `plugin/hooks/hooks.cursor.json` + `plugin/opencode/plugins/gse-guardrails.ts` (transpiled TS) | Same logic, three formats |
@@ -2970,13 +3020,13 @@ The generator's `--verify` flag asserts (a) `plugin/` structure completeness —
 | Skills | 24 | — | — | 24 (regenerated with `name:` injection) | 24 activities |
 | Commands | — | — | 24 | 24 | 24 activities (reused) |
 | Agents | 11 (incl. orchestrator) | — | — | 10 specialized (excl. orchestrator) | 11 agents |
-| Templates | 29 | — | — | — | 29 templates |
+| Templates | 30 | — | — | — | 30 templates |
 | Manifest | — | 1 | 1 | 1 (`opencode.json`) | constants |
 | Rules | — | — | 1 (.mdc) | — | from orchestrator |
 | Hooks | — | 1 | 1 | 1 (`gse-guardrails.ts`) | shared constants |
 | Settings | — | 1 | — | — | — |
 | AGENTS.md | — | — | — | 1 (from orchestrator) | from orchestrator |
-| **Total** | **64** | **3** | **27** | **61** | **64 sources** |
+| **Total** | **65** | **3** | **27** | **61** | **65 sources** |
 
 
 ---

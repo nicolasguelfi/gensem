@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @gse-tool project-audit 0.1.1
+# @gse-tool project-audit 0.2.0
 """
 GSE-One Project Methodology Audit — Deterministic audit of project state.
 
@@ -7,10 +7,12 @@ Usage (via registry):
     python3 "$(cat ~/.gse-one)/tools/project-audit.py"              # Human-readable output
     python3 "$(cat ~/.gse-one)/tools/project-audit.py" --json       # JSON output (consumed by /gse:audit)
     python3 "$(cat ~/.gse-one)/tools/project-audit.py" --severity-filter HIGH
+    python3 "$(cat ~/.gse-one)/tools/project-audit.py" --check traceability --json   # one check only
     python3 "$(cat ~/.gse-one)/tools/project-audit.py" --help
 
 Detects methodology drift via deterministic checks. Outputs findings as
-AUD-NNN entries. Runs the full set of 15 checks (checks 1-15).
+AUD-NNN entries. Runs the full set of 16 checks (checks 1-16), or only the
+checks named with --check (repeatable or comma-separated; see CHECKS).
 Semantic layer (project-reviewer agent) ships in Phase 2.
 
 See design §3.4 Dashboard parser format contracts and §5.Z /gse:audit
@@ -37,7 +39,7 @@ from typing import Optional
 # Constants
 # ---------------------------------------------------------------------------
 
-AUDIT_ENGINE_VERSION = "0.1.0"
+AUDIT_ENGINE_VERSION = "0.2.0"
 
 
 def find_project_root():
@@ -175,6 +177,221 @@ def next_id(counter):
 
 
 # ---------------------------------------------------------------------------
+# Sprint-file helpers (seeded files, REQ / TST parsing) — used by Checks 1-3, 7, 9, 16
+# ---------------------------------------------------------------------------
+
+def _frontmatter(text):
+    """Return the YAML frontmatter text (between the first two `---` lines), or ''."""
+    if not text.startswith("---"):
+        return ""
+    end = text.find("\n---", 3)
+    return text[3:end] if end != -1 else ""
+
+
+def _is_seeded(path):
+    """True if `path` is a file whose frontmatter status is `seeded`.
+
+    Seeded files are written by /gse:compound Step 4.5 — Sprint Consolidation for the
+    NEXT sprint; nobody has worked on them yet, so existence checks treat them as absent.
+    """
+    try:
+        with open(path, encoding="utf-8") as fh:
+            head = fh.read(4096)
+    except OSError:
+        return False
+    m = re.search(r'(?m)^ {0,2}status:\s*([\w-]+)', _frontmatter(head))
+    return bool(m and m.group(1) == "seeded")
+
+
+def _real_file(path):
+    """An artefact counts as produced only if it exists and is not a seeded file."""
+    return path.is_file() and not _is_seeded(path)
+
+
+def _sprint_number(sprint_dir):
+    m = re.match(r'^sprint-(\d+)$', sprint_dir.name)
+    return int(m.group(1)) if m else None
+
+
+def _all_sprint_dirs():
+    """docs/sprints/sprint-* and docs/archive/sprint-*, merged and sorted by sprint number.
+
+    If both trees hold the same number, the docs/sprints/ copy sorts last (it is the live one).
+    """
+    found = []
+    for rank, base in ((0, DOCS_DIR / "archive"), (1, DOCS_DIR / "sprints")):
+        if not base.is_dir():
+            continue
+        for d in base.iterdir():
+            num = _sprint_number(d)
+            if d.is_dir() and num is not None:
+                found.append((num, rank, d))
+    return [d for _, _, d in sorted(found)]
+
+
+_REQ_ID = re.compile(r'REQ-\d+')
+_BULLET = re.compile(r'^\s*[-*]\s+\*\*([A-Za-z_ ]+):\*\*\s*(.*)$')
+
+
+_INLINE_FIELD = re.compile(r'\*\*([A-Za-z_ ]+):\*\*\s*([^·]*)')
+
+
+def _bullet_fields(line):
+    """(key, value) pairs of a REQ bullet line. Canonical form: one `- **Key:** value` per
+    line; also tolerated: several `**key:** value` fields on one bullet separated by ` · `
+    (an older compact layout seen in real projects). Keys are lower-cased."""
+    if not re.match(r'^\s*[-*]\s+\*\*', line):
+        return []
+    return [(k.strip().lower(), v.strip()) for k, v in _INLINE_FIELD.findall(line)]
+
+
+def _sprint_of(value):
+    """`sprint 3 — month picker` → 3; anything else → None."""
+    m = re.search(r'(?i)\bsprint\s+(\d+)', value or "")
+    return int(m.group(1)) if m else None
+
+
+def _parse_reqs(path):
+    """Parse a reqs.md into {REQ-id: {status, priority, feature, since, changed, supersedes, superseded_by}}.
+
+    Reads the per-REQ bullets of the template (src/templates/sprint/reqs.md). `status` is the
+    first word of the `**Status:**` bullet, lower-cased; a REQ under `## Retired Requirements`
+    without a Status bullet is `retired`. `since` is an int (or None); `changed` is the raw
+    bullet text (or None); `supersedes` / `superseded_by` are lists of REQ ids from the Traces bullet.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    reqs = {}
+    cur = None
+    in_retired = False
+    for line in text.splitlines():
+        h = re.match(r'^(#{1,3})\s+(.*)$', line)
+        if h:
+            cur = None
+            if len(h.group(1)) <= 2:
+                if len(h.group(1)) == 2:
+                    in_retired = bool(re.match(r'(?i)retired\b', h.group(2).strip()))
+                continue
+            rm = re.match(r'(REQ-\d+)\b', h.group(2).strip())
+            if rm:
+                cur = {"status": None, "priority": None, "feature": None, "since": None,
+                       "changed": None, "supersedes": [], "superseded_by": [],
+                       "_in_retired": in_retired}
+                reqs[rm.group(1)] = cur
+            continue
+        if cur is None:
+            continue
+        for key, val in _bullet_fields(line):
+            word = re.match(r'[\w-]+', val)
+            if key == "status" and word:
+                cur["status"] = word.group(0).lower()
+            elif key == "priority" and word:
+                cur["priority"] = word.group(0).lower()
+            elif key == "feature":
+                cur["feature"] = val or None
+            elif key == "since":
+                cur["since"] = _sprint_of(val) if _sprint_of(val) is not None else (
+                    int(val) if val.isdigit() else None)
+            elif key == "changed":
+                cur["changed"] = val or None
+            elif key == "traces":
+                sup = re.search(r'\bsupersedes\s*\(([^)]*)\)', val)
+                sby = re.search(r'\bsuperseded_by\s*\(([^)]*)\)', val)
+                cur["supersedes"] = _REQ_ID.findall(sup.group(1)) if sup else []
+                cur["superseded_by"] = _REQ_ID.findall(sby.group(1)) if sby else []
+    for r in reqs.values():
+        if r["status"] is None and r.pop("_in_retired"):
+            r["status"] = "retired"
+        r.pop("_in_retired", None)
+    return reqs
+
+
+def _parse_fm_list(fm, key):
+    """REQ ids listed under a frontmatter key, inline (`key: [a, b]`) or block (`key:\\n  - a`)."""
+    ids = []
+    for m in re.finditer(rf'(?m)^(\s*){key}:\s*(.*)$', fm):
+        rest = m.group(2)
+        if rest.strip():
+            ids.extend(_REQ_ID.findall(rest.split("#", 1)[0]))
+            continue
+        indent = len(m.group(1))
+        for ln in fm[m.end():].splitlines()[1:]:
+            if not ln.strip():
+                continue
+            if len(ln) - len(ln.lstrip()) <= indent and not ln.lstrip().startswith("-"):
+                break
+            if not ln.lstrip().startswith("-"):
+                break
+            ids.extend(_REQ_ID.findall(ln.split("#", 1)[0]))
+    return ids
+
+
+def _parse_tsts(path):
+    """Parse a test file into {TST-id: [REQ ids it validates]}.
+
+    Reads the 3 link forms: per-TST bullets `**Validates:**` and `**Implements:**`
+    (H3 `### TST-NNN` sections of test-strategy.md), and the frontmatter `validates:` /
+    `implements:` lists of a standalone TST file (docs/sprints/sprint-NN/tests/*.md).
+    Only REQ- ids are kept (implements may also list DES- ids).
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    tsts = {}
+    cur = None
+    for line in text.splitlines():
+        h = re.match(r'^(#{1,3})\s+(.*)$', line)
+        if h:
+            tm = re.match(r'(TST-\d+)\b', h.group(2).strip()) if len(h.group(1)) == 3 else None
+            cur = tm.group(1) if tm else None
+            if cur:
+                tsts.setdefault(cur, [])
+            continue
+        if cur is None:
+            continue
+        rids = []
+        b = _BULLET.match(line)
+        if b and b.group(1).strip().lower() in ("validates", "implements"):
+            rids = _REQ_ID.findall(b.group(2))
+        else:
+            # Also tolerated: a link written inside another bullet, e.g.
+            # `- **Traces:** `validates: [REQ-005]`` (seen in real projects).
+            m = re.search(r'(?i)\bvalidates:?\s*[\[(]([^\])]*)', line) if re.match(r'^\s*[-*]\s', line) else None
+            rids = _REQ_ID.findall(m.group(1)) if m else []
+        for rid in rids:
+            if rid not in tsts[cur]:
+                tsts[cur].append(rid)
+    if tsts or path.parent.name != "tests":
+        return tsts
+    # Standalone TST file (docs/sprints/sprint-NN/tests/*.md): the links live in the
+    # frontmatter. Only files in a tests/ folder qualify — a test-strategy.md without
+    # `### TST-` sections (e.g. a seeded one) merely mentions TST ids in its prose.
+    fm = _frontmatter(text)
+    if not fm:
+        return {}
+    idm = (re.search(r'(?m)^\s*id:\s*(TST-\d+)', fm) or re.search(r'(TST-\d+)', path.name)
+           or re.search(r'(TST-\d+)', text[len(fm):]))
+    if not idm:
+        return {}
+    ids = []
+    for rid in _parse_fm_list(fm, "validates") + _parse_fm_list(fm, "implements"):
+        if rid not in ids:
+            ids.append(rid)
+    return {idm.group(1): ids}
+
+
+def _sprint_test_files(sprint_dir):
+    files = [sprint_dir / "test-strategy.md"]
+    tests_dir = sprint_dir / "tests"
+    if tests_dir.is_dir():
+        files.extend(sorted(tests_dir.glob("*.md")))
+    return [f for f in files if f.is_file()]
+
+
+# ---------------------------------------------------------------------------
 # Check 1 — Dashboard freshness
 # ---------------------------------------------------------------------------
 
@@ -207,7 +424,7 @@ def check_dashboard_freshness(id_counter):
     sprints = DOCS_DIR / "sprints"
     if sprints.exists():
         for f in sprints.rglob("*.md"):
-            if f.is_file():
+            if f.is_file() and not _is_seeded(f):
                 state_max = max(state_max, f.stat().st_mtime)
 
     lag_seconds = state_max - dash_mtime
@@ -245,15 +462,9 @@ def check_test_evidence(id_counter):
     if not reqs_file.exists():
         return findings
 
-    content = reqs_file.read_text(encoding="utf-8")
-    # Split into REQ sections and identify must-priority ones
-    req_sections = re.split(r'(?m)^###\s+REQ-(\d+)', content)
-    must_reqs = []
-    for i in range(1, len(req_sections), 2):
-        req_num = req_sections[i]
-        req_body = req_sections[i + 1] if i + 1 < len(req_sections) else ""
-        if re.search(r'(?im)\*\*Priority:\*\*\s*Must\b', req_body):
-            must_reqs.append(f"REQ-{req_num}")
+    # Must-priority REQs; retired REQs are skipped (they no longer need evidence).
+    must_reqs = [rid for rid, r in _parse_reqs(reqs_file).items()
+                 if r["priority"] == "must" and r["status"] != "retired"]
 
     if not must_reqs:
         return findings
@@ -311,7 +522,7 @@ def check_required_files(id_counter):
             "design.md": "Design (may be in workflow.skipped — not enforced here in Phase 1)",
         }
         for filename, description in expected.items():
-            if not (sprint_dir / filename).exists():
+            if not _real_file(sprint_dir / filename):  # a seeded file is not produced yet
                 findings.append(Finding(
                     id=next_id(id_counter),
                     severity="MEDIUM",
@@ -435,7 +646,7 @@ def check_test_reports_non_empty(id_counter):
     if not sprint_dir:
         return findings
     strategy = sprint_dir / "test-strategy.md"
-    if not strategy.exists():
+    if not _real_file(strategy):  # a seeded strategy has not been worked on yet
         return findings
     reports_dir = sprint_dir / "test-reports"
     if not reports_dir.exists() or not any(reports_dir.iterdir()):
@@ -525,7 +736,7 @@ def check_workflow_completed_artefacts(id_counter):
     completed_activities = _workflow_completed_activities(plan_content)
     for activity in completed_activities:
         expected = expected_artefacts.get(activity)
-        if expected and not (sprint_dir / expected).exists():
+        if expected and not _real_file(sprint_dir / expected):  # seeded counts as absent
             findings.append(Finding(
                 id=next_id(id_counter), severity="HIGH", category="workflow",
                 title=f"Activity '{activity}' marked completed but expected artefact '{expected}' is missing",
@@ -749,30 +960,172 @@ def check_open_questions_resolution(id_counter):
 
 
 # ---------------------------------------------------------------------------
+# Check 16 — REQ ↔ TST traceability across all sprints (docs/sprints + docs/archive)
+# ---------------------------------------------------------------------------
+
+def _current_sprint_number(sprint_dirs):
+    """status.yaml current_sprint; else the highest sprint dir that is not wholly seeded."""
+    status = parse_yaml_simple(GSE_DIR / "status.yaml")
+    try:
+        cur = int(status.get("current_sprint") or 0)
+    except (TypeError, ValueError):
+        cur = 0
+    if cur:
+        return cur
+    for d in reversed(sprint_dirs):
+        mds = list(d.glob("*.md"))
+        if mds and not all(_is_seeded(f) for f in mds):
+            return _sprint_number(d)
+    return None
+
+
+def check_traceability(id_counter):
+    """Project-wide REQ ↔ TST traceability (design: /gse:compound Step 4.5 — Sprint Consolidation).
+
+    The latest reqs.md (highest-numbered sprint dir holding one, seeded included) is the
+    current state of the requirements. Findings:
+      - HIGH   REQ id lost: an id of an earlier reqs.md is missing from the latest one
+               (only when the latest is carry-over format, i.e. has a `**Since:**` bullet).
+      - MEDIUM must REQ without TST: active Must REQ of the latest reqs.md that no TST
+               of any sprint validates (REQs created/changed in the current sprint are
+               ignored while the current sprint has no TST yet).
+      - MEDIUM TST → unknown REQ: a TST validates an id absent from every reqs.md.
+      - LOW    TST of retired REQ: every REQ a TST validates is retired.
+    """
+    findings = []
+    sprint_dirs = _all_sprint_dirs()
+    req_files = []  # [(sprint number, path, parsed)]
+    for d in sprint_dirs:
+        f = d / "reqs.md"
+        if f.is_file():
+            req_files.append((_sprint_number(d), f, _parse_reqs(f)))
+    if not req_files:
+        return findings
+
+    latest_num, latest_path, latest = req_files[-1]
+    known = {}  # id -> last status seen (in sprint order), latest file wins
+    last_seen = {}  # id -> (sprint number, path) of the last reqs.md holding it
+    for num, f, parsed in req_files:
+        for rid, r in parsed.items():
+            known[rid] = r
+            last_seen[rid] = (num, f)
+    for rid, r in latest.items():
+        known[rid] = r
+
+    tsts = {}  # TST id -> (set of REQ ids, sprint number, path)
+    sprints_with_tst = set()
+    for d in sprint_dirs:
+        for f in _sprint_test_files(d):
+            for tid, rids in _parse_tsts(f).items():
+                entry = tsts.setdefault(tid, (set(), _sprint_number(d), f))
+                entry[0].update(rids)
+                sprints_with_tst.add(_sprint_number(d))
+    validated = {}
+    for tid, (rids, _, _) in tsts.items():
+        for rid in rids:
+            validated.setdefault(rid, []).append(tid)
+
+    def rel(p):
+        try:
+            return str(p.relative_to(ROOT))
+        except ValueError:
+            return str(p)
+
+    # HIGH — REQ id lost (carry-over format only)
+    if any(r["since"] is not None for r in latest.values()):
+        lost = sorted(rid for rid in last_seen if rid not in latest)
+        for rid in lost:
+            num, f = last_seen[rid]
+            findings.append(Finding(
+                id=next_id(id_counter), severity="HIGH", category="traceability",
+                title=f"REQ id lost: {rid}",
+                detail=f"{rid} appears in {rel(f)} (sprint {num}) but not in the latest {rel(latest_path)}. "
+                       "The latest reqs.md must hold every REQ, active and retired (carry-over rule); a REQ "
+                       "that no longer applies is retired, never deleted.",
+                evidence=f"{rid} last seen in {rel(f)}; absent from {rel(latest_path)}",
+                recommendation=f"Restore {rid} in {rel(latest_path)} (with **Status:** retired if it no longer applies).",
+            ))
+
+    # MEDIUM — must REQ without TST
+    current = _current_sprint_number(sprint_dirs)
+    current_has_tst = current in sprints_with_tst
+    for rid in sorted(latest):
+        r = latest[rid]
+        if r["status"] == "retired" or r["priority"] != "must" or validated.get(rid):
+            continue
+        if current is not None and not current_has_tst and current in (r["since"], _sprint_of(r["changed"])):
+            continue  # current sprint ignored before its tests are written
+        findings.append(Finding(
+            id=next_id(id_counter), severity="MEDIUM", category="traceability",
+            title=f"Must REQ without TST: {rid}",
+            detail=f"{rid} (priority Must, status {r['status'] or 'unset'}) in {rel(latest_path)} is not validated "
+                   "by any TST in docs/sprints/ or docs/archive/ (per spec §P6 — Traceability).",
+            evidence=f"no **Validates:** / **Implements:** / frontmatter validates: link to {rid}",
+            recommendation=f"Add a TST with **Validates:** {rid} via /gse:tests, or lower its priority.",
+        ))
+
+    # MEDIUM — TST → unknown REQ ; LOW — TST of retired REQ
+    for tid in sorted(tsts):
+        rids, num, f = tsts[tid]
+        if not rids:
+            continue
+        unknown = sorted(rid for rid in rids if rid not in known)
+        if unknown:
+            findings.append(Finding(
+                id=next_id(id_counter), severity="MEDIUM", category="traceability",
+                title=f"TST → unknown REQ: {tid}",
+                detail=f"{tid} ({rel(f)}, sprint {num}) validates {', '.join(unknown)}, absent from every reqs.md "
+                       "in docs/sprints/ and docs/archive/.",
+                evidence=f"{tid} → {', '.join(unknown)}",
+                recommendation=f"Fix the REQ id in {tid}, or restore the missing REQ.",
+            ))
+        elif all(known[rid]["status"] == "retired" for rid in rids):
+            succ = sorted({s for rid in rids for s in known[rid]["superseded_by"]})
+            findings.append(Finding(
+                id=next_id(id_counter), severity="LOW", category="traceability",
+                title=f"TST of retired REQ: {tid}",
+                detail=f"{tid} ({rel(f)}, sprint {num}) validates only retired REQs: {', '.join(sorted(rids))}."
+                       + (f" Superseded by {', '.join(succ)}." if succ else ""),
+                evidence=f"{tid} → {', '.join(sorted(rids))} (all retired)",
+                recommendation=(f"Point {tid} at {', '.join(succ)} or retire the test." if succ
+                                else f"Retire {tid} or point it at an active REQ."),
+            ))
+    return findings
+
+
+# ---------------------------------------------------------------------------
 # Main audit runner
 # ---------------------------------------------------------------------------
 
-def run_audit():
-    """Run all deterministic checks and return a list of findings."""
+# Ordered registry of checks: (selector name for --check, function).
+CHECKS = [
+    ("dashboard-freshness", check_dashboard_freshness),      # 1
+    ("test-evidence", check_test_evidence),                  # 2
+    ("required-files", check_required_files),                # 3
+    ("req-format", check_req_format),                        # 4
+    ("review-severity-format", check_review_severity_format),  # 5
+    ("health-dimensions", check_health_dimensions_nested),   # 6
+    ("test-reports", check_test_reports_non_empty),          # 7
+    ("activity-history", check_activity_history_coherence),  # 8
+    ("workflow-artefacts", check_workflow_completed_artefacts),  # 9
+    ("git-state", check_git_state_consistency),              # 10
+    ("sprint-freeze", check_sprint_freeze_honored),          # 11
+    ("intent", check_intent_artefact_greenfield),            # 12
+    ("backlog-traces", check_backlog_traces_populated),      # 13
+    ("coach-observations", check_coach_observations),        # 14
+    ("open-questions", check_open_questions_resolution),     # 15
+    ("traceability", check_traceability),                    # 16
+]
+
+
+def run_audit(only=None):
+    """Run the deterministic checks (all, or the names in `only`) and return the findings."""
     id_counter = [0]  # mutable box for allocation order (J.2.a.4.B)
     findings = []
-    # Phase 1 checks 1-5 (J.2.a):
-    findings.extend(check_dashboard_freshness(id_counter))
-    findings.extend(check_test_evidence(id_counter))
-    findings.extend(check_required_files(id_counter))
-    findings.extend(check_req_format(id_counter))
-    findings.extend(check_review_severity_format(id_counter))
-    # Phase 1 checks 6-15 (J.2.b):
-    findings.extend(check_health_dimensions_nested(id_counter))
-    findings.extend(check_test_reports_non_empty(id_counter))
-    findings.extend(check_activity_history_coherence(id_counter))
-    findings.extend(check_workflow_completed_artefacts(id_counter))
-    findings.extend(check_git_state_consistency(id_counter))
-    findings.extend(check_sprint_freeze_honored(id_counter))
-    findings.extend(check_intent_artefact_greenfield(id_counter))
-    findings.extend(check_backlog_traces_populated(id_counter))
-    findings.extend(check_coach_observations(id_counter))
-    findings.extend(check_open_questions_resolution(id_counter))
+    for name, check in CHECKS:
+        if only and name not in only:
+            continue
+        findings.extend(check(id_counter))
     return findings
 
 
@@ -811,13 +1164,25 @@ def main():
                         choices=["CRITICAL", "HIGH", "MEDIUM", "LOW"],
                         default=None,
                         help="Only report findings at or above this severity")
+    parser.add_argument("--check", action="append", default=None, metavar="NAME",
+                        help="Run only this check (repeatable or comma-separated). Names: "
+                             + ", ".join(n for n, _ in CHECKS))
     args = parser.parse_args()
+
+    only = None
+    if args.check:
+        only = {n.strip() for item in args.check for n in item.split(",") if n.strip()}
+        unknown = sorted(only - {n for n, _ in CHECKS})
+        if unknown:
+            sys.stderr.write(f"Unknown check name(s): {', '.join(unknown)}. "
+                             f"Known: {', '.join(n for n, _ in CHECKS)}\n")
+            sys.exit(2)
 
     if not GSE_DIR.exists():
         sys.stderr.write(f"No .gse/ directory found at {ROOT}. Run /gse:go to initialize.\n")
         sys.exit(1)
 
-    findings = run_audit()
+    findings = run_audit(only)
 
     if args.severity_filter:
         order = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
@@ -829,7 +1194,8 @@ def main():
             "audit_version": AUDIT_ENGINE_VERSION,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "project_root": str(ROOT),
-            "phase": "Phase 1 deterministic (checks 1-15)",
+            "phase": "Phase 1 deterministic (checks 1-16)",
+            "checks": [n for n, _ in CHECKS if not only or n in only],
             "findings": [asdict(f) for f in findings],
         }
         print(json.dumps(output, indent=2))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @gse-tool dashboard 1.1
+# @gse-tool dashboard 1.2
 """
 GSE-One Dashboard Generator — Generates docs/dashboard.html from .gse/ state files.
 
@@ -320,7 +320,18 @@ def count_tasks_by_status(filepath):
     if not filepath.exists():
         return {}
     content = filepath.read_text(encoding="utf-8")
-    statuses = re.findall(r'status:\s*(\S+)', content)
+    # Only the TASK-level `status:` key counts: split per `- id:` item and read the
+    # first `status:` at the item's own indentation (git.branch_status and
+    # test_evidence.status are nested deeper and must not be counted).
+    statuses = []
+    for block in re.split(r'(?m)^(?=\s*-\s+id:)', content):
+        head = re.match(r'(\s*)-\s+id:', block)
+        if not head:
+            continue
+        indent = len(head.group(1)) + 2
+        m = re.search(r'(?m)^ {%d}status:\s*(\S+)' % indent, block)
+        if m:
+            statuses.append(m.group(1))
     counts = {}
     for s in statuses:
         s = s.strip('"').strip("'")
@@ -328,26 +339,163 @@ def count_tasks_by_status(filepath):
     return counts
 
 
-def count_reqs(sprint_dir):
-    """Count REQ- entries in reqs.md.
+# Sprint-file helpers — recopied from project-audit.py (tool convention: copied, not imported).
 
-    Canonical format (per template src/templates/sprint/reqs.md):
-        ### REQ-NNN — {title}
+def _frontmatter(text):
+    """Return the YAML frontmatter text (between the first two `---` lines), or ''."""
+    if not text.startswith("---"):
+        return ""
+    end = text.find("\n---", 3)
+    return text[3:end] if end != -1 else ""
+
+
+def _file_status(path):
+    """Frontmatter status of a sprint file (`gse.status` or top-level), or None."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            head = fh.read(4096)
+    except OSError:
+        return None
+    m = re.search(r'(?m)^ {0,2}status:\s*([\w-]+)', _frontmatter(head))
+    return m.group(1) if m else None
+
+
+def _is_seeded(path):
+    """True for a file written by /gse:compound Step 4.5 — Sprint Consolidation for the next sprint."""
+    return _file_status(path) == "seeded"
+
+
+def _is_seeded_dir(sprint_dir):
+    """A seeded folder: every top-level .md file in it is seeded (nobody has worked on it yet)."""
+    mds = list(sprint_dir.glob("*.md"))
+    return bool(mds) and all(_is_seeded(f) for f in mds)
+
+
+def _real_file(path):
+    return path.is_file() and not _is_seeded(path)
+
+
+def _sprint_number(sprint_dir):
+    m = re.search(r'sprint-(\d+)$', sprint_dir.name)
+    return int(m.group(1)) if m else -1
+
+
+_REQ_ID = re.compile(r'REQ-\d+')
+_BULLET = re.compile(r'^\s*[-*]\s+\*\*([A-Za-z_ ]+):\*\*\s*(.*)$')
+
+
+_INLINE_FIELD = re.compile(r'\*\*([A-Za-z_ ]+):\*\*\s*([^·]*)')
+
+
+def _bullet_fields(line):
+    """(key, value) pairs of a REQ bullet line. Canonical form: one `- **Key:** value` per
+    line; also tolerated: several `**key:** value` fields on one bullet separated by ` · `
+    (an older compact layout seen in real projects). Keys are lower-cased."""
+    if not re.match(r'^\s*[-*]\s+\*\*', line):
+        return []
+    return [(k.strip().lower(), v.strip()) for k, v in _INLINE_FIELD.findall(line)]
+
+
+def parse_reqs(path):
+    """{REQ-id: {"status", "since"}} from a reqs.md (canonical `### REQ-NNN — {title}` headings).
+
+    Per-REQ status comes from the `**Status:**` bullet; a REQ under `## Retired Requirements`
+    without one is `retired`; otherwise it inherits the file's frontmatter status (old format).
     See design §3.4 — Dashboard parser format contracts.
     """
-    reqs_file = sprint_dir / "reqs.md"
-    if not reqs_file.exists():
-        return 0, 0  # total, approved
-    content = reqs_file.read_text(encoding="utf-8")
-    total = len(re.findall(r'(?im)^\s*###\s+REQ-\d+\b', content))
-    approved = 1 if re.search(r'(?im)^\s*status:\s*approved\b', content) else 0
-    return total, approved
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    m = re.search(r'(?m)^ {0,2}status:\s*([\w-]+)', _frontmatter(text))
+    file_status = m.group(1).lower() if m else None
+    reqs, cur, in_retired = {}, None, False
+    for line in text.splitlines():
+        h = re.match(r'^(#{1,3})\s+(.*)$', line)
+        if h:
+            cur = None
+            if len(h.group(1)) == 2:
+                in_retired = bool(re.match(r'(?i)retired\b', h.group(2).strip()))
+            elif len(h.group(1)) == 3:
+                rm = re.match(r'(REQ-\d+)\b', h.group(2).strip())
+                if rm:
+                    cur = reqs[rm.group(1)] = {"status": None, "since": None, "_retired": in_retired}
+            continue
+        if cur is None:
+            continue
+        for key, val in _bullet_fields(line):
+            word = re.match(r'[\w-]+', val)
+            if key == "status" and word:
+                cur["status"] = word.group(0).lower()
+            elif key == "since":
+                cur["since"] = val
+    for r in reqs.values():
+        if r["status"] is None:
+            r["status"] = "retired" if r["_retired"] else file_status
+        del r["_retired"]
+    return reqs
+
+
+def parse_tst_links(path):
+    """Set of REQ ids validated by the TSTs of a test file (Validates / Implements bullets,
+    or frontmatter validates: / implements: lists of a standalone TST file)."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    ids, in_tst = set(), False
+    for line in text.splitlines():
+        h = re.match(r'^(#{1,3})\s+(.*)$', line)
+        if h:
+            in_tst = len(h.group(1)) == 3 and h.group(2).strip().startswith("TST-")
+            continue
+        b = _BULLET.match(line) if in_tst else None
+        if b and b.group(1).strip().lower() in ("validates", "implements"):
+            ids.update(_REQ_ID.findall(b.group(2)))
+    if not ids and path.parent.name == "tests":
+        fm = _frontmatter(text)
+        for m in re.finditer(r'(?m)^(\s*)(?:validates|implements):\s*(.*)$', fm):
+            if m.group(2).strip():
+                ids.update(_REQ_ID.findall(m.group(2)))
+            else:
+                for ln in fm[m.end():].splitlines()[1:]:
+                    if not ln.lstrip().startswith("-"):
+                        break
+                    ids.update(_REQ_ID.findall(ln))
+    return ids
+
+
+def collect_reqs(sprint_dirs):
+    """REQ metrics over the (non-seeded) sprint dirs, sorted by sprint number.
+
+    The latest reqs.md holds the complete current state when it is carry-over format (has a
+    `**Since:**` bullet): count its unique active ids. Old projects (no carry-over file): union
+    of ids across sprints, deduplicated, the most recent definition winning. Retired excluded.
+    Returns (active ids → status dict, tested ids set).
+    """
+    req_files = [d / "reqs.md" for d in sprint_dirs if _real_file(d / "reqs.md")]
+    merged = {}
+    if req_files:
+        latest = parse_reqs(req_files[-1])
+        if any(r["since"] for r in latest.values()):
+            merged = latest
+        else:
+            for f in req_files:
+                merged.update(parse_reqs(f))
+    active = {rid: r["status"] for rid, r in merged.items() if r["status"] != "retired"}
+    validated = set()
+    for d in sprint_dirs:
+        files = [d / "test-strategy.md"] + sorted((d / "tests").glob("*.md"))
+        for f in files:
+            if f.is_file():
+                validated |= parse_tst_links(f)
+    return active, validated & set(active)
 
 
 def count_tests(sprint_dir):
     """Count TST- entries and results from test reports."""
     strategy = sprint_dir / "test-strategy.md"
-    has_strategy = strategy.exists()
+    has_strategy = _real_file(strategy)
     reports_dir = sprint_dir / "test-reports"
     report_count = sum(1 for _ in reports_dir.glob("*")) if reports_dir.exists() else 0
     return has_strategy, report_count
@@ -484,14 +632,16 @@ def collect_data():
     data["complexity_budget"] = _plan_budget.get("total") if _plan_budget else None
     data["complexity_used"] = _plan_budget.get("consumed") if _plan_budget else None
 
-    # Sprint directories — collect all (active + archived)
+    # Sprint directories — collect all (archived + active), sorted by sprint number.
+    # Seeded folders (next sprint prepared by /gse:compound Step 4.5, not worked on yet) are excluded.
     all_sprint_dirs = []
     sprints_dir = DOCS_DIR / "sprints"
-    if sprints_dir.exists():
-        all_sprint_dirs.extend(sorted(d for d in sprints_dir.iterdir() if d.is_dir() and "sprint" in d.name))
     archive_dir = DOCS_DIR / "archive"
-    if archive_dir.exists():
-        all_sprint_dirs.extend(sorted(d for d in archive_dir.iterdir() if d.is_dir() and "sprint" in d.name))
+    for base in (archive_dir, sprints_dir):
+        if base.exists():
+            all_sprint_dirs.extend(d for d in base.iterdir()
+                                   if d.is_dir() and "sprint" in d.name and not _is_seeded_dir(d))
+    all_sprint_dirs.sort(key=_sprint_number)
 
     # Current sprint artefacts (for lifecycle checklist — shows current sprint state)
     sprint_num = data["current_sprint"]
@@ -499,20 +649,21 @@ def collect_data():
     if not sprint_dir.exists() and sprint_num > 0:
         sprint_dir = DOCS_DIR / "sprints" / f"sprint-{sprint_num}"
 
-    data["has_design"] = (sprint_dir / "design.md").exists()
+    data["has_design"] = _real_file(sprint_dir / "design.md")
     data["has_review"] = (sprint_dir / "review.md").exists()
     data["has_compound"] = (sprint_dir / "compound.md").exists()
 
+    # Requirements — unique active REQ ids (no double count across sprints, retired excluded)
+    active_reqs, tested_reqs = collect_reqs(all_sprint_dirs)
+    data["reqs_total"] = len(active_reqs)
+    data["reqs_approved"] = sum(1 for st in active_reqs.values() if st == "approved")
+    data["reqs_tested"] = len(tested_reqs)
+
     # Quality metrics — cumulative across ALL sprints
-    data["reqs_total"] = 0
-    data["reqs_approved"] = 0
     data["has_test_strategy"] = False
     data["test_report_count"] = 0
     data["review_findings"] = {}
     for sd in all_sprint_dirs:
-        rt, ra = count_reqs(sd)
-        data["reqs_total"] += rt
-        data["reqs_approved"] += ra
         has_ts, rc = count_tests(sd)
         if has_ts:
             data["has_test_strategy"] = True
@@ -528,7 +679,7 @@ def collect_data():
     data["sprint_history"] = []
     if sprints_dir.exists():
         for d in sorted(sprints_dir.iterdir()):
-            if d.is_dir() and "sprint" in d.name:
+            if d.is_dir() and "sprint" in d.name and not _is_seeded_dir(d):
                 data["sprint_history"].append(d.name)
 
     # Archive
@@ -752,7 +903,7 @@ def generate_html(data, use_cdn=True):
     <ul class="checklist">
       <li class="{phase_status('LC00', phase)}">Onboarding (HUG)</li>
       <li class="{'done' if data['has_design'] or data['reqs_total'] > 0 else phase_status('LC01', phase)}">Discovery (COLLECT &gt; ASSESS &gt; PLAN)</li>
-      <li class="{'done' if data['reqs_approved'] else 'pending'}">Requirements ({data['reqs_total']} REQs{', approved' if data['reqs_approved'] else ''})</li>
+      <li class="{'done' if data['reqs_approved'] else 'pending'}">Requirements ({data['reqs_total']} REQs{', ' + str(data['reqs_approved']) + ' approved' if data['reqs_approved'] else ''})</li>
       <li class="{'done' if data['has_design'] else 'pending'}">Design</li>
       <li class="{'done' if data['has_test_strategy'] else 'pending'}">Test Strategy</li>
       <li class="{phase_status('LC02', phase)}">Production ({tc.get('reviewed', 0) + tc.get('done', 0) + tc.get('delivered', 0)}/{data.get('total_tasks', 0)} tasks)</li>
@@ -775,7 +926,7 @@ def generate_html(data, use_cdn=True):
     <div class="metric"><span class="metric-label">Review Findings</span><span class="metric-value">{findings_html}</span></div>
     <div class="metric"><span class="metric-label">Test Reports</span><span class="metric-value">{data.get('test_report_count', 0)}</span></div>
     <div class="metric"><span class="metric-label">Test Strategy</span><span class="metric-value">{'Yes' if data.get('has_test_strategy') else 'No'}</span></div>
-    <div class="metric"><span class="metric-label">REQS Coverage</span><span class="metric-value">{data.get('reqs_total', 0)} REQs defined</span></div>
+    <div class="metric"><span class="metric-label">REQS &rarr; TESTS</span><span class="metric-value">{data.get('reqs_tested', 0)}/{data.get('reqs_total', 0)} REQs with a test</span></div>
   </div>
 
   <!-- Git -->

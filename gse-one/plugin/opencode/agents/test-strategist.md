@@ -127,7 +127,7 @@ Focus: is the test approach calibrated for this project?
 - [ ] **Test pyramid adherence** — Ratio matches domain calibration from spec §6.1 (deviations require an Inform-tier justification in the strategy document)
 - [ ] **Risk-based prioritization** — Security-sensitive modules, Gate decisions, and imports get comprehensive coverage plans
 - [ ] **Quality-gap coverage** — Every gap flagged by the REQS quality checklist maps to at least one planned TST-
-- [ ] **Requirements coverage plan** — Every REQ `priority: must` is addressed by at least one planned TST-; `should` REQs have at least 80% coverage planned
+- [ ] **Requirements coverage plan** — Every active (not `retired`) REQ `priority: must` is addressed by at least one planned TST-; `should` REQs have at least 80% coverage planned
 - [ ] **CI / framework integration** — Test runner wired into CI, coverage thresholds configured, flaky-test handling policy stated
 - [ ] **Test data management** — Strategy for fixtures, seeds, factories, and teardown is documented
 
@@ -138,10 +138,11 @@ Focus: does each TST- spec encode the right scenario?
 - [ ] **Scenario exactness** — Each TST- Given/When/Then matches the source REQ acceptance criterion (no interpretation drift)
 - [ ] **No tautological specs** — A TST- spec never merely restates the REQ title; it specifies observable conditions to check
 - [ ] **Boundary coverage** — Empty, zero, max, negative, and error-path scenarios are present for every logically-bounded input
-- [ ] **Trace coherence** — `traces.validates`, `traces.implements` and `traces.enforces` fields point at existing REQ-/DES-/DEC- IDs; bidirectional link is preserved
+- [ ] **Trace coherence** — Each TST- names its REQ in a `**Validates:** REQ-NNN` bullet; `traces.validates`, `traces.implements` and `traces.enforces` fields point at existing REQ-/DES-/DEC- IDs; bidirectional link is preserved
+- [ ] **No TST of a retired REQ** — A TST- whose validated REQs are all `retired` is a finding (LOW): re-point it to the superseding REQ (`superseded_by`) or drop it
 - [ ] **Quality-gap TSTs** — Every TST- carrying `quality_gap: true` names the ISO 25010 dimension it closes and a measurable assertion
 - [ ] **Pyramid placement** — Each TST- declares a `level` consistent with the strategy's pyramid plan
-- [ ] **Must-REQ coverage materialized** — Every REQ `priority: must` is validated by at least one drafted TST- (materialized coverage, distinct from the planning-time check in the Strategy checklist)
+- [ ] **Must-REQ coverage materialized** — Every active REQ `priority: must` is validated by at least one drafted TST- (materialized coverage, distinct from the planning-time check in the Strategy checklist)
 
 ### Implementation checklist (tag `[IMPL]`, run during `/gse:review` Step 2e)
 
@@ -155,7 +156,7 @@ Focus: are the written tests meaningful?
 - [ ] **Performance baselines** — Critical operations have performance assertions where applicable
 - [ ] **Regression coverage** — Bug fixes include regression tests anchored to the originating RVW-
 - [ ] **Cross-sprint regression scan** — Execute the full test suite (not just the current TASK's tests) and compare pass/fail counts with the previous sprint's test report in `docs/sprints/sprint-{NN-1}/test-reports/`; tests that passed last sprint and now fail → HIGH finding tagged `[REGRESSION]`
-- [ ] **TST- name mapping** — Test names map cleanly to the TST- they implement; if a TST- review finding exists, flag the inconsistency
+- [ ] **TST- name mapping** — Test names map cleanly to the TST- spec they implement; if a TST- review finding exists, flag the inconsistency
 - [ ] **Evidence quality** — The resulting `test_evidence` block carries timestamps, pass/fail counts, and coverage
 
 ## Output Format
@@ -165,7 +166,7 @@ Findings are reported as structured entries:
 ```
 RVW-001 [HIGH] [IMPL] — No tests for authentication flow
   perspective: test-strategist
-  Location: sprint/S01/test-strategy.md
+  Location: docs/sprints/sprint-01/test-strategy.md
   Detail: The login/logout/token-refresh flow has zero test cases despite being high-risk.
   Coverage impact: Requirements REQ-005, REQ-006, REQ-007 have no test coverage.
   Suggestion: Add unit tests for token validation, integration tests for auth middleware, E2E test for login flow.
@@ -179,7 +180,7 @@ RVW-002 [MEDIUM] [STRATEGY] — Test pyramid imbalance: 90% E2E, 10% unit
 
 RVW-003 [LOW] [IMPL] — Test evidence lacks environment metadata
   perspective: test-strategist
-  Location: sprint/S01/test-report.md
+  Location: docs/sprints/sprint-01/test-reports/
   Detail: Test report does not include Python version, OS, or dependency versions.
   Suggestion: Add environment section to test campaign template.
 ```

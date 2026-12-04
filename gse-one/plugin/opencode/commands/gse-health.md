@@ -43,8 +43,9 @@ Calculate each active health dimension on a **0-10 scale** (spec §7.1).
 
 #### 1. requirements_coverage (0-10)
 
-- Count requirements (REQ-NNN) that have at least one traced implementation
-- Score = (traced requirements / total requirements) * 10
+- Read the **active** requirements (REQ-NNN whose `**Status:**` is not `retired`) of the **latest** `reqs.md` only (highest-numbered sprint folder that has one, in `docs/sprints/` or `docs/archive/`) — it holds the complete current state, so counting every sprint's copy would count the same REQ several times. Older projects without carried-over files: union of all `reqs.md`, each REQ id counted once
+- Count those that have at least one traced implementation
+- Score = (traced active requirements / total active requirements) * 10
 - If no requirements artefact exists: score = N/A (excluded from overall)
 
 #### 2. test_pass_rate (0-10)

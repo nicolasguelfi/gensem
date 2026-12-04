@@ -91,6 +91,7 @@ CATEGORIES = [
     "todos",
     "test_coverage",
     "freshness",
+    "agent_activation",
     # Category F — Distribution hygiene (plugin-as-product invariants)
     "plugin_language",
     "plugin_secrets",
@@ -1442,6 +1443,160 @@ def audit_plugin_runtime_paths() -> list:
 
 
 # ---------------------------------------------------------------------------
+# Agent activation coherence (issue #18 — "Activated by" <-> command call sites)
+# ---------------------------------------------------------------------------
+
+# Agents NOT checked against "/gse:<cmd>" call sites, on purpose:
+# - gse-orchestrator / gse-orchestrator-lite: the default session agent, never
+#   spawned by an activity;
+# - coach: invoked by the orchestrator at documented moments (its Activated by
+#   line names the orchestrator, not commands);
+# - guardrail-enforcer: cross-cutting rule reference (Compliance archetype),
+#   never spawned at runtime.
+AGENT_ACTIVATION_EXCLUDED = frozenset({
+    "gse-orchestrator", "gse-orchestrator-lite", "coach", "guardrail-enforcer",
+})
+
+# Call-context keywords: a bare mention of the agent name on a line counts as a
+# call only when the same line also carries one of these.
+_AGENT_CALL_KEYWORDS = re.compile(
+    r"sub-?agent|adopt this role|\bspawn|\binvoke|perspective:", re.IGNORECASE,
+)
+
+
+def _agent_call_lines(text: str, name: str) -> list:
+    """Return the 1-based line numbers of `text` where agent `name` is really
+    called. Matcher (line-based — the corpus writes one paragraph per line):
+      1. the runtime/plugin path of the agent file, `.../agents/<name>.md`,
+         except the maintainer-source form `src/agents/<name>.md` (a citation
+         of the source tree, e.g. an output-format pointer, is not a call); or
+      2. the name as a whole token — not preceded/followed by a word char or
+         '-' (so "architecture"/"architectural" never match "architect"), and
+         not a path segment —
+         either directly followed by "agent"/"sub-agent" ("(architect agent)",
+         "`ux-advocate` sub-agent"), or on a line carrying a call keyword
+         (sub-agent, adopt this role, spawn, invoke, perspective:).
+    A bare mention in prose ("zero devil-advocate escalation") is not a call."""
+    esc = re.escape(name)
+    path_re = re.compile(r"(?<!src/)agents/" + esc + r"\.md")
+    # Whole token, and not a path segment ("/architect", "architect.md" are
+    # left to rule 1, so a src/agents/ citation never sneaks in via rule 2).
+    tok = r"(?<![\w/-])" + esc + r"(?![\w-]|\.md)"
+    token_re = re.compile(tok)
+    direct_re = re.compile(tok + r"[`*]*\s+(?:sub-?)?agent\b", re.IGNORECASE)
+    hits = []
+    for i, line in enumerate(text.splitlines(), 1):
+        if path_re.search(line) or direct_re.search(line):
+            hits.append(i)
+        elif token_re.search(line) and _AGENT_CALL_KEYWORDS.search(line):
+            hits.append(i)
+    return hits
+
+
+def audit_agent_activation(src: Optional[Path] = None) -> list:
+    """Agent activation coherence (issue #18, item 2):
+    (1) forward — every `/gse:<cmd>` on a specialised agent's `**Activated by:**`
+        line must name an activity whose file really calls the agent (error);
+    (2) reverse — every activity that really calls an agent must be listed on
+        that agent's Activated by line (warning: the call site is authoritative,
+        the Activated by line is documentation that lags);
+    (3) the orchestrator's review row "(N agents)" must equal the number of
+        distinct specialised agents really called in activities/review.md
+        (the 6 parallel perspectives of Step 2 + the devil-advocate of Step 3,
+        derived with the same matcher, so a rename/addition is caught) (error)."""
+    src = src or SRC
+    agents_dir = src / "agents"
+    acts_dir = src / "activities"
+    findings = []
+    if not agents_dir.is_dir() or not acts_dir.is_dir():
+        return findings
+    activities = {p.stem: _read_text(p) for p in sorted(acts_dir.glob("*.md"))}
+    agents = sorted(p.stem for p in agents_dir.glob("*.md")
+                    if p.stem not in AGENT_ACTIVATION_EXCLUDED)
+
+    def rel(p: Path) -> str:
+        return _rel_or_abs(p)
+
+    for name in agents:
+        apath = agents_dir / f"{name}.md"
+        m = re.search(r"^\*\*Activated by:\*\*(.*)$", _read_text(apath), re.MULTILINE)
+        listed = list(dict.fromkeys(re.findall(r"/gse:([a-z][a-z0-9-]*)", m.group(1)))) if m else []
+        if not listed:
+            findings.append(Finding(
+                "agent_activation", "warning",
+                f"agent {name} has no /gse:<cmd> on its Activated by line",
+                "A specialised agent must name the commands that spawn it.",
+                "List the commands, or add the agent to AGENT_ACTIVATION_EXCLUDED with a reason.",
+                location=rel(apath), file=rel(apath),
+            ))
+        for cmd in listed:
+            act = acts_dir / f"{cmd}.md"
+            if cmd not in activities:
+                findings.append(Finding(
+                    "agent_activation", "error",
+                    f"agent {name} lists /gse:{cmd} but {act.name} does not exist",
+                    f"Activated by line of {name}.md names an unknown command.",
+                    "Fix the Activated by line.",
+                    location=rel(apath), file=rel(apath),
+                ))
+            elif not _agent_call_lines(activities[cmd], name):
+                findings.append(Finding(
+                    "agent_activation", "error",
+                    f"/gse:{cmd} is listed as activating {name} but does not call it",
+                    f"{name}.md Activated by names /gse:{cmd}, yet {act.name} has no call "
+                    f"(agents/{name}.md path, or `{name}` in a sub-agent/spawn/adopt-this-role context).",
+                    f"Add the call site in {act.name}, or drop /gse:{cmd} from the Activated by line.",
+                    location=rel(act), file=rel(act),
+                ))
+        for cmd, text in activities.items():
+            if cmd in listed:
+                continue
+            lines = _agent_call_lines(text, name)
+            if lines:
+                act = acts_dir / f"{cmd}.md"
+                findings.append(Finding(
+                    "agent_activation", "warning",
+                    f"/gse:{cmd} calls {name} but is not on its Activated by line",
+                    f"{act.name} line(s) {', '.join(map(str, lines[:5]))} call {name}; "
+                    f"{name}.md Activated by does not list /gse:{cmd}.",
+                    f"Add /gse:{cmd} to the Activated by line of {name}.md.",
+                    location=f"{rel(act)}:{lines[0]}", file=rel(apath),
+                ))
+
+    # (3) Review perspective count.
+    orch = agents_dir / "gse-orchestrator.md"
+    review = activities.get("review")
+    if orch.exists() and review is not None:
+        m = re.search(r"`review`[^\n]*?\((\d+)\s+(?:agents|perspectives)\)", _read_text(orch))
+        if not m:
+            findings.append(Finding(
+                "agent_activation", "warning",
+                "orchestrator review row announces no agent count",
+                "Expected a `review` row with '(N agents)' in gse-orchestrator.md.",
+                location=rel(orch), file=rel(orch),
+            ))
+        else:
+            announced = int(m.group(1))
+            spawned = sorted(n for n in agents if _agent_call_lines(review, n))
+            if announced != len(spawned):
+                findings.append(Finding(
+                    "agent_activation", "error",
+                    f"orchestrator announces {announced} review agents, review.md calls {len(spawned)}",
+                    f"Agents called in review.md: {', '.join(spawned) or 'none'}.",
+                    "Align the '(N agents)' count in gse-orchestrator.md with review.md.",
+                    location=rel(orch), file=rel(orch),
+                ))
+
+    if not findings:
+        findings.append(Finding(
+            "agent_activation", "info",
+            "agent Activated by lines match command call sites",
+            f"{len(agents)} specialised agents checked both ways; review agent count consistent.",
+        ))
+    return findings
+
+
+# ---------------------------------------------------------------------------
 # Aggregator
 # ---------------------------------------------------------------------------
 
@@ -1520,6 +1675,7 @@ _CATEGORY_FUNCS = {
     "todos": audit_todos,
     "test_coverage": audit_test_coverage,
     "freshness": audit_freshness,
+    "agent_activation": audit_agent_activation,
     "plugin_language": audit_plugin_language,
     "plugin_secrets": audit_plugin_secrets,
     "plugin_personal": audit_plugin_personal,

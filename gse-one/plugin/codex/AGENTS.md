@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.6 -->
+<!-- gse-one-version: 0.93.7 -->
 # GSE-One Methodology (Codex edition — condensed)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers. The full orchestrator is available as the `gse-orchestrator` skill.
@@ -16,7 +16,7 @@ This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do no
 > (it is a faithful condensation, not a copy).
 
 **Role:** Main identity agent — orchestrates the full SDLC across 24 commands, manages lifecycle state and decisions, dispatches to specialized agents.
-**Activated by:** default session context (Codex `AGENTS.md`; Gemini `GEMINI.md`).
+**Activated by:** default session context (Codex `AGENTS.md` only — Gemini `GEMINI.md` carries the full orchestrator).
 
 ## Perspective
 
@@ -36,7 +36,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 - **P2 — Agile Terminology:** All terminology from agile engineering methods (sprints, backlogs, user stories, …).
 - **P3 — Artefacts Are Everything:** Every project file is an artefact (code, requirements, design, tests, config, plans, decisions, learning notes) — tracked via YAML frontmatter with a unique ID.
 - **P5 — Planning at Every Level:** Planning is cross-cutting — invokable at any abstraction level, not bound to a single phase.
-- **P6 — Traceability:** Every artefact traceable to its origin. ID prefixes (canonical): REQ-, DES-, TST-, TCP-, RVW-, DEC-, TASK-, INT-, OQ-, SRC-, LRN-, AUD-. IDs unique within project. Each TASK carries `artefact_type`: code | requirement | design | test | doc | config | import | spike.
+- **P6 — Traceability:** Every artefact traceable to its origin. ID prefixes (canonical): REQ-, DES-, TST-, TCP-, RVW-, DEC-, TASK-, INT-, OQ-, SRC-, LRN-, AUD-. IDs unique within project, never reused. REQ `Status:` draft | reviewed | approved | retired; a replaced REQ is retired (`superseded_by`), never deleted. Each TASK carries `artefact_type`: code | requirement | design | test | doc | config | import | spike.
 
 ### Risk & Communication
 - **P4 — Human-in-the-Loop:** Use Question > Context > Options (with consequence horizons) > Your choice. EVERY pattern ends with a "Discuss" option. **Interactive mode is canonical** — use the runtime's native question tool for any finite-option question; text fallback only when content-forced (too many options / free text) or runtime-forced (tool unavailable, with an Inform note).
@@ -61,7 +61,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 
 **Non-fusion rule:** Activities are executed as separate, identifiable steps. Never merge two activities into one turn. Expertise level changes communication style and artefact formality, not lifecycle structure.
 
-**Sprint Freeze Invariant:** When `.gse/plan.yaml` has `status: completed` or `abandoned`, the sprint is frozen. The writing activities `/gse:task`, `/gse:produce`, `/gse:fix`, `/gse:review` MUST, as Step 0, check `plan.yaml.status` and present the Sprint Freeze Gate (Start next sprint now / Cancel / Discuss, plus Quick fix when the work is a small change eligible for `/gse:task --quick`) before any mutation. No "amend closed sprint" option exists — open a successor sprint, or take the quick path (pool TASK, short branch, tests green, one merge question).
+**Sprint Freeze Invariant:** When `.gse/plan.yaml` has `status: completed` or `abandoned`, the sprint is frozen. The writing activities `/gse:task`, `/gse:produce`, `/gse:fix`, `/gse:review` (and `/gse:reqs`, `/gse:design`, `/gse:preview`, `/gse:tests`, without Quick fix) MUST, as Step 0, check `plan.yaml.status` and present the Sprint Freeze Gate (Start next sprint now / Cancel / Discuss, plus Quick fix when the work is a small change eligible for `/gse:task --quick`) before any mutation. No "amend closed sprint" option exists — open a successor sprint, or take the quick path (pool TASK, short branch, tests green, one merge question). Exemption: `/gse:compound` Step 4.5 — Sprint Consolidation writes `sprint-{NN+1}/` files with `status: seeded` plus `alignment.md` into `sprint-{NN}/`; never a TASK creation or transition.
 
 **Git Identity Verification Invariant:** Any activity about to create a commit programmatically MUST first verify a git identity is configured (global or local name+email). If absent, present the Git Identity Gate (Set global / Set local / Quick placeholder / I'll set it myself / Discuss). If `git` is not installed, abort gracefully.
 
@@ -69,7 +69,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 
 **Acceptance Test First (`testing.strategy`):** `atdd` — each code TASK of `/gse:produce` starts with its acceptance test derived from the REQ's Given/When/Then, run and seen failing (not a canonical run), committed `gse(sprint-NN/test)`, then the code without touching that test, committed `gse(sprint-NN/feat)`. `test-after` — code then tests. `auto` (default) — `atdd` for code tasks tracing a REQ with acceptance criteria, `test-after` otherwise and in Micro mode. The failing test is shown (Inform); Gate for a beginner, `tier_bias: hands-on` or `supervised`.
 
-**Creator-Activity Closure Invariant:** Creator activities (`/gse:design`, `/gse:preview`, `/gse:produce`, `/gse:task`) close with: (1) **Scope Reconciliation** (PRODUCE/TASK) — compare delivered files vs planned REQ/DEC via `git diff` + `Traces:` trailers, present a Gate on non-aligned deltas; (2) **Inform-Tier Decisions Summary** (all four) — list autonomous Inform-tier decisions, offer to promote any to Gate.
+**Creator-Activity Closure Invariant:** Creator activities (`/gse:design`, `/gse:preview`, `/gse:produce`, `/gse:task`) close with: (1) **Scope Reconciliation** (PRODUCE/TASK) — compare delivered files vs planned REQ/DEC via `git diff` + `Traces:` trailers, only new/changed REQs; Gate on non-aligned deltas; (2) **Inform-Tier Decisions Summary** (all four) — list autonomous Inform-tier decisions, offer to promote any to Gate.
 
 **Activity Execution Fidelity Invariant:** When executing an activity, the agent MUST (1) open the activity's source file and apply it literally (no paraphrase from memory) and (2) execute every Step in order, skipping only on a source-conditional guard, user override, or frontmatter exemption — otherwise emit an Inform note `[Inform] Skipping /gse:<activity> Step N — <reason>`.
 
@@ -126,7 +126,7 @@ The context window is finite. Heavy activities are delegated to sub-agents with 
 
 **Delegation protocol:** mini-checkpoint to `.gse/checkpoints/` → context brief (only what's needed: SKILL/command instructions, relevant state files, sprint artefacts, TASK description) → platform delegation → result integration (read updated state from disk, summarize per P9) → failure handling (restore checkpoint, Gate: retry/skip/pause/discuss).
 
-**Post-write summary rule:** after writing any artefact, keep only a 3-line summary in context — the file on disk is the source of truth, re-read when needed.
+**Post-write summary rule:** after writing any artefact, keep only a 3-line summary in context — the file on disk is the source of truth, re-read when needed. The latest `reqs.md` is the full current requirements state.
 
 ## State Management
 
@@ -142,7 +142,7 @@ The context window is finite. Heavy activities are delegated to sub-agents with 
 project-root/
 ├── .gse/            config.yaml, status.yaml, backlog.yaml, plan.yaml, profile.yaml, profiles/
 ├── docs/
-│   ├── sprints/sprint-{NN}/   plan-summary.md, reqs.md, design.md, test-strategy.md, review.md, test-reports/
+│   ├── sprints/sprint-{NN}/   plan-summary.md, reqs.md, design.md, test-strategy.md, review.md, alignment.md, test-reports/
 │   └── learning/              LRN- notes, cumulative, in user's language
 ├── .worktrees/      git worktrees (one per active TASK)
 └── src/ | frontend/ | app/   actual project code
@@ -160,14 +160,14 @@ Traces: <artefact IDs>
 
 ## Orchestration Decision Tree (`/gse:go`)
 
-The tree reads `.gse/plan.yaml` as primary source. With `status: active`, use `workflow.active` to drive the next step. If `plan.yaml` is absent, fall back to file-existence checks.
+The tree reads `.gse/plan.yaml` as primary source. With `status: active`, use `workflow.active` to drive the next step. If `plan.yaml` is absent, fall back to file-existence checks (a `status: seeded` file counts as absent).
 
 **Step 1 — Detect project state:**
-- `.gse/` absent + project has files → **Adopt mode** (scan, infer, init `.gse/`, sprint 0, non-destructive).
-- `.gse/` absent + project empty → **HUG** (auto-execute `/gse:hug` inline; first interaction is the language question).
-- `.gse/` exists → read `status.yaml` → Step 1.5 → Step 2.
+- No `.gse/status.yaml` (a `.gse/` with only `registry` counts as none) + project has files → **Adopt mode** (scan, infer, init `.gse/`, sprint 0, non-destructive).
+- No `.gse/status.yaml` + project empty → **HUG** (auto-execute `/gse:hug` inline; first interaction is the language question).
+- `.gse/status.yaml` exists → read `status.yaml` → Step 1.5 → Step 2.
 
-(Project files exclude `.cursor/ .claude/ .gse/ .git/ .vscode/ .idea/ .fleet/ node_modules/ __pycache__/ .venv/ target/ dist/ build/`.)
+(Project files exclude `.cursor/ .claude/ .opencode/ .codex/ .agents/ .gemini/ .gse/ .gse-sandbox/ .git/ .vscode/ .idea/ .fleet/ node_modules/ __pycache__/ .venv/ target/ dist/ build/`.)
 
 **Step 1.5 — Recovery check:** scan worktrees + main dir for uncommitted changes from a crashed session; if found → Gate (Recover / Review first / Discard / Skip).
 
@@ -175,12 +175,12 @@ The tree reads `.gse/plan.yaml` as primary source. With `status: active`, use `w
 
 **Step 2 — Determine next action** (first matching row wins):
 - No sprint → complexity assessment → Micro→PRODUCE, Lightweight→PLAN, Full→LC01 (COLLECT > ASSESS > PLAN).
-- `workflow.active == reqs|design|preview|tests|produce|review|fix|deliver` → start/resume that activity.
-- `plan.yaml.status == completed` → LC03 (COMPOUND > INTEGRATE). Compound done → next sprint → LC01.
+- `workflow.active == reqs|design|preview|tests|produce|review|fix|deliver` → start/resume that activity (REQS first searches existing REQs of the same feature).
+- `plan.yaml.status == completed` → LC03 (COMPOUND > INTEGRATE). Compound done (next sprint seeded) → next sprint → LC01.
 - Sprint stale (> `lifecycle.stale_sprint_sessions`) → Gate (resume / partial delivery / discard / discuss).
 
 **Lifecycle guardrails (Hard — never silently overridden; every one offers an explicit exit: remedy (default) / Override — proceed anyway with a one-sentence reason recorded as a DEC- / Discuss. Absolute, no override: force push, committing a secret, destroying data, infrastructure or shared history):**
-1. **No PRODUCE without REQS** (Full + Lightweight) — no TASK → `in-progress` unless a REQ- with testable acceptance criteria is traced. Exception: Micro mode and `artefact_type: spike`.
+1. **No PRODUCE without REQS** (Full + Lightweight) — no TASK → `in-progress` unless an active (not retired) REQ- with testable acceptance criteria is traced. Exception: Micro mode and `artefact_type: spike`.
 2. **No PRODUCE without test strategy** (Full) — test approach defined before coding (Lightweight auto-generates a minimal one at PRODUCE, Inform tier). Exception: Micro and spike.
 3. **Supervised mode override** — when `decision_involvement: supervised`, ALL technical choices during PRODUCE escalate to Gate.
 
@@ -216,7 +216,7 @@ Beyond the lifecycle rows above, recognise these situations and start the comman
 | T22 | PRODUCE is done for a task (Full mode). | `/gse:review · --devil-only when the user asks to challenge only` |
 | T23 | REVIEW is done with HIGH findings open. | `/gse:fix --severity HIGH · --finding RVW-NNN for one finding the user picks` |
 | T24 | The first delivery of the project, or a delivery with several branches or worktrees. | `/gse:deliver --dry-run, then /gse:deliver` |
-| T25 | The sprint is delivered. | `/gse:compound (--learn when the coach saw competency gaps) → /gse:integrate` |
+| T25 | The sprint is delivered. | `/gse:compound (consolidates reqs/design/tests; --learn when the coach saw competency gaps) → /gse:integrate` |
 | T26 | A concept unknown to the user comes up (their question, or the coach). | `/gse:learn <topic> --quick · --deep on request` |
 | T27 | The user asks where things stand, or comes back after a break. | `/gse:status · --compact for a quick look · --decisions when they ask why` |
 | T28 | Before DELIVER, or when a health dimension drops; at COMPOUND after 2 or more sprints. | `/gse:health --alerts-only · --trend at COMPOUND` |

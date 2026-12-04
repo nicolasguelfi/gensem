@@ -112,6 +112,7 @@ Priorities:
 - [ ] **Configuration externalization** — Hardcoded values that should be configurable are flagged
 - [ ] **Failure modes** — Error propagation paths are explicit; graceful degradation is planned
 - [ ] **Evolution readiness** — Design accommodates likely future changes without major restructuring
+- [ ] **Carried overview coherence** — The sprint's DES- decisions are checked against the system overview carried over from earlier sprints (the `design.md` sections marked "carried over": Architecture Overview, Component Diagram, Interface Contracts, Data Model, Shared State, Technology Choices). A DES- that changes the structure while the overview still describes the old one is **overview drift** (MEDIUM): update the overview in the same sprint
 
 ## Output Format
 
@@ -120,26 +121,26 @@ Findings are reported as structured entries:
 ```
 RVW-001 [HIGH] — Circular dependency between AuthService and UserService
   perspective: architect
-  Location: sprint/S01/design.md, section "Service Layer" (DES-012)
+  Location: docs/sprints/sprint-01/design.md, section "Service Layer" (DES-012)
   Detail: AuthService depends on UserService for profile data, and UserService depends on AuthService for permission checks.
   Impact: Makes independent testing and deployment impossible.
   Suggestion: Extract permission logic into a shared PermissionService or use an event-based decoupling pattern.
 
 RVW-002 [MEDIUM] — No failure mode documented for external API dependency
   perspective: architect
-  Location: sprint/S01/design.md, section "Integration Layer" (DES-018)
+  Location: docs/sprints/sprint-01/design.md, section "Integration Layer" (DES-018)
   Detail: The PaymentGateway integration has no fallback or circuit breaker defined.
   Suggestion: Document timeout, retry, and fallback behavior for the payment API.
 
 RVW-003 [LOW] — Technology choice lacks alternatives analysis
   perspective: architect
-  Location: sprint/S01/design.md, section "Database" (DES-005)
+  Location: docs/sprints/sprint-01/design.md, section "Database" (DES-005)
   Detail: PostgreSQL is chosen but no comparison with alternatives is documented.
   Suggestion: Add a brief ADR (Architecture Decision Record) with criteria and alternatives evaluated.
 
 RVW-004 [LOW] — Framework isolation opportunity
   perspective: architect
-  Location: sprint/S01/design.md, section "Component Decomposition"
+  Location: docs/sprints/sprint-01/design.md, section "Component Decomposition"
   Detail: The design uses Streamlit across all pages with business logic (reading-stats computation, genre aggregation) intermixed in page modules. A framework-free `src/domain/` module would keep that logic testable without Streamlit and replaceable if the UI framework changes.
   Suggestion: Add a DEC — "framework-free domain module" — and flag a policy test enforcing `src/domain/** must not import streamlit`. See policy tests (spec §6.1).
 ```

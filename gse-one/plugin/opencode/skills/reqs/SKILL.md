@@ -28,6 +28,7 @@ The depth of the REQS activity depends on the project mode (`config.yaml → lif
 | Step 0 — Open Questions Gate (activity-entry scan) | Yes | Yes (only if pending OQ with `resolves_in: REQS` exists) |
 | Step 0.5 — Conversational elicitation | Yes | Yes |
 | Step 1 — Scope determination | Yes | Yes (simplified) |
+| Step 1.5 — Search existing requirements | Yes | Yes (one question at most) |
 | Step 2 — Functional requirements (test-driven) | Yes | Yes (fewer REQs expected: 2-5 concise items) |
 | Step 3 — Non-functional requirements | Yes | Optional (agent proposes key NFRs, user decides) |
 | Step 4 — User story format | Yes | No (acceptance criteria from Step 2 suffice) |
@@ -38,7 +39,7 @@ The depth of the REQS activity depends on the project mode (`config.yaml → lif
 
 In Lightweight mode, the agent aims for 2-5 concise REQs with acceptance criteria. The quality checklist and coverage analysis are skipped — they add value for complex projects but are overhead for simple ones.
 
-REQS is **not executed** in Micro mode.
+REQS is **not executed** in Micro mode (no carry-over, no search).
 
 ## Prerequisites
 
@@ -47,10 +48,29 @@ Before executing, read:
 2. `.gse/backlog.yaml` — sprint tasks that need requirements
 3. `.gse/profile.yaml` — user preferences (decision involvement, verbosity)
 4. `.gse/plan.yaml` — living sprint plan (for scope context)
-5. `docs/sprints/sprint-{NN}/reqs.md` — existing requirements (if any)
+5. `docs/sprints/sprint-{NN}/reqs.md` — the requirements of the project as they stand. It is the **complete current state** (every REQ, active and retired), carried over from sprint to sprint:
+   - **Seeded file** (`gse.status: seeded`, written by `/gse:compound` Step 4.5 — Sprint Consolidation) → start from it. On the first edit, set `status: draft` and keep `carried_from`.
+   - **No file in the current sprint** (consolidation did not run: compound skipped, or Lightweight mode) → copy the latest `reqs.md` found in `docs/sprints/` or `docs/archive/` (highest sprint number) , set `status: draft`, `carried_from: {that sprint}`. If no earlier file is in carry-over format (no `**Since:**` bullet), build the union of every earlier `reqs.md` (latest version of each id wins). No question is asked.
+   - **Bring every carried REQ to the current template** (seeded or copied file alike): each REQ starts with the four bullets `- **Feature:**`, `- **Status:**`, `- **Since:**`, `- **Changed:**` — one bullet each, exactly these words, before the REQ's other bullets, even when the project's older REQs use another layout (`project-audit.py` and the dashboard read these exact bullets). A missing Since = the first sprint where the id appears; a missing Feature is inferred and announced in the Step 8 summary.
+   - **First sprint** → start from `plugin/templates/sprint/reqs.md`.
 6. `.gse/sources.yaml` — external sources that may inform requirements
 
 ## Workflow
+
+### Step 0.0 — Sprint Freeze Check (Hard guardrail)
+
+Before any other work, verify the current sprint is writeable (orchestrator — Sprint Freeze Invariant; spec §14.3 — lifecycle guardrail 3 "Sprint Freeze"). Read `.gse/plan.yaml`. If absent (Micro mode), skip this check. If `plan.yaml.status == active`, proceed to Step 0 — Open Questions Gate. If `plan.yaml.status ∈ {completed, abandoned}`, the current sprint is **frozen**: do NOT write into `docs/sprints/sprint-{NN}/`. Present the Sprint Freeze Gate:
+
+> **Question:** The current sprint (S{NN}) plan status is `{completed|abandoned}` — it is frozen. Its sprint artefacts cannot be changed.
+>
+> **Options:**
+> 1. **Start next sprint now** (recommended, default) — I'll run the next-sprint opening sequence: in Lightweight mode `/gse:plan --strategic`; in Full mode `/gse:collect` > `/gse:assess` > `/gse:plan --strategic`. Once Sprint S{NN+1} is active, I'll run `/gse:reqs` there.
+> 2. **Cancel** — Abort this `/gse:reqs` invocation. No changes will be made.
+> 3. **Discuss** — Explore the trade-offs.
+
+On option 1: invoke the mode-appropriate opening sequence inline; after promotion, re-read `.gse/status.yaml → current_sprint` and `.gse/plan.yaml → status`, then proceed to Step 0 — Open Questions Gate in the new sprint context. On option 2: stop execution. On option 3: explain the Sprint Freeze invariant, then re-present the Gate.
+
+*Note — no Quick fix option here (unlike `/gse:task` and `/gse:produce`): this activity writes sprint artefacts, not code, so the quick path (`/gse:task --quick`) does not apply.*
 
 ### Step 0 — Open Questions Gate (activity-entry scan, spec P6)
 
@@ -104,6 +124,23 @@ Identify which backlog items in the current sprint need requirements:
 
 Present the scope: "Sprint S02 has 5 tasks. I'll define requirements for: TASK-010 (rate limiting), TASK-013 (webhook handler), TASK-016 (CSV export)."
 
+### Step 1.5 — Search Existing Requirements
+
+Before writing any new REQ, look for what already exists, so the project keeps ONE requirement per need instead of piling up near-duplicates sprint after sprint.
+
+1. For each need in scope, find the **active** REQs (status ≠ `retired`) of `reqs.md` with the same `**Feature:**` slug, plus obvious keyword matches in their titles.
+2. **No match** → the need becomes a new REQ (Step 2). No question.
+3. **Match** → the agent proposes ONE of:
+   - **add** — a new REQ next to the existing one (the need is genuinely different);
+   - **modify** — edit the existing REQ in place and set `**Changed:** sprint {NN} — {one line}`;
+   - **replace** — a new REQ with `supersedes (REQ-old)`; the old REQ gets `**Status:** retired`, `superseded_by (REQ-new)` and moves to `## Retired Requirements` (kept, never deleted).
+
+   The proposal is not a separate question: it is shown in the Step 8 Gate next to the REQs it concerns (e.g., *"REQ-003 Filter books by month exists — I propose to **modify** it (month picker replaces free text)"*).
+4. **Feature slug** — pick among the slugs already used in `reqs.md`; create a new slug only when none fits, and say so to the user.
+5. **Next id** — highest REQ number found in any `reqs.md` (`docs/sprints/` and `docs/archive/`, retired included) + 1, within the functional (001-099) or non-functional (101-199) range. Ids are never reused.
+
+**Lightweight mode:** at most ONE question — the agent lists the matches with its proposals in a single message and the user confirms or corrects them together.
+
 ### Step 2 — Functional Requirements (FR) — Test-Driven
 
 **REQS is test-driven:** every requirement MUST include testable acceptance criteria. These criteria are not decorative — they become the specification for validation tests during the TESTS activity. A requirement without testable acceptance criteria is incomplete.
@@ -112,29 +149,26 @@ For beginners: "For each feature, I'll describe what the app should do AND how w
 
 **Open technical questions:** For each requirement, the agent MUST identify technical choices that are not yet resolved (e.g., data format, persistence strategy, library choice). These are listed as `open_questions` and become Gate decisions before PRODUCE. This prevents the agent from making silent arbitrary choices during coding.
 
-For each in-scope item, define functional requirements using the standard format:
+For each in-scope item, define functional requirements using the standard format (an H3 heading plus bullets — authoritative format in `plugin/templates/sprint/reqs.md`):
 
-```yaml
-- id: REQ-{NNN}
-  type: functional
-  title: "Short descriptive title"
-  description: |
-    As a [role],
-    I want to [action],
-    so that [benefit].
-  priority: must | should | could
-  acceptance_criteria:
-    - "Given [context], when [action], then [result]"
-    - "Given [context], when [action], then [result]"
-  open_questions:          # technical choices not yet resolved → become Gate decisions before PRODUCE
-    - "Persistence: localStorage, IndexedDB, or server-side?"
-    - "Currency format: EUR, USD, or user-configurable?"
-  traces:
-    derives_from: [TASK-{NNN}]
-    tested_by: []        # filled by TESTS activity
-  sprint: {NN}
-  status: draft
+```markdown
+### REQ-003 — Filter books by month
+- **Feature:** reading-filter
+- **Status:** draft
+- **Since:** sprint 1
+- **Changed:** —
+- **Type:** functional
+- **Actor:** reader
+- **Capability:** see only the books finished in a chosen month
+- **Rationale:** find what I read last month without scrolling the whole list
+- **Priority:** Must
+- **Acceptance Criteria:**
+  1. Given books finished in March and April, when I pick "March", then only the March books are listed
+  2. Given a month with no book, when I pick it, then an empty-state message is shown
+- **Traces:** derives_from (TASK-{NNN}) | tested_by (—) | supersedes (—) | superseded_by (—)
 ```
+
+`tested_by` is filled by the TESTS activity. Open technical questions (e.g., "Persistence: localStorage, IndexedDB, or server-side?") go to the `## Open Questions` section of `reqs.md` and become Gate decisions before PRODUCE.
 
 Priority levels follow MoSCoW:
 
@@ -156,25 +190,21 @@ Define NFRs organized by category:
 | **Reliability** | Uptime, error handling, data integrity | "System handles 1000 concurrent requests" |
 | **Maintainability** | Code coverage, documentation, modularity | "Test coverage > 80% for new code" |
 
-NFR format:
+NFR format (same H3 + bullets, with the non-functional fields):
 
-```yaml
-- id: REQ-{NNN}
-  type: non-functional
-  category: performance | security | usability | reliability | maintainability
-  title: "API response time under load"
-  description: "All API endpoints must respond within 200ms at p95 under 500 concurrent users"
-  priority: must
-  measurement: "Load test with k6, 500 virtual users, 5-minute duration"
-  acceptance_criteria:
-    - "p95 response time < 200ms"
-    - "Error rate < 0.1%"
-    - "No memory leaks over 5-minute test"
-  traces:
-    derives_from: [TASK-{NNN}]
-    tested_by: []
-  sprint: {NN}
-  status: draft
+```markdown
+### REQ-101 — Book list loads quickly
+- **Feature:** reading-list
+- **Status:** draft
+- **Since:** sprint 1
+- **Changed:** —
+- **Type:** non-functional
+- **Category:** performance
+- **Metric:** time to display the book list
+- **Target:** < 500 ms with 2,000 books
+- **Measurement:** automated timing test on a seeded library of 2,000 books
+- **Priority:** Must
+- **Traces:** derives_from (TASK-{NNN}) | tested_by (—) | supersedes (—) | superseded_by (—)
 ```
 
 ### Step 4 — User Story Format for Validation
@@ -217,6 +247,8 @@ Check requirements for common issues:
 | **Traceability** | Every requirement traces to a task |
 | **Ambiguity** | Flag vague terms: "fast", "easy", "user-friendly" without metrics |
 | **Duplicates** | Flag requirements with > 80% semantic overlap |
+| **Carried REQs** | The checks above run over ALL active REQs of `reqs.md`, carried ones included — not only this sprint's |
+| **Supersedes coherence** | Every `supersedes (REQ-x)` has a matching `superseded_by` on REQ-x, REQ-x is `retired` and sits in `## Retired Requirements`; no active REQ is superseded |
 
 Report findings:
 ```
@@ -314,6 +346,12 @@ Reliability:
 
 Once the REQ list is drafted (Steps 1-6) and the inline Quality Checklist (Step 7) has surfaced dimension-level gaps, invoke the `requirements-analyst` sub-agent (`$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/requirements-analyst.md` — adopt this role) to run its **checklist against the drafted REQ entries**. This is a REQ-level audit (per-REQ) complementing Step 7's dimension-level audit.
 
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/requirements-analyst.md`, spawned in a fresh sub-agent context so the REQs are checked by a reader who did not write them.
+- **Checks** — the `## Checklist` of `plugin/agents/requirements-analyst.md`, applied to each drafted REQ (the five areas are listed below).
+- **Returns** — RVW-NNN findings with `perspective: requirements-analyst`, tagged `[REQ-QUALITY]`, to the orchestrator; they are routed by the Triage rules below (LOW ones land in `reqs.md`).
+- **If it cannot be spawned** — run the pass inline AND emit an Inform note (*"[Inform] Requirements quality pass running inline — sub-agent spawn unavailable on this runtime."*), same pattern as `/gse:review` Step 3 — Devil's Advocate.
+
 The agent returns findings tagged `[REQ-QUALITY]` covering:
 - **Completeness** — no orphan REQ without acceptance criteria, no incomplete FR/NFR pair.
 - **Testability** — each REQ has at least one measurable verification path (Given/When/Then or equivalent).
@@ -329,7 +367,7 @@ The agent returns findings tagged `[REQ-QUALITY]` covering:
 
 ### Step 8 — Persist
 
-Save requirements to `docs/sprints/sprint-{NN}/reqs.md` (authoritative format in `plugin/templates/sprint/reqs.md`):
+Save requirements to `docs/sprints/sprint-{NN}/reqs.md` (authoritative format in `plugin/templates/sprint/reqs.md`). The file is **edited in place**: modified REQs keep their id and `**Since:**`, get a `**Changed:**` line; replaced REQs move to `## Retired Requirements`; the Traceability Matrix is updated. A seeded file becomes `status: draft` on its first edit (`carried_from` is kept).
 
 ```yaml
 ---
@@ -338,7 +376,8 @@ gse:
   sprint: {NN}
   branch: gse/sprint-{NN}/integration
   elicitation_summary: "{user's original words + agent's reformulation from Step 0.5}"
-  status: draft                        # draft | reviewed | approved
+  status: draft                        # draft | reviewed | approved | seeded
+  carried_from: {NN-1}                 # present when the file was carried over
   created: "{YYYY-MM-DD}"
   updated: "{YYYY-MM-DD}"
   traces:
@@ -347,10 +386,10 @@ gse:
 ---
 ```
 
-Present requirements for user approval (Gate). Set status to `approved` once confirmed.
+Present requirements for user approval (Gate). The Gate concerns **only the new and changed REQs** of this sprint (plus any add / modify / replace proposal from Step 1.5 — Search Existing Requirements); unchanged carried REQs are not re-approved. Set status to `approved` once confirmed.
 
-**Beginner presentation rule:** For beginner users, do NOT just give the file path and ask the user to open it. Instead, display a **summary of the requirements inline in the chat** including:
-- Each requirement title and its acceptance criteria (Given/When/Then) in plain language
+**Beginner presentation rule:** For beginner users, do NOT just give the file path and ask the user to open it. Instead, display a **summary of the changes inline in the chat** (new, modified and retired REQs only — not the whole carried list) including:
+- Each new or changed requirement title and its acceptance criteria (Given/When/Then) in plain language
 - Any open technical questions that need the user's decision
 - The file path for reference ("The full document is saved at `docs/sprints/sprint-{NN}/reqs.md` if you want to read the details")
 - A clear validation question: "Does this match what you want? Is anything wrong or missing?"

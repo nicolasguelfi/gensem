@@ -212,15 +212,16 @@ class TestAuditFileScanExclusions(unittest.TestCase):
 
 
 class TestAuditCategoriesPresent(unittest.TestCase):
-    """Smoke test: audit.py declares the expected 17 deterministic categories
-    (12 cohesion + 5 distribution hygiene). Guards against accidental removal."""
+    """Smoke test: audit.py declares the expected 19 deterministic categories
+    (13 cohesion + 5 distribution hygiene + audit_layout). Guards against
+    accidental removal."""
 
     def test_categories_list_is_complete(self):
         expected = {
             # Cohesion categories (A-E intersection with deterministic checks)
             "version", "file_integrity", "plugin_parity", "cross_refs",
             "numeric", "links", "git", "python", "templates", "todos",
-            "test_coverage", "freshness",
+            "test_coverage", "freshness", "agent_activation",
             # Category F — Distribution hygiene (plugin-as-product invariants)
             "plugin_language", "plugin_secrets", "plugin_personal",
             "plugin_debug", "plugin_runtime_paths",
@@ -352,6 +353,82 @@ class TestBacklogRegistry(unittest.TestCase):
         sevs = {f.title: f.severity for f in audit.audit_layout()}
         self.assertIn("warning",
                       [s for t, s in sevs.items() if "260613-2055" in t])
+
+
+class TestAgentActivation(unittest.TestCase):
+    """agent_activation category (issue #18): Activated by lines <-> command
+    call sites, both directions, plus the orchestrator review agent count.
+    Runs against a temp src/ fixture."""
+
+    ORCH_REVIEW = "| `review` | Multi-perspective code review ({n} agents) | x |\n"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.src = Path(self.tmp.name)
+        (self.src / "agents").mkdir()
+        (self.src / "activities").mkdir()
+        self._agent("architect", "`/gse:design`, `/gse:review`")
+        self._agent("code-reviewer", "`/gse:review`")
+        # Excluded agents must never be checked.
+        self._agent("coach", "the orchestrator")
+        self._write("agents/gse-orchestrator.md", self.ORCH_REVIEW.format(n=2))
+        self._write("activities/design.md",
+                    "Invoke the `architect` sub-agent "
+                    "(`$(cat ~/.gse-one)/agents/architect.md` — adopt this role).\n")
+        self._write("activities/review.md",
+                    "#### 2a — Code Quality (code-reviewer agent)\n"
+                    "#### 2d — Design Coherence (architect agent)\n")
+        self._write("activities/plan.md",
+                    "Spawn nothing here; the architecture and architectural choices "
+                    "are discussed, see `src/agents/architect.md` Output Format.\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _write(self, rel, text):
+        (self.src / rel).write_text(text, encoding="utf-8")
+
+    def _agent(self, name, activated):
+        self._write(f"agents/{name}.md",
+                    f"---\nname: {name}\n---\n**Role:** x\n**Activated by:** {activated}\n")
+
+    def _bad(self):
+        return [f for f in audit.audit_agent_activation(self.src) if f.severity != "info"]
+
+    def test_positive_fixture_is_clean(self):
+        findings = audit.audit_agent_activation(self.src)
+        self.assertEqual([f.severity for f in findings], ["info"], [f.title for f in findings])
+
+    def test_missing_forward_call_is_error(self):
+        self._write("activities/design.md", "No reviewer here.\n")
+        bad = self._bad()
+        self.assertEqual([f.severity for f in bad], ["error"])
+        self.assertIn("/gse:design", bad[0].title)
+
+    def test_missing_reverse_listing_is_warning(self):
+        self._write("activities/tests.md", "Spawn the `code-reviewer` sub-agent on the diff.\n")
+        bad = self._bad()
+        self.assertEqual([f.severity for f in bad], ["warning"])
+        self.assertIn("/gse:tests calls code-reviewer", bad[0].title)
+
+    def test_substring_is_not_a_call(self):
+        # plan.md (setUp) mentions "architecture", "architectural", "Spawn" and
+        # src/agents/architect.md on one line: none of it is a call.
+        self.assertEqual(audit._agent_call_lines(
+            (self.src / "activities/plan.md").read_text(), "architect"), [])
+        self.assertEqual(audit._agent_call_lines(
+            "zero devil-advocate escalation", "devil-advocate"), [])
+        self.assertEqual(self._bad(), [])
+
+    def test_review_count_mismatch_is_error(self):
+        self._write("agents/gse-orchestrator.md", self.ORCH_REVIEW.format(n=7))
+        bad = self._bad()
+        self.assertEqual([f.severity for f in bad], ["error"])
+        self.assertIn("announces 7 review agents, review.md calls 2", bad[0].title)
+
+    def test_live_corpus_has_no_error(self):
+        errors = [f for f in audit.audit_agent_activation() if f.severity == "error"]
+        self.assertEqual([], [f.title for f in errors])
 
 
 if __name__ == "__main__":

@@ -129,5 +129,117 @@ class TestParseYamlInlineComments(unittest.TestCase):
         self.assertEqual(r["ref"], "issue#42")
 
 
+def _req(rid, status="approved", since=True):
+    extra = f"- **Since:** sprint 1\n" if since else ""
+    return f"### {rid} — Filter books by month\n\n- **Status:** {status}\n{extra}- **Priority:** Must\n\n"
+
+
+def _write(root, rel, text):
+    p = Path(root) / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+
+
+def _fm(status):
+    return f"---\ngse:\n  traces:\n    derives_from: []\n  status: {status}\n---\n\n"
+
+
+class TestReqCounting(unittest.TestCase):
+    """v0.93.7 (dashboard 1.2): REQ count = unique active ids of the latest reqs.md."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        sys.dont_write_bytecode = True
+        spec = importlib.util.spec_from_file_location("gse_dashboard_reqs", DASHBOARD)
+        cls.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.mod)
+
+    def collect(self, root):
+        m = self.mod
+        old = (m.ROOT, m.GSE_DIR, m.DOCS_DIR)
+        m.ROOT, m.GSE_DIR, m.DOCS_DIR = Path(root), Path(root) / ".gse", Path(root) / "docs"
+        try:
+            return m.collect_data()
+        finally:
+            m.ROOT, m.GSE_DIR, m.DOCS_DIR = old
+
+    def project(self, tmp, sprint=3):
+        _make_project(tmp, f"current_sprint: {sprint}\ncurrent_phase: LC02\n")
+
+    def test_carry_over_no_double_count_across_sprints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.project(tmp)
+            _write(tmp, "docs/archive/sprint-01/reqs.md", _fm("approved") + _req("REQ-003"))
+            _write(tmp, "docs/sprints/sprint-02/reqs.md", _fm("approved") + _req("REQ-003") + _req("REQ-005", "draft"))
+            _write(tmp, "docs/sprints/sprint-03/reqs.md",
+                   _fm("draft") + _req("REQ-003") + _req("REQ-005", "draft") + _req("REQ-006"))
+            _write(tmp, "docs/sprints/sprint-02/test-strategy.md",
+                   _fm("draft") + "### TST-007 — t\n\n- **Validates:** REQ-003\n")
+            d = self.collect(tmp)
+            self.assertEqual(d["reqs_total"], 3)
+            self.assertEqual(d["reqs_approved"], 2)   # per-REQ **Status:** bullet
+            self.assertEqual(d["reqs_tested"], 1)
+
+    def test_old_format_union_deduplicated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.project(tmp, 2)
+            _write(tmp, "docs/sprints/sprint-01/reqs.md", _fm("approved") + _req("REQ-003", since=False))
+            _write(tmp, "docs/sprints/sprint-02/reqs.md",
+                   _fm("approved") + _req("REQ-003", since=False) + _req("REQ-005", since=False))
+            self.assertEqual(self.collect(tmp)["reqs_total"], 2)
+
+    def test_retired_excluded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.project(tmp, 1)
+            _write(tmp, "docs/sprints/sprint-01/reqs.md",
+                   _fm("approved") + _req("REQ-012") + _req("REQ-003", "retired")
+                   + "## Retired Requirements\n\n### REQ-004 — old export\n\n- **Priority:** Must\n")
+            d = self.collect(tmp)
+            self.assertEqual(d["reqs_total"], 1)
+            self.assertEqual(d["reqs_approved"], 1)
+
+    def test_seeded_folder_excluded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.project(tmp, 2)
+            _write(tmp, "docs/sprints/sprint-02/reqs.md", _fm("approved") + _req("REQ-003"))
+            _write(tmp, "docs/sprints/sprint-03/reqs.md",
+                   _fm("seeded") + _req("REQ-003") + _req("REQ-099"))
+            _write(tmp, "docs/sprints/sprint-03/test-strategy.md", _fm("seeded") + "## Test Strategy\n")
+            d = self.collect(tmp)
+            self.assertEqual(d["sprint_history"], ["sprint-02"])
+            self.assertEqual(d["reqs_total"], 1)
+            self.assertFalse(d["has_test_strategy"])
+
+
+
+class TestTaskStatusCounting(unittest.TestCase):
+    """v0.93.7 (issue #18): only the TASK-level status is counted, not branch_status or test_evidence.status."""
+
+    def test_nested_status_keys_are_not_counted(self):
+        import importlib.util
+        sys.dont_write_bytecode = True
+        spec = importlib.util.spec_from_file_location("gse_dashboard_tasks", DASHBOARD)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        backlog = (
+            "items:\n"
+            "  - id: TASK-001\n"
+            "    title: \"Filter books by month\"\n"
+            "    status: done\n"
+            "    git:\n"
+            "      branch_status: null\n"
+            "    test_evidence:\n"
+            "      status: pass\n"
+            "  - id: TASK-002\n"
+            "    status: planned\n"
+            "    git:\n"
+            "      branch_status: planned\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "backlog.yaml"
+            f.write_text(backlog, encoding="utf-8")
+            self.assertEqual(mod.count_tasks_by_status(f), {"done": 1, "planned": 1})
+
 if __name__ == "__main__":
     unittest.main()

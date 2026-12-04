@@ -37,7 +37,7 @@ Used to create a new sprint by selecting items from the backlog pool.
 
 Before selecting items or creating the plan, scan for pending Open Questions (`OQ-`) whose `resolves_in: PLAN`.
 
-1. **Enumerate sources** — list `docs/intent.md` (always) and `docs/sprints/sprint-{NN}/*.md` for the current sprint if it exists.
+1. **Enumerate sources** — list `docs/intent.md` (always), `docs/sprints/sprint-{NN}/*.md` for the current sprint if it exists, and the seeded files of the next sprint (`docs/sprints/sprint-{NN+1}/*.md` with `gse.status: seeded`, written by `/gse:compound` Step 4.5 — Sprint Consolidation — they carry the still-pending questions).
 2. **Parse `## Open Questions`** sections across those files. Extract entries where `status: pending` AND `resolves_in: PLAN`.
 3. **If zero matches** → skip this step, proceed to Step 0.4 — Advisor Tickets.
 4. **If ≥ 1 match** → enter the Open Questions Gate. Behavior depends on `profile.yaml → dimensions.decision_involvement`:
@@ -54,7 +54,7 @@ Before selecting items or creating the plan, scan for pending Open Questions (`O
 
 6. **Scope-shaping propagation** — for any question resolved with `impact: scope-shaping`, refresh `backlog.yaml` task sizings affected by the resolution. If an assigned sprint exists and the change would push the plan over budget, raise a tactical replan notice (Inform-tier).
 
-7. Proceed to Step 0.4 (Advisor Tickets), Step 0.5 (Previous Sprint Analysis, if applicable), then Step 1 (Present Pool).
+7. Proceed to Step 0.4 (Advisor Tickets), Step 0.5 (Previous Sprint Analysis, if applicable), Step 0.7 (Alignment Report, if any), then Step 1 (Present Pool).
 
 #### Step 0.4 — Advisor Tickets (external advisor, once per sprint)
 
@@ -76,20 +76,24 @@ An **external advisor** — a trainer, a mentor, an expert reviewer — never wr
 
 #### Step 0.5 — Previous Sprint Analysis (Sprint N+1 only)
 
-If this is NOT the first sprint (`current_sprint > 1`):
+Runs only if a delivered sprint exists: `status.yaml.current_sprint >= 1` AND `plan.yaml.status == completed`. Until Step 5 increments the counter, `{NN}` is `current_sprint` — the sprint just closed (same reading as Step 0 and Step 0.7).
 
-1. **Velocity calibration** — Read the previous sprint's archive from `docs/sprints/sprint-{NN-1}/plan-summary.md`:
+1. **Velocity calibration** — Read the closed sprint's archive from `docs/sprints/sprint-{NN}/plan-summary.md`:
    - How many complexity points were planned vs delivered?
    - Use actual velocity to calibrate this sprint's budget (Inform tier)
    - Example: "Last sprint you planned 10 points and delivered 8. I recommend a budget of 8 for this sprint."
 
-2. **Carryover detection** — Check `backlog.yaml` for tasks from the previous sprint with `status: deferred` or `status: in-progress`:
-   - Present unfinished tasks: "These tasks were not completed in sprint {NN-1}. Include them in this sprint?"
+2. **Carryover detection** — Check `backlog.yaml` for every TASK with `sprint: {NN}` whose status is not `delivered` (`deferred`, `in-progress`, `planned`, `review`, `fixing`, …):
+   - Present unfinished tasks: "These tasks were not completed in sprint {NN}. Include them in this sprint?"
    - Gate decision per task: Include / Return to pool / Discard / Discuss
 
 #### Step 0.6 — Coach Sprint-Promotion Analysis (Sprint N+1 only)
 
-After the raw velocity and carryover signals are collected, the orchestrator invokes the **coach agent** with `moment: sprint promotion (/gse:plan --strategic)` (per coach.md Invocation contract, design §5.17). The coach activates axes 3, 4, 5, and 8 (`sprint_velocity`, `workflow_health`, `quality_trends`, `sustainability`) to produce retrospective cross-sprint analysis. This complements the velocity calibration of Step 0.5 by drawing on the `workflow_observations[]` ledger (summarized entries from previous sprints) for deeper trend detection. Coach outputs (bounded by `config.yaml → coach.max_advice_per_check`, default 3) are surfaced as Inform-tier recommendations to the user before the pool is presented. If nothing meaningful surfaces, this step is silent.
+Same gate as Step 0.5 (a delivered sprint exists). After the raw velocity and carryover signals are collected, the orchestrator invokes the **coach agent** with `moment: sprint promotion (/gse:plan --strategic)` (per coach.md Invocation contract, design §5.17). The coach activates axes 3, 4, 5, and 8 (`sprint_velocity`, `workflow_health`, `quality_trends`, `sustainability`) to produce retrospective cross-sprint analysis. This complements the velocity calibration of Step 0.5 by drawing on the `workflow_observations[]` ledger (summarized entries from previous sprints) for deeper trend detection. Coach outputs (bounded by `config.yaml → coach.max_advice_per_check`, default 3) are surfaced as Inform-tier recommendations to the user before the pool is presented. If nothing meaningful surfaces, this step is silent.
+
+#### Step 0.7 — Alignment Report (Inform, Sprint N+1 only)
+
+If the sprint just closed has an alignment report (`docs/sprints/sprint-{NN}/alignment.md`, written by `/gse:compound` Step 4.5 — Sprint Consolidation), display its `## Summary`, any problem listed under `## Requirements ↔ Tests`, and the `## REQ id guard` line — a few lines, in plain language for beginners (e.g., *"8 requirements are active; REQ-005 Export CSV has no test yet."*). Inform only — no Gate, no question; problems can be picked up as pool items in Step 1. No file (Lightweight mode, compound skipped) → silent.
 
 #### Step 1 — Present Pool
 
@@ -161,6 +165,8 @@ For each selected item:
 
 Increment sprint number in `status.yaml`.
 
+**Adopt the seeded folder.** If `docs/sprints/sprint-{NN}/` (the new sprint number) already exists with `gse.status: seeded` files, written by `/gse:compound` Step 4.5 — Sprint Consolidation, it IS this sprint's folder: keep it as-is (do not recreate or overwrite it). Each activity that opens one of its files sets that file's status to `draft`.
+
 > **Note (Meta-2):** sprint promotion is the one activity-local `current_sprint` write — the increment IS the promotion act (all other cursor fields remain orchestrator-maintained, see the v0.53.0 state transition note below).
 
 **Initialize workflow.expected based on project mode:**
@@ -225,7 +231,7 @@ Initialize `.gse/plan.yaml` from the `plan.yaml` template (`plugin/templates/pla
 - `created`, `updated`: current ISO 8601 timestamp
 
 **workflow.completed initialization:**
-- Pre-populate with COLLECT and ASSESS if LC01 already ran. Read their timestamps from `status.yaml.activity_history` filtered by `sprint == current_sprint` (authoritative source). If the history is empty or the entry is missing (e.g., migrated project), fall back to `status.yaml.last_activity_timestamp` for the last recorded activity and leave older entries with `completed_at: null`.
+- Pre-populate with COLLECT and ASSESS if LC01 already ran. Read their timestamps from `status.yaml.activity_history` (authoritative source). Rule: Step 5 has already incremented `current_sprint`, so filter on the **pre-increment** value (`current_sprint - 1`, the sprint just closed, or `0` for the first sprint) and keep only entries completed after the last `deliver` entry — these are the LC01 activities of the new sprint. If the history is empty or the entry is missing (e.g., migrated project), fall back to `status.yaml.last_activity_timestamp` for the last recorded activity and leave older entries with `completed_at: null`.
 - Always append the current PLAN activity as completed.
 - Reset `status.yaml.activity_history` to `[]` for the new sprint (the prior sprint's history is archived in the previous `plan-summary.md`).
 
@@ -251,7 +257,7 @@ Read `.gse/plan.yaml` and display:
 
 - **Reorder** — Change execution priority of planned items (`plan.yaml.tasks[].order`)
 - **Split** — Break a large item into smaller sub-tasks (update both `backlog.yaml` and `plan.yaml.tasks`)
-- **Defer** — Move an item back to pool (remove from `plan.yaml.tasks`, update `backlog.yaml`)
+- **Defer** — Move an item back to pool (remove from `plan.yaml.tasks`; in `backlog.yaml` set `status: deferred` and `sprint: null`)
 - **Add** — Pull an item from pool into the sprint (add to `plan.yaml.tasks`, with budget check)
 - **Rename branch** — Update a task's `branch` field in both files
 

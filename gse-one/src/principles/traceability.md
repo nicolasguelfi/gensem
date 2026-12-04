@@ -7,7 +7,7 @@
 
 Traceability is the ability to follow an artefact from its origin (why it exists) through its implementation (how it was built) to its verification (how we know it works). In GSE-One, traceability is achieved through a systematic identification scheme and explicit trace links recorded in YAML frontmatter.
 
-Every artefact receives a unique identifier upon creation. These identifiers are never recycled: if artefact REQ-012 is deprecated, no future artefact will ever be assigned REQ-012. Trace links connect artefacts across types, enabling impact analysis ("if this requirement changes, which tests are affected?") and coverage analysis ("which requirements have no tests?").
+Every artefact receives a unique identifier upon creation. These identifiers are never recycled: if artefact REQ-012 is retired, no future artefact will ever be assigned REQ-012. Trace links connect artefacts across types, enabling impact analysis ("if this requirement changes, which tests are affected?") and coverage analysis ("which requirements have no tests?").
 
 ## Operational Rules
 
@@ -28,9 +28,9 @@ Every artefact receives a unique identifier upon creation. These identifiers are
    | `LRN-` | Learning note | LRN-001, LRN-012 |
    | `AUD-` | Audit finding (methodology drift — *meta-scope, produced by `/gse:audit`, not a project artefact*) | AUD-003 |
 
-2. **ID uniqueness** — IDs are unique within the project scope. The agent maintains a counter per prefix. IDs are NEVER recycled. If REQ-005 is deprecated, the next requirement is REQ-006 (or whatever the next unused number is), never REQ-005 again. There is no separate ID registry file: existing IDs are enumerated from `.gse/backlog.yaml` and artefact frontmatter, and surfaced by the dashboard.
+2. **ID uniqueness** — IDs are unique within the project scope. The agent maintains a counter per prefix. IDs are NEVER recycled. If REQ-005 is retired, the next requirement is REQ-006 (or whatever the next unused number is), never REQ-005 again. The next id is the highest number already used for that prefix + 1, counting retired artefacts and archived sprints: for REQ- and TST-, every reqs.md and test file in `docs/sprints/` **and** `docs/archive/`. There is no separate ID registry file: existing IDs are enumerated from `.gse/backlog.yaml`, artefact frontmatter and the sprint documents, and surfaced by the dashboard.
 
-3. **Trace link types** — Seven typed link categories are used in frontmatter (canonical per spec §P6 — Traceability):
+3. **Trace link types** — Nine typed link categories are used in frontmatter (and, for requirements, in the per-REQ `**Traces:**` bullet of reqs.md) (canonical per spec §P6 — Traceability):
 
    | Link type | Meaning | Example |
    |-----------|---------|---------|
@@ -41,6 +41,8 @@ Every artefact receives a unique identifier upon creation. These identifiers are
    | `tested_by` | "I am verified by..." | REQ/DES points back at its TST (inverse link, see spec §12.2 — Artefact Metadata) |
    | `decided_by` | "This choice is justified by..." | DES justified by DEC |
    | `related_to` | "Related to..." | Catch-all for weak/informational links |
+   | `supersedes` | "I replace..." | REQ-012 replaces REQ-003, which becomes retired |
+   | `superseded_by` | "I am replaced by..." | Retired REQ-003 points at its replacement REQ-012 (inverse link) |
 
    ```yaml
    traces:
@@ -51,6 +53,8 @@ Every artefact receives a unique identifier upon creation. These identifiers are
      tested_by: []       # This artefact is verified by these tests (inverse link)
      decided_by: []      # This artefact was shaped by these decisions
      related_to: []      # Informational relationship (no formal dependency)
+     supersedes: []      # This artefact replaces these (now retired) artefacts
+     superseded_by: []   # This retired artefact was replaced by these artefacts (inverse link)
    ```
 
    Only include the link types that apply — omit empty ones for brevity:
@@ -71,6 +75,8 @@ Every artefact receives a unique identifier upon creation. These identifiers are
    | `tested_by: [B]` | B verifies A (B typically records `validates: [A]`) |
    | `decided_by: [B]` | B justifies A |
    | `related_to: [B]` | B is related to A |
+   | `supersedes: [B]` | B is retired and records `superseded_by: [A]` |
+   | `superseded_by: [B]` | B records `supersedes: [A]` |
 
 5. **artefact_type field** — The type vocabulary has two scopes (do not mix them):
    - **TASK `artefact_type`** (what a work item produces, per spec §P6 — Traceability): `code` | `requirement` | `design` | `test` | `doc` | `config` | `import` | `spike` (8 values; `spike` is complexity-boxed, max 3 points, non-deliverable).
@@ -91,6 +97,27 @@ Every artefact receives a unique identifier upon creation. These identifiers are
    - Decisions without traceability to requirements
 
 ## Examples
+
+**Replacing a requirement (reqs.md, personal reading tracker):** REQ-003 (filter books by month, free-text month) is replaced in sprint 3 by REQ-012 (month picker). REQ-003 is kept, never deleted — it moves to `## Retired Requirements`:
+```markdown
+### REQ-012 — Filter books by month with a month picker
+- **Feature:** reading-filter
+- **Status:** approved
+- **Since:** sprint 3
+- **Changed:** —
+- ...
+- **Traces:** derives_from (TASK-021) | tested_by (TST-014) | supersedes (REQ-003) | superseded_by (—)
+
+## Retired Requirements
+
+### REQ-003 — Filter books by month
+- **Feature:** reading-filter
+- **Status:** retired
+- **Since:** sprint 1
+- **Changed:** sprint 3 — replaced by REQ-012
+- ...
+- **Traces:** derives_from (TASK-004) | tested_by (TST-001) | supersedes (—) | superseded_by (REQ-012)
+```
 
 **Full frontmatter with traceability:**
 ```yaml

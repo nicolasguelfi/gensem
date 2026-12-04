@@ -25,7 +25,7 @@ Before executing, read:
 2. `.gse/config.yaml` — project goals and scope definition
 3. `.gse/backlog.yaml` — current backlog (pool and sprint items)
 4. `.gse/sources.yaml` — external sources (if any)
-5. `docs/sprints/sprint-{NN}/reqs.md` — requirements for current sprint (if any)
+5. The **latest** `reqs.md` (highest-numbered sprint folder that has one, in `docs/sprints/` or `docs/archive/`; a `status: seeded` file prepared by `/gse:compound` Step 4.5 — Sprint Consolidation counts) — it holds the complete current state of the requirements. Read only this file, not every sprint's copy, and skip REQs whose `**Status:**` is `retired`. Older projects without carried-over files: take the union of all `reqs.md`, latest version of each REQ id wins
 6. `.gse/profile.yaml` — user profile (apply P9 Adaptive Communication to all output)
 
 ## Workflow
@@ -50,7 +50,7 @@ Collect all inputs needed for the analysis:
 | Project goals | `.gse/config.yaml` → `goals` | What is expected |
 | Backlog items | `.gse/backlog.yaml` | What is planned |
 | External sources | `.gse/sources.yaml` | What is available from outside |
-| Requirements | `docs/sprints/*/reqs.md` | Formal requirements |
+| Requirements | Latest `reqs.md` (see Prerequisites item 5), retired REQs skipped | Formal requirements |
 
 If the project has not been scanned recently in this session, run the artefact scan inline (Steps 1-5 of `/gse:collect`). This is lightweight — it reads the filesystem and git state, producing in-memory aggregates without persisting a file.
 

@@ -33,6 +33,12 @@ Before executing, read:
 6. `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/references/hetzner-infrastructure.md` — pricing, sizing, Coolify API (consulted on demand)
 7. `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/references/ssh-operations.md` — SSH patterns and credential resolution (consulted on demand)
 
+**Agent call (item 5 above — a role adoption, not a sub-agent):**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/deploy-operator.md`, adopted by the main conversation for the whole activity: deployment is a long interactive workflow that needs the user at each Gate, so it is not delegated.
+- **Checks** — the `## Core Principles` and `## Anti-patterns` of `plugin/agents/deploy-operator.md` (safety, idempotence, credentials, SSH) govern every Phase.
+- **Returns** — no findings: progress in the agent's Output Format (status tables, cost display, next step) shown to the user, state in `.gse/deploy.json`.
+- **If it cannot be spawned** — not applicable: nothing is spawned.
+
 ## Workflow
 
 > **Workflow structure note.** `/gse:deploy` uses a two-level hierarchy reflecting its deployment lifecycle:
@@ -748,7 +754,7 @@ When invoked with `--destroy`:
 
 When invoked with `--redeploy`:
 
-1. Verify that `deploy.json → phases_completed.dns` is set (infrastructure is ready). If not, abort with *"Infrastructure not ready. Run /gse:deploy first to complete Phases 1-5."*
+1. Run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" detect` and proceed when it returns `starting_phase: 6` (the `COOLIFY_URL` + `COOLIFY_API_TOKEN` pair and `DEPLOY_DOMAIN` are present — learners and app-only users, who never run Phases 1-5) or when `deploy.json → phases_completed.dns` is set (own infrastructure). Otherwise abort with *"Infrastructure not ready. Run /gse:deploy first to complete Phases 1-5, or add the Coolify credentials and DEPLOY_DOMAIN to .env."*
 2. Skip directly to Phase 6 (subdomain computation + `deploy-app` + report). The `deploy-app` subcommand auto-detects the existing application entry by name and triggers a forced rebuild via `POST /api/v1/deploy?uuid=...&force=true`.
 3. Return the same JSON contract as a normal deploy: `{status, url, app_uuid, created: false, http_code}`.
 
@@ -776,7 +782,7 @@ When invoked with `--training-init`:
 5. Display the output path to the instructor and remind them:
    *"Distribute .env.training to your learners. They copy it to their project as .env and set DEPLOY_USER."*
    *"Mid-course incident recipe: if a learner's app is damaged or deleted (the shared token allows it), the learner just re-runs `/gse:deploy` — the app is recreated from their GitHub repo in ~5 minutes. No instructor intervention needed."*
-   *"Pre-course tip: have learners install GSE-One with a pinned version — `GSE_VERSION=vX.Y.Z curl … | sh` — so the whole cohort runs the same version AND you avoid the unauthenticated GitHub API rate limit (~60 requests/hour/IP) when 20 learners install behind one classroom NAT (see README → Troubleshooting → GitHub API rate limit)."*
+   *"Pre-course tip: have learners install GSE-One with a pinned version — `curl -fsSL https://raw.githubusercontent.com/nicolasguelfi/gensem/main/install.sh | GSE_VERSION=vX.Y.Z GSE_PLATFORM=<agent> sh` (the variables go before `sh`, not before `curl`) — so the whole cohort runs the same version AND you avoid the unauthenticated GitHub API rate limit (~60 requests/hour/IP) when 20 learners install behind one classroom NAT (see README → Troubleshooting → GitHub API rate limit)."*
 
 ### --training-reap Option (Instructor-only)
 

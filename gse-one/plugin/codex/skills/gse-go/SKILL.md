@@ -35,16 +35,18 @@ Before executing, read:
 Examine the working directory to classify the situation.
 
 **"Project files" definition:** Only count files that belong to the actual project. **Exclude** the following directories from the file count — they are tool/IDE configuration, not project content:
-- `.cursor/`, `.claude/`, `.gse/` — agent/plugin artifacts
+- `.cursor/`, `.claude/`, `.opencode/`, `.codex/`, `.agents/`, `.gemini/`, `.gse/`, `.gse-sandbox/` and the root files `AGENTS.md`, `GEMINI.md`, `opencode.json` — agent/plugin artifacts
 - `.git/` — version control internals
 - `.vscode/`, `.idea/`, `.fleet/` — IDE settings
 - `node_modules/`, `__pycache__/`, `.venv/`, `target/`, `dist/`, `build/` — generated/dependency directories
 
 | Condition | State | Action |
 |-----------|-------|--------|
-| No `.gse/` directory AND project files exist (after exclusions) | **Adopt candidate** | Transition to Adopt mode (Step 8) |
-| No `.gse/` directory AND directory is empty/near-empty (only excluded dirs) | **New project** | **Automatically execute** `/gse:hug` (do NOT just propose it — run it directly). **Per the Activity Execution Fidelity Invariant (orchestrator)**: open the target activity's source file — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/skills/hug/SKILL.md` on Claude Code or opencode, `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/commands/gse-hug.md` on Cursor, `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/commands/gse/hug.toml` on Gemini; on Codex, invoke the `gse-hug` skill natively, or load it from the agents skills directory (path is mode-dependent) — and apply Step 0 literally. Do NOT paraphrase the language question. No preamble, no table, no technical explanation before Step 0. |
-| `.gse/` exists | **Existing project** | Read `status.yaml` and proceed to Step 2 |
+| No GSE state AND project files exist (after exclusions) | **Adopt candidate** | Transition to Adopt mode (Step 8) |
+| No GSE state AND directory is empty/near-empty (only excluded dirs) | **New project** | **Automatically execute** `/gse:hug` (do NOT just propose it — run it directly). **Per the Activity Execution Fidelity Invariant (orchestrator)**: open the target activity's source file — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/skills/hug/SKILL.md` on Claude Code or opencode, `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/commands/gse-hug.md` on Cursor, `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/commands/gse/hug.toml` on Gemini; on Codex, invoke the `gse-hug` skill natively, or load it from the agents skills directory (path is mode-dependent) — and apply Step 0 literally. Do NOT paraphrase the language question. No preamble, no table, no technical explanation before Step 0. |
+| GSE state exists (`.gse/status.yaml`) | **Existing project** | Read `status.yaml` and proceed to Step 2 |
+
+**GSE state** means `.gse/status.yaml` exists. A `.gse/` folder holding only `registry` (written by a project-mode install) is **not** GSE state: the project is new or an adopt candidate.
 
 **New project auto-start rule:** When the project is empty, the user's intent is clear — they want to get started. The agent MUST immediately execute the HUG skill inline (language question first, then profile interview) without asking for confirmation or displaying diagnostic output. The user should see the HUG language question as the very first interaction, not a status table.
 
@@ -106,7 +108,7 @@ Read `status.yaml` fields: `current_sprint`, `current_phase`, `last_activity`, `
 
 **Primary source — `.gse/plan.yaml`:** When `plan.yaml` exists with `status: active`, use `workflow.active` and `workflow.pending` to decide the next activity. This is more robust than checking for individual artefact files.
 
-**Fallback:** If `plan.yaml` is absent (Micro mode or pre-v0.20 projects), fall back to file-existence checks against sprint artefacts (`reqs.md`, `design.md`, `test-strategy.md`, …) in `docs/sprints/sprint-{NN}/`.
+**Fallback:** If `plan.yaml` is absent (Micro mode or pre-v0.20 projects), fall back to file-existence checks against sprint artefacts (`reqs.md`, `design.md`, `test-strategy.md`, …) in `docs/sprints/sprint-{NN}/`. A file whose frontmatter says `status: seeded` does not count as done: it was prepared for this sprint by the end-of-sprint consolidation of the previous one (`/gse:compound` Step 4.5 — Sprint Consolidation) and nobody has worked on it yet. Likewise, REQS counts as done only when `reqs.md` holds at least one active REQ (status not `retired`).
 
 Evaluate states **in order** — the first matching row wins.
 
@@ -114,7 +116,7 @@ Evaluate states **in order** — the first matching row wins.
 |---------------|-----------------|
 | No sprint defined | Sub-decision below |
 | `plan.yaml` exists, `status: draft` | Resume PLAN — present plan summary, ask for approval Gate |
-| `plan.yaml.workflow.active == reqs` | Start REQS — **test-driven requirements**: every REQ MUST include testable acceptance criteria (Given/When/Then or equivalent) and identify open technical questions. These criteria become the spec for validation tests. **Hard guardrail: PRODUCE MUST NOT start until REQS exist.** |
+| `plan.yaml.workflow.active == reqs` | Start REQS — **test-driven requirements**: every REQ MUST include testable acceptance criteria (Given/When/Then or equivalent) and identify open technical questions. These criteria become the spec for validation tests. Before writing a new REQ, REQS searches the existing requirements of the same feature and proposes to add, modify or replace (`/gse:reqs` Step 1.5 — Search Existing Requirements). **Hard guardrail: PRODUCE MUST NOT start until REQS exist.** Exit: Override — proceed anyway, recorded as a DEC- (spec §9.1 — Purpose). |
 | `plan.yaml.workflow.active == design` | Start DESIGN. If no task involves a structural decision (a decision that several tasks depend on, or that is costly to reverse: architecture (components, interfaces), data (model, shared state), technologies and infrastructure, cross-cutting concerns (security, errors)), record `design` in `workflow.skipped` and advance. |
 | `plan.yaml.workflow.active == preview` | Start PREVIEW — show mockup/prototype for user validation before coding. For CLI/API/data/embedded: `preview` should already be in `workflow.skipped`. |
 | `plan.yaml.workflow.active == tests` | Start TESTS `--strategy` — define test pyramid: verification tests (from DESIGN) + validation tests (from REQS acceptance criteria). |
@@ -130,15 +132,16 @@ Evaluate states **in order** — the first matching row wins.
 **Post-activity protocol:** After each activity completes, the orchestrator updates `.gse/plan.yaml` per the **Sprint Plan Maintenance** protocol in the orchestrator (workflow transition, coherence evaluation, alerts by mode). See the orchestrator document for the full protocol.
 
 **"No sprint defined" sub-decision** (evaluated in order):
-1. If project is **greenfield** (0 source files after standard exclusions, see Step 7) AND no `docs/intent.md` exists → start **Intent Capture** (Step 7). Applies to all expertise levels. After the intent artefact is written, proceed to step 2 (do NOT skip directly to LC01).
-2. **Complexity assessment** (Step 6) — Scan structural signals and recommend a mode (Gate). Based on chosen mode:
+1. If `config.yaml → lifecycle.mode` is already set, skip Step 6 — Mode Selection and use the stored mode (Micro → PRODUCE/task path, Lightweight → PLAN, Full → LC01 flow); the user can ask to change mode explicitly.
+2. If project is **greenfield** (0 source files after standard exclusions, see Step 7) AND no `docs/intent.md` exists → start **Intent Capture** (Step 7). Applies to all expertise levels. After the intent artefact is written, proceed to step 3 (do NOT skip directly to LC01).
+3. **Complexity assessment** (Step 6) — Scan structural signals and recommend a mode (Gate). Based on chosen mode:
    - **Micro** → start PRODUCE
    - **Lightweight** → start PLAN
    - **Full** → start LC01: `/gse:collect` > `/gse:assess` > `/gse:plan --strategic`
 
 **Lifecycle guardrails (mode-differentiated):**
-1. **No PRODUCE without REQS (Full and Lightweight)** — No TASK can move to `in-progress` unless at least one REQ- artefact with testable acceptance criteria is traced to it. REQS is test-driven: acceptance criteria ARE the future validation test specs. For beginners: "Before I start building, I need to write down exactly what the app should do and how we'll check it works — and have you confirm." **Exception:** Micro mode and `artefact_type: spike`.
-2. **No PRODUCE without test strategy (Full only)** — The test approach (verification from DESIGN + validation from REQS acceptance criteria) must be defined before coding starts. Test strategy comes AFTER DESIGN and PREVIEW. In Lightweight mode, a minimal test strategy is auto-generated at PRODUCE time (Soft guardrail — Inform tier). For beginners: "Before I build, I'll describe how we'll verify each feature works correctly." **Exception:** Micro mode and `artefact_type: spike`.
+1. **No PRODUCE without REQS (Full and Lightweight)** — No TASK can move to `in-progress` unless at least one active REQ- artefact (status not `retired`) with testable acceptance criteria is traced to it. REQS is test-driven: acceptance criteria ARE the future validation test specs. For beginners: "Before I start building, I need to write down exactly what the app should do and how we'll check it works — and have you confirm." **Exception:** Micro mode and `artefact_type: spike`. Exit: Override — proceed anyway, recorded as a DEC- (spec §9.1 — Purpose).
+2. **No PRODUCE without test strategy (Full only)** — The test approach (verification from DESIGN + validation from REQS acceptance criteria) must be defined before coding starts. Test strategy comes AFTER DESIGN and PREVIEW. In Lightweight mode, a minimal test strategy is auto-generated at PRODUCE time (Soft guardrail — Inform tier). For beginners: "Before I build, I'll describe how we'll verify each feature works correctly." **Exception:** Micro mode and `artefact_type: spike`. Exit: Override — proceed anyway, recorded as a DEC- (spec §9.1 — Purpose).
 
 **Decision tier override:**
 3. **Supervised mode** — When `decision_involvement: supervised`, ALL technical choices during PRODUCE are escalated to **Gate-tier** decisions. The agent presents options and waits for user confirmation.
@@ -184,7 +187,7 @@ If the last activity ended with an error or incomplete state:
 
 ### Step 6 — Mode Selection (Complexity Assessment)
 
-**Trigger:** Reached from Step 3 when no sprint is defined (after Intent-First if applicable). At this point `.gse/` already exists (created by HUG or adopt).
+**Trigger:** Reached from Step 3 when no sprint is defined (after Intent Capture if applicable). At this point `.gse/` already exists (created by HUG or adopt).
 
 #### Step 6.1 — Scan Structural Signals
 
@@ -248,9 +251,9 @@ After the user confirms, set `config.yaml → lifecycle.mode` and proceed:
 | Decision tiers | Full P7 assessment (Auto + Inform + Gate) | Simplified (Auto + Gate for decisions; Inform kept for guardrail and transparency notices) | Gate only (security/destructive) |
 | REQS guardrail | Hard (mandatory) | Hard (mandatory, reduced ceremony) | Not enforced |
 | TESTS guardrail | Hard (formal strategy required) | Soft (auto-generated strategy, Inform) | Not enforced |
-| REQS ceremony | Full: elicitation + REQs + quality checklist + coverage analysis | Reduced: elicitation + REQs (no quality checklist, no coverage analysis) | None |
+| REQS ceremony | Full: elicitation + search of existing REQs + REQs + quality checklist + coverage analysis | Reduced: elicitation + search of existing REQs (one question) + REQs (no quality checklist, no coverage analysis) | None |
 | DESIGN / PREVIEW | Yes (conditional) | No | No |
-| REVIEW / COMPOUND | Yes | No | No |
+| REVIEW / COMPOUND | Yes (COMPOUND also prepares the next sprint's starting files and checks requirements ↔ tests) | No | No |
 
 User can upgrade from Micro → Lightweight → Full at any time via `/gse:go` — the agent scaffolds the missing structure.
 
@@ -260,7 +263,7 @@ User can upgrade from Micro → Lightweight → Full at any time via `/gse:go` �
 
 The orchestrator enters a conversational capture mode to record the user's plain-language intent before determining the project mode:
 
-1. **Detect greenfield** — Count source files using the Step 1 exclusion list (`.cursor`, `.claude`, `.gse`, `.git`, `.vscode`, `.idea`, `.fleet`, `node_modules`, `__pycache__`, `.venv`, `target`, `dist`, `build`). Also exclude pure-documentation files (`*.md`, `*.txt`, `LICENSE`, `README`) from the source count — they don't constitute project code. If source count is 0 AND no `docs/intent.md` exists → proceed to step 2.
+1. **Detect greenfield** — Count source files using the Step 1 exclusion list (Step 1 exclusion list). Also exclude pure-documentation files (`*.md`, `*.txt`, `LICENSE`, `README`) from the source count — they don't constitute project code. If source count is 0 AND no `docs/intent.md` exists → proceed to step 2.
 
 2. **Elicit intent** — Ask in simple terms (adapted to profile):
    - **Beginner:** *"Describe in a few sentences what you'd like to build or achieve."* Let the user express freely. Do not ask for technical details.
@@ -297,9 +300,9 @@ The orchestrator enters a conversational capture mode to record the user's plain
 
 ### Step 8 — Adopt Mode (`--adopt`)
 
-**Trigger:** Reached from Step 1 (auto-detected: no `.gse/` + project files exist) or via explicit `--adopt` flag.
+**Trigger:** Reached from Step 1 (auto-detected: no GSE state + project files exist) or via explicit `--adopt` flag.
 
-**Guard:** If `--adopt` is used but `.gse/` already exists, warn: "This project already has GSE-One state. Use `/gse:go` without `--adopt` to continue, or delete `.gse/` first to re-adopt from scratch." Do NOT proceed.
+**Guard:** If `--adopt` is used but GSE state already exists (`.gse/status.yaml`), warn: "This project already has GSE-One state. Use `/gse:go` without `--adopt` to continue, or delete the `.gse/*.yaml` files first (keep `.gse/registry`) to re-adopt from scratch." Do NOT proceed.
 
 **Non-destructive guarantee:** The adopt flow NEVER modifies existing files without explicit user approval. It can be interrupted and resumed at any point.
 

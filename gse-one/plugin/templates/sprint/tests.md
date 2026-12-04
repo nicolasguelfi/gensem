@@ -7,18 +7,24 @@ gse:
     derives_from: []                   # e.g., [TASK-005] — task being tested
     implements: []                     # e.g., [REQ-001, DES-001] — doc-level rollup; per-TST links use validates / enforces (spec P6 — Trace link types)
     decided_by: []                     # e.g., [DEC-007] — shaping decisions (esp. for policy tests)
-  status: draft                        # draft | reviewed | approved
+  status: draft                        # draft | reviewed | approved | seeded
+                                       # seeded = written by /gse:compound Step 4.5 — Sprint Consolidation for the NEXT sprint
+                                       # (Test Strategy + Test Data only), not yet worked on; the first activity that edits it sets status: draft
+  # carried_from: NN                   # seeded files only — sprint number the content was carried from (kept when status turns draft)
   created: ""
   updated: ""
 ---
 
 # Test Definitions — Sprint {sprint}
 
-> Test ID convention: TST-001..TST-009 for unit tests, TST-010..TST-019 for
-> integration, TST-020..TST-029 for E2E, TST-030..TST-039 for policy tests.
-> In this single-document form, each TST's `**Level:**` bullet is authoritative
-> (the frontmatter `level:` field remains authoritative for standalone TST files);
-> ID ranges are visual convenience.
+> Test ID convention: TST ids are project-unique and never reused — the next id is the
+> highest TST number found in any sprint (`docs/sprints/` and `docs/archive/`) + 1. There are
+> no per-level ID ranges: in this single-document form, each TST's `**Level:**` bullet is
+> authoritative (the frontmatter `level:` field remains authoritative for standalone TST files).
+> Each TST names the REQs it checks in its `**Validates:**` bullet.
+>
+> Carry-over: TST definitions stay in the sprint where they were written. Only the
+> `## Test Strategy` and `## Test Data` sections are carried to the next sprint.
 
 ## Test Strategy
 
@@ -35,7 +41,7 @@ gse:
 
 ### TST-001 — {test title}
 
-- **Implements:** REQ-001
+- **Validates:** REQ-001
 - **Component:** {module or class under test}
 - **Scenario:** {what is being tested}
 - **Given:** {preconditions}
@@ -48,7 +54,7 @@ gse:
 
 ### TST-002 — {test title}
 
-- **Implements:** REQ-001
+- **Validates:** REQ-001
 - **Component:** {module or class under test}
 - **Scenario:** {what is being tested}
 - **Given:** {preconditions}
@@ -58,9 +64,9 @@ gse:
 
 ## Integration Tests
 
-### TST-010 — {test title}
+### TST-003 — {test title}
 
-- **Implements:** REQ-001, REQ-002
+- **Validates:** REQ-001, REQ-002
 - **Components:** {components interacting}
 - **Scenario:** {integration scenario}
 - **Setup:** {fixtures, test data, external mocks}
@@ -75,9 +81,9 @@ gse:
 
 > **E2E Evidence (default):** every E2E test captures a final screenshot as execution evidence (saved to `tests/e2e/screenshots/` or the framework's default screenshot directory). Screenshots are preserved per campaign for visual verification and regression diffing. This is **distinct** from full visual-regression testing (activated via `/gse:tests --visual`), which adds pixel-diff comparison against reference images.
 
-### TST-020 — {test title}
+### TST-004 — {test title}
 
-- **Implements:** REQ-001
+- **Validates:** REQ-001
 - **User flow:** {complete user journey}
 - **Preconditions:** {system state, test user}
 - **Steps:**
@@ -94,7 +100,7 @@ gse:
 > Derived from design decisions (DEC-) and architecture rules in design.md.
 > Baseline: 5% of test pyramid (spec §6). Raisable to 10-15% for strict-architecture projects.
 
-### TST-030 — {rule name}
+### TST-005 — {rule name}
 
 - **Enforces:** {one-sentence rule, e.g., "src/domain/** must not import src/ui/**"}
 - **Source:** {DEC-NNN or design.md section reference}
@@ -113,8 +119,8 @@ gse:
 
 | Requirement | Unit Tests       | Integration | E2E      | Risk Level |
 |-------------|------------------|-------------|----------|------------|
-| REQ-001     | TST-001, TST-002 | TST-010     | TST-020  | high       |
-| REQ-002     |                  | TST-010     |          | medium     |
+| REQ-001     | TST-001, TST-002 | TST-003     | TST-004  | high       |
+| REQ-002     |                  | TST-003     |          | medium     |
 
 ## Notes
 

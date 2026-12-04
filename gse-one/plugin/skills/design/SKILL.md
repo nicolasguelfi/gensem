@@ -24,12 +24,30 @@ Before executing, read:
 1. `.gse/status.yaml` — current sprint number
 2. `docs/sprints/sprint-{NN}/reqs.md` — requirements to design for
 3. `.gse/plan.yaml` — living sprint plan (scope and constraints)
-4. `docs/sprints/sprint-{NN}/design.md` — existing design (if any; authoritative format in `plugin/templates/sprint/design.md`)
+4. `docs/sprints/sprint-{NN}/design.md` — existing design (authoritative format in `plugin/templates/sprint/design.md`). The **system overview** (Architecture Overview, Component Diagram, Interface Contracts, Data Model, Shared State, Technology Choices) is carried from sprint to sprint; the `DES-` decisions belong to the sprint that wrote them:
+   - **Seeded file** (`gse.status: seeded`, written by `/gse:compound` Step 4.5 — Sprint Consolidation) → start from its overview; set `status: draft` on the first edit and keep `carried_from`.
+   - **No file in the current sprint** → copy the overview sections of the latest `design.md` found in `docs/sprints/` or `docs/archive/` (highest sprint number — look back past sprints that skipped DESIGN), set `carried_from: {that sprint}`. No question is asked.
+   - **None anywhere** → start from the template.
 5. `.gse/decisions.md` — previous architecture decisions (for consistency)
 6. `.gse/profile.yaml` — user preferences
 7. `.gse/sources.yaml` — external sources that may influence design
 
 ## Workflow
+
+### Step 0.0 — Sprint Freeze Check (Hard guardrail)
+
+Before any other work, verify the current sprint is writeable (orchestrator — Sprint Freeze Invariant; spec §14.3 — lifecycle guardrail 3 "Sprint Freeze"). Read `.gse/plan.yaml`. If absent (Micro mode), skip this check. If `plan.yaml.status == active`, proceed to Step 0 — Open Questions Gate. If `plan.yaml.status ∈ {completed, abandoned}`, the current sprint is **frozen**: do NOT write into `docs/sprints/sprint-{NN}/`. Present the Sprint Freeze Gate:
+
+> **Question:** The current sprint (S{NN}) plan status is `{completed|abandoned}` — it is frozen. Its sprint artefacts cannot be changed.
+>
+> **Options:**
+> 1. **Start next sprint now** (recommended, default) — I'll run the next-sprint opening sequence: in Lightweight mode `/gse:plan --strategic`; in Full mode `/gse:collect` > `/gse:assess` > `/gse:plan --strategic`. Once Sprint S{NN+1} is active, I'll run `/gse:design` there.
+> 2. **Cancel** — Abort this `/gse:design` invocation. No changes will be made.
+> 3. **Discuss** — Explore the trade-offs.
+
+On option 1: invoke the mode-appropriate opening sequence inline; after promotion, re-read `.gse/status.yaml → current_sprint` and `.gse/plan.yaml → status`, then proceed to Step 0 — Open Questions Gate in the new sprint context. On option 2: stop execution. On option 3: explain the Sprint Freeze invariant, then re-present the Gate.
+
+*Note — no Quick fix option here (unlike `/gse:task` and `/gse:produce`): this activity writes sprint artefacts, not code, so the quick path (`/gse:task --quick`) does not apply.*
 
 ### Step 0 — Open Questions Gate (activity-entry scan, spec P6)
 
@@ -48,6 +66,7 @@ Identify which requirements need design work:
 - Group requirements by component/module they affect
 - Identify cross-cutting concerns (logging, auth, error handling)
 - Detect requirements that impact existing architecture
+- Skip retired REQs (`**Status:** retired`) — design only for active ones
 
 Present scope: "Sprint S02 design covers 3 components: AuthModule (REQ-001..003), RateLimiter (REQ-007..009), WebhookHandler (REQ-012..014)."
 
@@ -202,12 +221,25 @@ Check the design for structural quality:
 | **Error handling** | Every interface method defines its error cases |
 | **Decision records** | Every significant choice has a DEC record |
 | **Consistency** | New decisions do not contradict existing ones |
+| **Retired REQs** | No DES- decision traces to a retired REQ (retarget it to the REQ that supersedes it, or drop the trace) |
 
 Report findings using the architect agent checklist (see `plugin/agents/architect.md` — authoritative checklist).
+
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/architect.md`, used as a checklist, not spawned: the structural checks above run in the main conversation, which holds the design it just drafted.
+- **Checks** — the `## Checklist` of `plugin/agents/architect.md`, on top of the table above.
+- **Returns** — findings in the agent's Output Format, shown to the user before Step 5.5; a circular dependency is a Hard guardrail (rule in the table).
+- **If it cannot be spawned** — not applicable (no sub-agent at this step). *Meta-2 note: the independent architect review is `/gse:review` Step 2d — Design Coherence.*
 
 ### Step 5.5 — Security Design Pass (security-auditor sub-agent)
 
 Once the architecture decisions (DES-NNN) are drafted and the structural Quality Checklist (Step 5) is clean, invoke the `security-auditor` sub-agent (`$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/security-auditor.md` — adopt this role) to perform **threat modeling at the design layer**, complementing the later code-level security review during `/gse:review`.
+
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/security-auditor.md`, spawned in a fresh sub-agent context: design-level security flaws are far cheaper to fix now than after the code exists.
+- **Checks** — the `## Checklist` of `plugin/agents/security-auditor.md`, applied to each DES-NNN (the design-layer focus is listed below).
+- **Returns** — RVW-NNN findings with `perspective: security-auditor`, tagged `[DESIGN-SECURITY]`, to the orchestrator; routed by the Triage rules below (LOW ones land in `design.md`).
+- **If it cannot be spawned** — run the pass inline AND emit an Inform note (*"[Inform] Security design pass running inline — sub-agent spawn unavailable on this runtime."*), same pattern as `/gse:review` Step 3 — Devil's Advocate.
 
 The agent reviews each DES-NNN through the OWASP Top 10 + CWE lens and flags:
 - **Authentication / authorization boundaries** — where identity is checked, where privileges escalate.
@@ -235,7 +267,8 @@ gse:
   type: design
   sprint: {NN}
   branch: gse/sprint-{NN}/integration
-  status: draft                        # draft | reviewed | approved
+  status: draft                        # draft | reviewed | approved | seeded
+  carried_from: {NN-1}                 # present when the file was carried over
   created: "{YYYY-MM-DD}"
   updated: "{YYYY-MM-DD}"
   traces:
@@ -246,12 +279,9 @@ gse:
 ---
 ```
 
-Content includes:
-- Component diagram (text-based or Mermaid)
-- Component descriptions with responsibilities
-- Interface contracts
-- Architecture decision references
-- Dependency graph
+Content is split in two parts:
+- **System overview — carried over** (updated in place, never restarted from blank): Architecture Overview, Component Diagram (text-based or Mermaid) with component responsibilities and dependency graph, Interface Contracts, Data Model, Shared State, Technology Choices.
+- **This sprint's decisions — per sprint**: the `DES-` decisions of `## Design Decisions` and their DEC- references. Earlier sprints' DES- stay in their own sprint folder.
 
 Present the design for user approval (Gate). Set status to `approved` once confirmed.
 

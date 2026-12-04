@@ -1,24 +1,40 @@
+# Streamlit application template.
+# Dependencies: pyproject.toml (uv sync, with uv.lock if present) or requirements.txt.
 FROM python:3.13-slim
 
 ARG SOURCE_COMMIT=unknown
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
+# uv sync installs into /opt/venv (put first on PATH); requirements.txt installs into the
+# system Python. Either way, CMD calls streamlit directly, no `uv run`.
 ENV STREAMLIT_SERVER_HEADLESS=true \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH" \
     PORT=8501
 
 WORKDIR /app
 
-COPY pyproject.toml uv.lock* ./
-RUN uv sync --frozen --no-dev 2>/dev/null || uv pip install -r requirements.txt 2>/dev/null || true
+COPY pyproject.toml* uv.lock* requirements.txt* ./
+RUN if [ -f pyproject.toml ]; then \
+        if [ -f uv.lock ]; then uv sync --frozen --no-dev --no-install-project; \
+        else uv sync --no-dev --no-install-project; fi; \
+    elif [ -f requirements.txt ]; then \
+        uv pip install --system -r requirements.txt; \
+    else \
+        echo "ERROR: no pyproject.toml or requirements.txt in the project root - cannot install dependencies." >&2; \
+        exit 1; \
+    fi
 
 COPY . .
 
 EXPOSE 8501
 HEALTHCHECK CMD python -c "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:' + os.environ.get('PORT','8501') + '/_stcore/health').status == 200 else 1)"
-CMD ["uv", "run", "streamlit", "run", "app.py", \
+CMD ["streamlit", "run", "app.py", \
      "--server.port=8501", "--server.address=0.0.0.0", \
      "--server.enableCORS=false", "--server.enableXsrfProtection=false"]

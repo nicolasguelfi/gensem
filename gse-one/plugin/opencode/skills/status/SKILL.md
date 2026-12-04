@@ -73,12 +73,16 @@ List all tracked artefacts with their status:
 ARTEFACTS
 | Type          | Count | Latest           |
 |---------------|-------|------------------|
-| Requirements  | {N}   | REQ-{last}       |
+| Requirements  | {N} active, {R} retired | REQ-{last} |
 | Design        | {N}   | DES-{last}       |
 | Code          | {N}   | {files changed}  |
 | Tests         | {N}   | {pass/fail}      |
 | Documentation | {N}   | {last updated}   |
 ```
+
+**Requirements count.** Count from the **latest** `reqs.md` only (highest-numbered sprint folder that has one, in `docs/sprints/` or `docs/archive/`, a `status: seeded` file included) — it holds the complete current state, so adding up every sprint's copy would count the same REQ several times. Active = `**Status:**` not `retired`. Older projects without carried-over files: union of all `reqs.md`, each REQ id counted once.
+
+**Last alignment report.** If a `docs/sprints/sprint-*/alignment.md` exists (written by `/gse:compound` Step 4.5 — Sprint Consolidation), show one line from the most recent one: *"Last requirements ↔ tests check (sprint {NN}): {N} problems found — `docs/sprints/sprint-{NN}/alignment.md`"* (or *"no problem found"*). Omit the line when no such file exists.
 
 ### Step 4 — Pending Reviews
 
@@ -191,7 +195,7 @@ OPEN ITEMS
       • TASK-{NNN}  {status}    {short title}    sprint: S{NN}
 
   Open Questions awaiting resolution
-    docs/intent.md and docs/sprints/sprint-{NN}/*.md
+    docs/intent.md, docs/sprints/sprint-{NN}/*.md (and sprint-{NN+1}/*.md when seeded)
       • OQ-{NNN}  resolves_in: {PLAN|REQS|DESIGN}  {short text}
 
   Worktrees not aligned with current git state
@@ -204,7 +208,7 @@ OPEN ITEMS
 Sourcing rules (read-only, deterministic — no inference):
 - **Findings**: parse `docs/sprints/sprint-{NN}/review.md` for RVW-NNN entries with `status` not in `{fixed, accepted-as-is, deferred}`.
 - **TASKs**: filter `backlog.yaml` items where `status ∈ {planned, in-progress, review, fixing}` AND `sprint == current_sprint`.
-- **Open Questions**: scan `## Open Questions` blocks in `docs/intent.md` and the current sprint's artefacts; report entries with `status: pending`.
+- **Open Questions**: scan `## Open Questions` blocks in `docs/intent.md`, the current sprint's artefacts, and the seeded files of the next sprint folder when one exists (`status: seeded` — pending questions carried over by `/gse:compound` Step 4.5 — Sprint Consolidation); report entries with `status: pending`. A question carried over keeps its OQ id: list it once.
 - **Worktrees**: cross-reference `git worktree list` with `backlog.yaml` TASK branches (same logic as `--worktrees` flag, but summarised to one line per worktree).
 - **Hotfixes since deliver**: list commit subjects from `main` since the last `v*` tag matching `gse(deliver):*`.
 

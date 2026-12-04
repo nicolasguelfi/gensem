@@ -30,6 +30,21 @@ Before executing, read:
 
 ## Workflow
 
+### Step 0 — Sprint Freeze Check (Hard guardrail)
+
+Before any other work, verify the current sprint is writeable (orchestrator — Sprint Freeze Invariant; spec §14.3 — lifecycle guardrail 3 "Sprint Freeze"). Read `.gse/plan.yaml`. If absent (Micro mode), skip this check. If `plan.yaml.status == active`, proceed to Step 1. If `plan.yaml.status ∈ {completed, abandoned}`, the current sprint is **frozen**: do NOT write into `docs/sprints/sprint-{NN}/`. Present the Sprint Freeze Gate:
+
+> **Question:** The current sprint (S{NN}) plan status is `{completed|abandoned}` — it is frozen. Its sprint artefacts cannot be changed.
+>
+> **Options:**
+> 1. **Start next sprint now** (recommended, default) — I'll run the next-sprint opening sequence: in Lightweight mode `/gse:plan --strategic`; in Full mode `/gse:collect` > `/gse:assess` > `/gse:plan --strategic`. Once Sprint S{NN+1} is active, I'll run `/gse:preview` there.
+> 2. **Cancel** — Abort this `/gse:preview` invocation. No changes will be made.
+> 3. **Discuss** — Explore the trade-offs.
+
+On option 1: invoke the mode-appropriate opening sequence inline; after promotion, re-read `.gse/status.yaml → current_sprint` and `.gse/plan.yaml → status`, then proceed to Step 1 in the new sprint context. On option 2: stop execution. On option 3: explain the Sprint Freeze invariant, then re-present the Gate.
+
+*Note — no Quick fix option here (unlike `/gse:task` and `/gse:produce`): this activity writes sprint artefacts, not code, so the quick path (`/gse:task --quick`) does not apply.*
+
 ### Step 1 — Identify Preview Targets
 
 For each planned task in the current sprint, determine the appropriate preview type:
@@ -311,6 +326,12 @@ Preview: TASK-018 — Import JWT Module from SRC-001 (Import)
 When skipped, emit a one-line Inform note: *"UX heuristic pass skipped — no UI surface in this sprint's preview artefacts."*
 
 When applicable, invoke the `ux-advocate` sub-agent (`$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/ux-advocate.md` — adopt this role) to apply **UX heuristics and accessibility checks** to the generated preview artefact (wireframe, mockup, or scaffold) **before** soliciting human feedback at Step 3.
+
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/ux-advocate.md`, spawned in a fresh sub-agent context: UX problems caught on the prototype cost far less than after implementation.
+- **Checks** — the `## Checklist` of `plugin/agents/ux-advocate.md`, applied to the preview artefact (the focus is listed below).
+- **Returns** — RVW-NNN findings with `perspective: ux-advocate`, tagged `[UX-HEURISTIC]`, to the orchestrator; routed by the Triage rules below (LOW ones land in `preview.md`).
+- **If it cannot be spawned** — run the pass inline AND emit an Inform note (*"[Inform] UX heuristic pass running inline — sub-agent spawn unavailable on this runtime."*), same pattern as `/gse:review` Step 3 — Devil's Advocate.
 
 The agent emits findings tagged `[UX-HEURISTIC]` covering:
 - **Nielsen's 10 heuristics** — visibility of system status, match with real world, user control, consistency, error prevention, recognition over recall, flexibility, minimalist design, error recovery, help/documentation.

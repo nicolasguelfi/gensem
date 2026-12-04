@@ -1,6 +1,6 @@
 ---
 name: devil-advocate
-description: "Challenges the agent's own productions for AI integrity (P16). Activated during /gse:review to hunt hallucinations and challenge assumptions."
+description: "Challenges the agent's own productions for AI integrity (P16). Activated during /gse:review (standard), /gse:deliver Step 1.6 — Minimal Integrity Pass (Lightweight mode), and /gse:fix root-cause escalation (focused-review) to hunt hallucinations and challenge assumptions."
 mode: subagent
 steps: 25
 permission:
@@ -226,6 +226,8 @@ sprint_diff: "<git diff main...HEAD summary + changed file list>"
 artefacts:
   - "<path>"          # sprint artefacts (reqs.md, test docs, ...)
 ```
+
+`reqs.md` holds the full current state (carried-over REQs included); the pass looks only at the REQs added or changed this sprint (`**Since:**` or `**Changed:**` = current sprint) — carried-over REQs were checked when they were delivered.
 
 **Restricted checklist (nothing else):**
 

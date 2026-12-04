@@ -25,7 +25,7 @@ Before executing, read:
 2. `.gse/config.yaml` — project configuration, especially `git.strategy` (worktree/branch-only/none) and `testing.strategy` (auto/atdd/test-after — Step 3.1)
 3. `.gse/backlog.yaml` — sprint tasks, their status, and assignment
 4. `.gse/profile.yaml` — user expertise level (affects test generation behavior)
-5. `docs/sprints/sprint-{NN}/reqs.md` — requirements for the current sprint (**mandatory**)
+5. `docs/sprints/sprint-{NN}/reqs.md` — requirements of the current sprint (**mandatory**). It holds the complete current state of the project's requirements: REQs carried over from earlier sprints are included (see `/gse:compound` Step 4.5 — Sprint Consolidation)
 6. `docs/sprints/sprint-{NN}/test-strategy.md` — test strategy (**mandatory**)
 
 
@@ -63,7 +63,7 @@ On option 4: hand over to `/gse:task --quick` with the user's request. On option
 
 **Standard guardrails (applied after Sprint Freeze passes):**
 
-1. **Requirements check (Full and Lightweight)** — Verify that `docs/sprints/sprint-{NN}/reqs.md` exists and contains at least one REQ- artefact traced to the TASK about to start. If missing: report "Requirements not defined for this task. I need to write down what the app should do first." Gate: **Run REQS** (default) / **Override — proceed anyway** (the user gives a one-sentence reason, recorded as a DEC- naming the guardrail; orchestrator — Blocks and their exits) / **Discuss**. **Exception:** Micro mode and `artefact_type: spike` — skip this check.
+1. **Requirements check (Full and Lightweight)** — Verify that `docs/sprints/sprint-{NN}/reqs.md` exists and contains at least one active REQ- artefact (status not `retired`) traced to the TASK about to start. If missing: report "Requirements not defined for this task. I need to write down what the app should do first." Gate: **Run REQS** (default) / **Override — proceed anyway** (the user gives a one-sentence reason, recorded as a DEC- naming the guardrail; orchestrator — Blocks and their exits) / **Discuss**. **Exception:** Micro mode and `artefact_type: spike` — skip this check.
 2. **Test strategy check (mode-differentiated):**
    - **Full mode:** Verify that a test strategy exists (`docs/sprints/sprint-{NN}/test-strategy.md` or `tests` in `.gse/plan.yaml.workflow.completed`). If missing → **Hard guardrail.** Report "Test strategy not defined. I need to describe how we'll verify each feature works." Gate: **Run TESTS `--strategy`** (default) / **Override — proceed anyway** (the user gives a one-sentence reason, recorded as a DEC- naming the guardrail; orchestrator — Blocks and their exits) / **Discuss**.
    - **Lightweight mode:** If no test strategy exists → **Soft guardrail (Inform).** Auto-generate a minimal test strategy based on `config.yaml → project.domain` (default test pyramid, no formal artefact). Log in `plan.yaml.coherence` as auto-generated. Continue without blocking.
@@ -178,7 +178,7 @@ Save the result to `.gse/status.yaml → activity_start_sha`. This will be used 
 Produce the artefact according to the task specification:
 
 1. Read the task description and acceptance criteria from `backlog.yaml`
-2. If the task references requirements (REQ-NNN), read them from the requirements artefact
+2. If the task references requirements (REQ-NNN), read them from the current sprint's `reqs.md` (complete current state). If a referenced REQ is `retired`, do not implement it: report it and point to the REQ named in its `superseded_by` trace
 3. If the task references design decisions (DES-NNN), read them from the design artefact
 4. **Resolve the test mode** of this TASK from `config.yaml → testing.strategy` (see Step 3.1 — Acceptance Test First). With `atdd`, run Step 3.1 before writing any production code; with `test-after`, go straight to item 5.
 5. Execute the work, creating or modifying files as specified
@@ -266,7 +266,7 @@ After the canonical test run succeeds and before Finalize, compare what was deli
    ```
    For each commit, parse the `Traces:` trailer line.
 
-3. **Load planned scope:** read `docs/sprints/sprint-{NN}/reqs.md` (list of REQ-NNN) and `docs/sprints/sprint-{NN}/design.md` (list of DEC-NNN/DES-NNN). Build `planned_ids = {REQ-001, REQ-002, DES-001, ...}`. If either artefact is absent (Lightweight mode, early sprint), skip reconciliation with an Inform note and proceed to Step 5.
+3. **Load planned scope:** read `docs/sprints/sprint-{NN}/reqs.md` (list of REQ-NNN) and `docs/sprints/sprint-{NN}/design.md` (list of DEC-NNN/DES-NNN). Build `planned_ids = {REQ-001, REQ-002, DES-001, ...}` from the REQs **added or changed in this sprint** only (active REQs whose `**Since:**` or `**Changed:**` bullet names sprint {NN}) plus the DES- decisions of this sprint's design. REQs carried over unchanged from earlier sprints are not planned work: a commit tracing one is neither out of scope nor OMITTED. If either artefact is absent (Lightweight mode, early sprint), skip reconciliation with an Inform note and proceed to Step 5.
 
 4. **Categorize each delta:**
    - **ADDED out of scope** — file status `A` AND no commit touching it has `Traces:` listing any ID in `planned_ids`.
@@ -292,7 +292,7 @@ After the canonical test run succeeds and before Finalize, compare what was deli
    **Options:**
    1. **Accept as deliberate** (default) — Record the N additions as a single grouped DEC-NNN, move the M OMITTED items to the backlog pool.
    2. **Revert out-of-scope** — Undo each ADDED item.
-   3. **Amend requirements/design** — Append lightweight REQ-NNN / DEC-NNN to the sprint artefact to recognize emergent scope (no re-elicitation).
+   3. **Amend requirements/design** — Append lightweight REQ-NNN / DEC-NNN to the sprint artefact to recognize emergent scope (no re-elicitation). Each appended REQ gets the usual first bullets: `**Feature:**` (an existing slug when one fits), `**Status:** draft`, `**Since:** sprint {NN}`; its id is the next free project-wide REQ number.
    4. **Discuss** — Per-delta mixed decisions.
    ```
 
@@ -346,4 +346,4 @@ Close the activity with a retrospective list of the **Inform-tier decisions** ma
 
 ### Step 6 — Regenerate Dashboard
 
-**Regenerate dashboard** — Run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/dashboard.py"` to update `docs/dashboard.html` with the final task status (done) and budget consumption. Note: the dashboard was already refreshed right after the test run (step 7 of the canonical run); this second regen captures the TASK status transition.
+**Regenerate dashboard** — Run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/dashboard.py"` to update `docs/dashboard.html` with the final task status (review — produced, awaiting /gse:review) and budget consumption. Note: the dashboard was already refreshed right after the test run (step 7 of the canonical run); this second regen captures the TASK status transition.

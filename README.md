@@ -126,7 +126,7 @@ The full quickstart lives in the spec: `gse-one-spec.md` §0 — Getting Started
 
 ## Environment variables
 
-The curl installer reads five environment variables that override auto-detection. Set them inline before the `sh` to force a specific install shape.
+The curl installer reads four environment variables that override auto-detection. Set them inline before the `sh` to force a specific install shape.
 
 | Variable | Values | Description |
 |---|---|---|
@@ -351,7 +351,7 @@ gse-one/
 │   ├── principles/                   # 16 principles (P1-P16)
 │   ├── activities/                   # 24 activity definitions → skills
 │   ├── agents/                       # 11 agents (10 specialized + orchestrator)
-│   └── templates/                    # 28 templates
+│   └── templates/                    # 29 templates
 │
 ├── plugin/                           # Deployable directory
 │   ├── .claude-plugin/plugin.json    # Claude Code manifest
@@ -359,7 +359,7 @@ gse-one/
 │   ├── skills/                       # 24 skills (shared, with name: field)
 │   ├── commands/                     # 24 /gse-<name>.md (Cursor)
 │   ├── agents/                       # 11 agents (shared)
-│   ├── templates/                    # 28 templates (shared)
+│   ├── templates/                    # 29 templates (shared)
 │   ├── tools/                        # Python tools (dashboard, etc.)
 │   ├── rules/gse-orchestrator.mdc    # Cursor only
 │   ├── hooks/                        # Platform-specific hooks
@@ -430,7 +430,7 @@ python3 install.py
 | *(no flags)* | — | — | **Interactive mode** — detects environment, guides step by step |
 | `--platform` | `claude` \| `cursor` \| `opencode` \| `codex` \| `gemini` \| `both` \| `all` | *(interactive)* | Target platform (`both` = claude+cursor, `all` = every supported platform) |
 | `--mode` | `project` \| `machine` \| `sandbox` | `project` | `project` (default) = everything in the project folder, nothing under `$HOME`; `machine` = whole machine, under `$HOME`; `sandbox` = isolated `$HOME` in `.gse-sandbox/` + a `.gse-sandbox/run` launcher (codex/gemini/opencode). Pre-0.87.0 names (`plugin`/`no-plugin`/`local`) and `--scope` were removed |
-| `--project-dir` | path | current directory | No-plugin/local modes, and Claude plugin mode in `project` scope |
+| `--project-dir` | path | current directory | Project directory for `project` / `sandbox` modes |
 | `--uninstall` | *(flag)* | `false` | Remove GSE-One |
 
 #### Examples
@@ -660,7 +660,7 @@ Each finding carries its own lifecycle in place (`verdict` → `status` → `res
 - `activities-structure-uniformity` — all 24 activity skills follow their documented structural patterns
 - `agents-structure-uniformity` — all 11 agents follow uniform skeleton
 - `tools-quality-uniformity` — all Python tools (4 plugin tools + audit engine + catalog loader) follow SE standards
-- `templates-completeness` — all ~28 templates valid + in MANIFEST
+- `templates-completeness` — all ~29 templates valid + in MANIFEST
 - `references-quality` — references/ docs fresh and self-contained
 
 **Category C — Layer pair** *(1 job, bidirectional)*
@@ -703,7 +703,7 @@ python3 gse-one/audit_catalog.py --show deploy-cluster   # inspect one job
 
 The next `/gse-meta-audit` invocation will automatically include any new job.
 
-### Deterministic checks (Python engine — 12 coherence categories, plus the 5 Category F categories listed above and the `audit_layout` organization-hygiene check)
+### Deterministic checks (Python engine — 13 coherence categories, plus the 5 Category F categories listed above and the `audit_layout` organization-hygiene check)
 
 Complement the LLM jobs with fast syntactic/structural checks:
 
@@ -721,6 +721,7 @@ Complement the LLM jobs with fast syntactic/structural checks:
 | 10 | TODO / FIXME scan | Open markers |
 | 11 | Test coverage structural | Public functions have tests |
 | 12 | Last-verified freshness | > 180 days flagged |
+| 13 | Agent activation | Agent `Activated by:` commands ↔ activity call sites, both ways; review agent count |
 
 ### Unified report structure
 

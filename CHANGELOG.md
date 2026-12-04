@@ -5,10 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.93.7] - 2026-12-04
+
+*Long projects: requirements, design overview and test strategy stay complete and aligned across sprints.*
+
+### Added
+- Added `/gse:compound` Step 4.5 — Sprint Consolidation (Full mode): seeds the next sprint's reqs, design overview, test strategy; writes `alignment.md`.
+- Added `/gse:reqs` Step 1.5 — Search Existing Requirements: a need on an existing feature proposes add, modify or replace in the Step 8 Gate.
+- Added the REQ lifecycle: Feature, Status (with retired), Since, Changed bullets; supersedes / superseded_by links; Retired Requirements section.
+- Added `project-audit.py` 0.2.0 Check 16 `traceability` (all sprints and archive), the `--check` selector, and a REQ-id-lost Hard stop.
+- Added the `agent_activation` audit category: `Activated by:` lines match real calls both ways (issue #18).
+
+### Changed
+- Changed REQ and TST ids to project-unique; TST links read `**Validates:** REQ-NNN` (older forms still read).
+- Changed deliver coverage, produce scope reconciliation and the devil's advocate to this sprint's added or changed REQs.
+- Changed `dashboard.py` 1.2: unique active REQs, seeded folders excluded, REQS → TESTS coverage, task statuses counted once (issue #18).
+- Changed every specialised-agent call site to one block: why, checks, returns, fallback when it cannot be spawned (issue #18).
 
 ### Fixed
-- Fixed `/gse:go` situation T25: `--learn` belongs to `/gse:compound`, not `/gse:integrate`.
+- Fixed `/gse:go` on a new project-mode install: a `.gse/` holding only `registry` is no GSE state, so HUG starts.
+- Fixed `/gse:task` spike `outcome` never written; fixed `/gse:go` situation T25 (`--learn` belongs to `/gse:compound`).
+- Fixed Sprint Freeze not guarding `/gse:reqs`, `/gse:design`, `/gse:preview`, `/gse:tests`; `/gse:go` stops now name their Override exit.
+- Fixed `/gse:go` re-asking the mode, Intent Capture limited to beginners, and `/gse:hug` not proposing `/gse:go` afterwards.
+- Fixed undelivered TASKs of a partial sprint not reproposed by `/gse:plan`; backup tags of the delivered sprint never pruned.
+- Fixed coach 'Not now' scope (whole sprint) and Python/Streamlit Dockerfiles failing without `pyproject.toml`.
+- Fixed `/gse:deploy --redeploy` refusing learners, the pinned-version tip, and 13 meta-audit drifts (spec, design, templates).
 
 ## [0.93.6] - 2026-12-03
 

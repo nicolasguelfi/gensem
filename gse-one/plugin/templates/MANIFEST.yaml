@@ -60,19 +60,19 @@ templates:
   # --- Sprint artefacts (scope: sprint) ---
   - source: sprint/reqs.md
     target: docs/sprints/sprint-{NN}/reqs.md
-    created_by: /gse:reqs
+    created_by: /gse:reqs (from this template in sprint 1; later, a copy of the latest reqs.md when no seeded file exists) — or seeded for the next sprint by /gse:compound Step 4.5 — Sprint Consolidation (Full mode)
     scope: sprint
     description: Requirements (FR, NFR, traceability, quality coverage)
 
   - source: sprint/design.md
     target: docs/sprints/sprint-{NN}/design.md
-    created_by: /gse:design
+    created_by: /gse:design (or seeded, overview sections only, by /gse:compound Step 4.5 — Sprint Consolidation)
     scope: sprint
     description: Design decisions, components, interfaces, shared state
 
   - source: sprint/tests.md
     target: docs/sprints/sprint-{NN}/test-strategy.md
-    created_by: /gse:tests
+    created_by: /gse:tests (or seeded, Test Strategy + Test Data only, by /gse:compound Step 4.5 — Sprint Consolidation)
     scope: sprint
     description: Test strategy (pyramid, unit/integration/E2E/policy)
 
@@ -92,7 +92,13 @@ templates:
     target: docs/sprints/sprint-{NN}/compound.md
     created_by: /gse:compound
     scope: sprint
-    description: Capitalization (3 axes — production, ecosystem, governance)
+    description: Capitalization (Axe 1 Project, Axe 2 Methodology, Axe 3 Competency)
+
+  - source: sprint/alignment.md
+    target: docs/sprints/sprint-{NN}/alignment.md
+    created_by: /gse:compound Step 4.5 — Sprint Consolidation (Full mode only)
+    scope: sprint
+    description: Requirements ↔ tests alignment report (counts, traceability findings, design overview changes, carried questions, REQ id guard)
 
   - source: sprint/release.md
     target: docs/sprints/sprint-{NN}/release.md

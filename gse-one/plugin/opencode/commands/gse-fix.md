@@ -150,6 +150,11 @@ After applying a patch, if the symptom persists (user reports it again, or the e
    files_under_suspicion:
      - "<path>"
    ```
+   **Agent call:**
+   - **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/devil-advocate.md` in `focused-review` mode, spawned in a fresh sub-agent context: repeated failed patches mean the current reasoning is stuck, so a reader without it looks for the root cause.
+   - **Checks** — the focused checklist of `## Mode: focused-review` in `plugin/agents/devil-advocate.md`, on the input above.
+   - **Returns** — RVW-NNN `[AI-INTEGRITY]` findings with `perspective: devil-advocate` (at least one external-cause suggestion when no code finding), to the orchestrator; handled by item 4 below.
+   - **If it cannot be spawned** — run the pass inline AND emit an Inform note (*"[Inform] Devil's advocate pass running inline — sub-agent spawn unavailable on this runtime."*), same pattern as `/gse:review` Step 3 — Devil's Advocate.
 4. The devil-advocate returns a list of findings. Display them to the user. **At least one finding MUST be addressed** (fixed, explicitly dismissed with a DEC-, or resolved via user input) before any further patch on this symptom is attempted.
 5. **Reset** the counter (`python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" reset fix_attempts_on_current_symptom`) when:
    - The user confirms resolution ("it works now", "fixed", user moves on to a different topic).

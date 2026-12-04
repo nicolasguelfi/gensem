@@ -237,11 +237,11 @@ Verify the project environment is ready. **This step is blocking** — do NOT me
      7. **On option 4:** print the two `git config --global ...` commands as a copy-paste block, wait for user confirmation ("done" / "ok"), then re-run the identity detection. If still missing, re-present the Gate (options 1-5).
      8. **On option 5:** explain (scope difference between global/local, visibility of commits on pushed branches, throwaway nature of option 3), then re-present options 1-4.
    - If no: acknowledge and continue without git. Note that some GSE features (branching, version control guardrails) will be unavailable.
-2. **Create `.gse/` directory** — If it does not exist:
-   - Create `.gse/` with subdirectories: `profiles/`, `checkpoints/`
+2. **Create the GSE state** — If `.gse/config.yaml` does not exist (a `.gse/` holding only `registry`, written by a project-mode install, still needs this step):
+   - Create `.gse/` if needed, with subdirectories: `profiles/`, `checkpoints/`
    - Copy `config.yaml` from the template (`$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/templates/config.yaml`) with default values. Leave `lifecycle.mode` empty — `/gse:go` will fill it after Complexity Assessment (spec §14.3 — Orchestrator Decision Logic, Step 6 — Complexity Assessment).
    - Copy `status.yaml` from the template (`$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/templates/status.yaml`) verbatim. Its canonical initial state is `current_sprint: 0` / `current_phase: LC01` — the pre-first-sprint baseline (PLAN promotes to sprint 1; see go.md Adopt Step 5 — Set baseline). Do NOT hand-author the file with `null` cursor values: a `null` `current_sprint` is the legitimate baseline meaning but must be encoded as `0`, not `null`, so the dashboard and downstream activities read a numeric sprint.
-   - Stamp the GSE-One plugin version in `status.yaml.gse_version` by reading it from the unified version file at `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/VERSION` — a single 1-line text file present at the root of every install target (regardless of platform or plugin/no-plugin mode), written by the generator and distributed by `install.py`. This traces which plugin version created the project state — used by the dashboard header display and by future `/gse:upgrade` migration logic (spec §13.4 — Required fields, design §14.3 — Open questions #3). See CLAUDE.md "Tool architecture" for the registry model that makes this path uniformly resolvable.
+   - Stamp the GSE-One plugin version in `status.yaml.gse_version` by reading it from the unified version file at `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/VERSION` — a single 1-line text file present at the root of every install target (regardless of platform or install mode), written by the generator and distributed by `install.py`. This traces which plugin version created the project state — used by the dashboard header display and by future `/gse:upgrade` migration logic (spec §13.4 — Required fields, design §14.3 — Open questions #3). See CLAUDE.md "Tool architecture" for the registry model that makes this path uniformly resolvable.
    - Add to `.gitignore`: entries for `.gse/local/` (machine-specific state)
 3. **Save profile** — Write the completed profile to `.gse/profile.yaml` (or `.gse/profiles/{username}.yaml` in team mode)
 
@@ -315,7 +315,7 @@ After `.gse/` is created and profile saved:
 ### Step 6 — Transition
 
 **Only after Steps 4-5.5 are fully completed** (git initialization resolved, profile saved, dashboard created):
-- If project has no `.gse/config.yaml`: propose `/gse:go` to start project setup.
+- If `config.yaml → lifecycle.mode` is empty (project not set up yet): propose `/gse:go` to start project setup.
   - **For beginner users:** Explain what `/gse:go` does before suggesting it: "Now that your profile is saved, the next step is to set up your project. Type `/gse:go` — it will help you define what you want to build and create a first work plan."
   - **For intermediate/advanced users:** "Profile saved. Run `/gse:go` to set up project state (config.yaml, first sprint)."
 - If project already configured: confirm profile saved and return to previous activity

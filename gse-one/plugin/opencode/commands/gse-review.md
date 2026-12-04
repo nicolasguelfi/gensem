@@ -86,6 +86,12 @@ Before reviewing any TASK, verify test execution:
 
 **After all N sub-agents have reported**, the orchestrator merges all findings into a single `review.md`, deduplicates, and proceeds to Step 3 (Devil's Advocate).
 
+**Agent call (one per perspective, 2a-2f):**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/{code-reviewer | security-auditor | requirements-analyst | architect | test-strategist | ux-advocate}.md`, each spawned in its own fresh context so the diff is read by reviewers who did not write it (ux-advocate only for UI projects, see 2f).
+- **Checks** — the `## Checklist` of each `plugin/agents/X.md` (for test-strategist, its "Implementation checklist", tier IMPL); 2a-2f below give the focus.
+- **Returns** — RVW-NNN findings with `perspective: {agent}` and HIGH/MEDIUM/LOW, to the orchestrator, which writes them into `docs/sprints/sprint-{NN}/review.md` (Finding merge protocol below).
+- **If it cannot be spawned** — the "Delegation is mandatory; fallback and trace" rule above: review inline AND emit the Inform note, then record `Review execution: inline-degraded`.
+
 #### Sub-agents to spawn in parallel:
 
 #### 2a — Code Quality (code-reviewer agent)
@@ -109,6 +115,7 @@ Before reviewing any TASK, verify test execution:
 - Trace each change back to a requirement (REQ-NNN)
 - Identify untested requirements
 - Detect scope creep (changes not traced to any requirement)
+- Detect traces to a **retired** requirement (a REQ whose `**Status:**` is `retired` in the current sprint's `reqs.md`): a code change (commit `Traces:`), a DES- decision or a TST- that points to it is a finding — MEDIUM for code or DES-, LOW for a TST (same level as the end-of-sprint check, `project-audit.py` Check 16 — traceability). Recommendation: retarget it to the REQ named in `superseded_by`, or remove it
 - Verify acceptance criteria satisfaction
 - Verify quality checklist was completed during REQS (Step 7). If the quality coverage matrix is absent from `reqs.md` → create finding severity MEDIUM: "Quality assurance checklist was not run during requirements phase — NFR completeness unverified"
 
@@ -154,6 +161,12 @@ After all parallel sub-agents have reported (a missing report is waited for, nev
 After the standard review completes, **spawn the devil-advocate sub-agent in its own fresh context** (`"$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/devil-advocate.md"` via the runtime's subprocess/spawn facility, with a context brief per the orchestrator's Sub-agent delegation protocol — NOT inline role adoption: the pass must not inherit the main conversation's accumulated rationalizations, or it will re-validate them). This is a meta-review that challenges the AI's own work.
 
 **Fallback and trace:** if the runtime cannot spawn a sub-agent, run the pass inline AND emit an Inform note (*"[Inform] Devil's advocate pass running inline — sub-agent spawn unavailable on this runtime."*, same pattern as the P4 runtime-forced fallback). In both cases, record the execution mode in the AI Integrity Findings section of `review.md`: `DA execution: isolated` or `DA execution: inline-degraded`. Opportunistic enhancement: if the spawn facility exposes model selection, prefer a different model than the one that produced the artefacts (best-effort — weights-level blind spots are context-independent).
+
+**Agent call:**
+- **Agent and why** — `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/agents/devil-advocate.md` in standard mode, spawned in a fresh context to challenge the AI's own work (P16).
+- **Checks** — the `## Checklist` of `plugin/agents/devil-advocate.md`; 3a onwards give the focus.
+- **Returns** — RVW-NNN `[AI-INTEGRITY]` findings with `perspective: devil-advocate`, written into the AI Integrity Findings section of `docs/sprints/sprint-{NN}/review.md`.
+- **If it cannot be spawned** — the "Fallback and trace" rule above: run inline AND emit the Inform note, then record `DA execution: inline-degraded`.
 
 #### 3a — Hallucination Hunt
 

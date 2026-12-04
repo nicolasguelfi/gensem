@@ -13,7 +13,7 @@ Arguments: $ARGUMENTS
 | Flag / Sub-command | Description |
 |--------------------|-------------|
 | (no args)          | Run a complete audit (deterministic checks in Phase 1; semantic layer added in Phase 2). Generate report. Present findings and propose corrections via Gate. |
-| `--auto`           | Auto-triggered by the orchestrator (`/gse:go` situation T30: process drift suspected, or every 3 sprints at COMPOUND). Shorter presentation: Inform + Gate instead of full report. |
+| `--auto`           | Auto-triggered by the orchestrator (`/gse:go` situation T30: process drift suspected, or every 3 sprints at COMPOUND for the full set of checks). Shorter presentation: Inform + Gate instead of full report. |
 | `--fix`            | Auto-apply safe LOW-severity corrections flagged `auto_fixable: true`. HIGH and MEDIUM still require per-finding confirmation. |
 | `--no-fix`         | Audit only — produce the report, no correction offered. Useful for CI or dry inspection. |
 | `--quick`          | Deterministic checks only (in Phase 1 this is identical to `(no args)` since the semantic layer is not yet available). |
@@ -27,7 +27,8 @@ Before executing, read:
 3. `.gse/backlog.yaml` — TASKs and their `test_evidence` fields
 4. `.gse/plan.yaml` — living sprint plan (if exists)
 5. `docs/sprints/sprint-{NN}/*` — current sprint artefacts (reqs.md, design.md, review.md, test-strategy.md)
-6. `docs/dashboard.html` — for freshness check (mtime vs state changes)
+6. `reqs.md`, `test-strategy.md` and `tests/` of **every** sprint, in `docs/sprints/sprint-*/` and in `docs/archive/sprint-*/` (sprints archived by `/gse:compound` Step 5 — Sprint Archival) — the `traceability` check compares requirements and tests across the whole project history
+7. `docs/dashboard.html` — for freshness check (mtime vs state changes)
 
 ## Workflow
 
@@ -35,7 +36,16 @@ Before executing, read:
 
 1. **Validate tool registry** — `[ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one` must exist and point to a valid plugin path. If not, abort with: *"GSE-One registry not found. Run `python3 install.py` to fix."*
 2. **Execute** `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/project-audit.py" --json` — the deterministic audit engine produces a machine-readable list of findings on `stdout`.
-3. **Parse findings** — each finding carries: `id` (`AUD-NNN`), `severity` (`HIGH` | `MEDIUM` | `LOW`; `CRITICAL` reserved for P15 escalation), `category` (dashboard, test-evidence, format, git-state, workflow, coach, intent, backlog, open-questions, sprint-freeze, file-structure, etc.), `title`, `detail`, `evidence`, `recommendation`, `auto_fixable` (bool), `fix_command` (optional shell command).
+3. **Parse findings** — each finding carries: `id` (`AUD-NNN`), `severity` (`HIGH` | `MEDIUM` | `LOW`; `CRITICAL` reserved for P15 escalation), `category` (dashboard, test-evidence, format, git-state, workflow, coach, intent, backlog, open-questions, sprint-freeze, file-structure, traceability, etc.), `title`, `detail`, `evidence`, `recommendation`, `auto_fixable` (bool), `fix_command` (optional shell command).
+
+**Category `traceability` (Check 16 — requirements ↔ tests across all sprints).** It reads the latest `reqs.md` (the complete current state of the requirements) and the tests of every sprint, archive included. The same check also runs at the end of every Full-mode sprint inside `/gse:compound` Step 4.5 — Sprint Consolidation (`--check traceability` runs it alone). When presenting its findings, use these plain-language messages (beginners get the message only; others get the message, then the ids):
+
+| Finding | Severity | Plain-language message |
+|---|---|---|
+| REQ id lost | HIGH | *"A requirement disappeared from the current list without being retired (REQ-003). It may have been deleted by mistake."* |
+| must REQ without TST | MEDIUM | *"An essential requirement has no test checking it (REQ-005 — export CSV)."* |
+| TST → unknown REQ | MEDIUM | *"A test points to a requirement that does not exist anywhere (TST-008 → REQ-042)."* |
+| TST of retired REQ | LOW | *"A test still checks a requirement that was retired (TST-007 → REQ-003, replaced by REQ-012). Retarget or remove it."* |
 
 ### Step 2 — (Phase 2 placeholder) Invoke project-reviewer sub-agent
 
@@ -136,7 +146,7 @@ Severity scale baseline: `HIGH` / `MEDIUM` / `LOW` (identical to review severity
 ## Invocation scenarios
 
 - **Manual by user** — `/gse:audit` invoked at any moment. Typical contexts: before `/gse:deliver` as a self-check, after suspicion of drift, periodic (weekly) review, after a training day to understand what happened.
-- **Auto by orchestrator** — situation T30 of the `/gse:go` situations table (`plugin/agents/gse-orchestrator.md`): process drift suspected (coach process-deviation alerts, repeated overrides) or every 3 sprints at COMPOUND → `/gse:audit --auto`.
+- **Auto by orchestrator** — situation T30 of the `/gse:go` situations table (`plugin/agents/gse-orchestrator.md`): process drift suspected (coach process-deviation alerts, repeated overrides) or every 3 sprints at COMPOUND → `/gse:audit --auto` (full set of checks). Check 16 — traceability does not wait for this cadence: it runs every sprint inside `/gse:compound` Step 4.5 — Sprint Consolidation.
 - **Scheduled / CI** — `plugin/tools/project-audit.py` can be invoked directly from CI or cron for headless execution, bypassing the activity workflow entirely.
 
 ## Interaction with other activities

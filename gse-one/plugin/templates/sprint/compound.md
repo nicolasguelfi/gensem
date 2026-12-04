@@ -12,6 +12,8 @@ gse:
 
 # Capitalization — Sprint {sprint}
 
+> **Alignment report:** [alignment.md](alignment.md) — requirements ↔ tests check and next-sprint carry-over, written by `/gse:compound` Step 4.5 — Sprint Consolidation (Full mode only; remove this line otherwise).
+
 ## Axe 1: Project Capitalization
 
 _What was learned during this sprint that improves future production._

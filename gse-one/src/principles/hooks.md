@@ -34,7 +34,7 @@ Hooks are not optional conveniences; they are the enforcement mechanism for the 
    | **Auto-commit on pause** | `/gse:pause` or session end | Checkpoint commit with WIP status | P1 (incremental), P12 (version control) |
    | **Frontmatter validation** | Artefact save during any activity | Verify YAML frontmatter completeness (type, sprint, status, traces) | P3 (artefacts), P6 (traceability) |
    | **Health check** | Before `/gse:deliver`, during `/gse:review` | Warn if health score < 5, check complexity budget | P10 (complexity), P6 (traceability) |
-   | **Sprint boundary** | Sprint start/end | Generate sprint artefact templates, archive previous sprint | P1 (iterative), P5 (planning) |
+   | **Sprint boundary** | Sprint start/end | Generate sprint artefact templates; at sprint end, `/gse:compound` Step 4.5 — Sprint Consolidation seeds the next sprint's starting files and writes the alignment report, then Step 5 — Sprint Archival archives older sprints | P1 (iterative), P5 (planning) |
    | **Dependency tracking** | New package detected during `/gse:produce` | Log complexity cost, check budget, update ledger | P10 (complexity budget) |
    | **Risk escalation** | High-risk condition detected during any activity | Interrupt current flow, trigger Gate interaction | P7 (risk classification) |
    | **Process discipline** | Every transition between lifecycle phases | The next lifecycle step is always the default action; shortcuts are never proposed proactively | P1 (iterative), P2 (agile) |

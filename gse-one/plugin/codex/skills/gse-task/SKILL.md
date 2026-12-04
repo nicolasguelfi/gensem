@@ -215,6 +215,7 @@ For ad-hoc tasks, the "plan" is the task's own description in `backlog.yaml` (th
 1. Update TASK in `backlog.yaml` — the final status depends on `requires_review` (per the status enum: `review` = produced, awaiting `/gse:review`; `done` = reviewed + fixed):
    - If `requires_review: true`: `status: review`, `completed_at` left empty (set later when the review/fix flow reaches `done` or `reviewed`)
    - If `requires_review: false` (complexity <= 1 or `--no-review`): `status: done`, `completed_at: {timestamp}`
+   - If `artefact_type: spike`: also set `outcome` to the answer recorded in the spike's DEC- (spike rule 3): `yes`, `no` or `partial` — never leave it `pending` once the spike is finished
 2. Consume complexity budget: add the task complexity to `.gse/plan.yaml → budget.consumed` and recompute `budget.remaining` (skip in Micro mode — no plan.yaml)
 3. **Cursor fields** (`last_activity`, `last_activity_timestamp`) are maintained centrally by the orchestrator after the activity closes — see `plugin/agents/gse-orchestrator.md` — section "Sprint Plan Maintenance", and `gse-one-implementation-design.md` §10.1 — Sprint Plan Lifecycle. No direct status.yaml write from this activity.
 4. Review scheduling:

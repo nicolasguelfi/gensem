@@ -31,7 +31,7 @@ This principle ensures that nothing falls through the cracks. Every piece of pro
    artefact_type: requirement
    title: "User can reset password via email"
    sprint: 3
-   status: draft | in-progress | review | done | deprecated
+   status: draft | reviewed | approved | retired
    created: 2026-01-15
    updated: 2026-01-18
    author: human | agent | pair
@@ -45,20 +45,21 @@ This principle ensures that nothing falls through the cracks. Every piece of pro
    - A tracked artefact with proper frontmatter, OR
    - Listed in a project manifest as an infrastructure file (e.g., `pyproject.toml`, `.gitignore`)
 
-4. **Artefact lifecycle** — Every artefact follows the lifecycle: `draft` -> `in-progress` -> `review` -> `done`. An artefact can also be `deprecated` when it is superseded. Deprecated artefacts are not deleted; they remain in the repository with their status updated.
+4. **Artefact lifecycle** — Requirements, design and test documents follow the lifecycle `draft` -> `reviewed` -> `approved`; each REQ carries the same states in its `**Status:**` bullet. A REQ that no longer applies becomes `retired` — optionally replaced by another REQ through the `supersedes` / `superseded_by` links (P6). Retired artefacts are never deleted: a retired REQ moves to the `## Retired Requirements` section of reqs.md and keeps its id forever. A sprint document written in advance for the next sprint by `/gse:compound` Step 4.5 — Sprint Consolidation carries the file-level status `seeded` until an activity first edits it (it then becomes `draft`). Work items (TASK-) follow their own status lifecycle in `.gse/backlog.yaml`.
 
 5. **Uniform treatment** — The agent applies the same quality standards to all artefact types. A sprint plan receives the same frontmatter discipline as a source code module. A learning note receives the same traceability as a requirement.
 
 6. **File-system organization** — Artefacts are organized by type in the project structure:
    ```
    project/
+   ├── .gse/                  # Methodology state (backlog.yaml with TASK-, plan.yaml, decisions.md with DEC-, …)
    ├── docs/
-   │   ├── requirements/      # REQ- artefacts
-   │   ├── design/            # DES- artefacts
-   │   ├── decisions/         # DEC- artefacts
+   │   ├── intent.md          # INT- project intent
+   │   ├── sprints/sprint-NN/ # Per sprint: reqs.md (REQ-, complete current state, carried over),
+   │   │                      #   design.md (DES-), test-strategy.md (TST-), review.md (RVW-),
+   │   │                      #   compound.md, alignment.md, release.md
+   │   ├── archive/           # Older sprint folders moved by /gse:compound Step 5 — Sprint Archival
    │   ├── learning/          # LRN- artefacts
-   │   ├── reviews/           # RVW- artefacts
-   │   ├── sprints/           # Sprint plans, reviews, retrospectives
    │   └── glossary.md        # Project glossary (P2)
    ├── src/                   # Produced source code (no ID prefix — traced via TASK/DES/REQ)
    ├── tests/                 # TST- artefacts

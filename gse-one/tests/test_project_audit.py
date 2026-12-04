@@ -7,6 +7,8 @@ History:
   ValueError in get_current_sprint_dir on every project created from the template.
 - 2026-12-04 v0.93.7: Check 16 `traceability` (REQ <-> TST across docs/sprints + docs/archive),
   `--check` selector, retired REQs skipped by Check 2, seeded files ignored by existence checks.
+- 2026-12-04 v0.93.8 (engine 0.2.1): test waiver `**Tests:** waived — DEC-NNN (reason)` on a REQ —
+  Check 16 no longer reports the waived Must REQ every sprint; an unknown DEC- id is LOW.
 """
 from __future__ import annotations
 
@@ -278,6 +280,64 @@ class ReqTstTraceability(_ProjectFixture):
         self.assertEqual(found, [])
 
 
+class ReqTestWaiver(_ProjectFixture):
+    """v0.93.8: a REQ verified without a dedicated test carries `**Tests:** waived — DEC-NNN (reason)`."""
+
+    WAIVER = "- **Tests:** waived — DEC-004 (licence checked once at release, no automated test)\n"
+
+    def decisions(self, *ids):
+        self.write(".gse/decisions.md", "# Decision Journal\n\n" + "".join(
+            f"### {d} — Publish under the MIT licence\n\n- **Sprint:** 1\n\n" for d in ids))
+
+    def reqs_with_waiver(self, waiver=None):
+        waived = _req("REQ-104", title="MIT licence").rstrip("\n") + "\n" + (waiver or self.WAIVER) + "\n"
+        self.write("docs/sprints/sprint-02/reqs.md", _reqs_md(_req("REQ-003") + waived))
+        self.write("docs/sprints/sprint-02/test-strategy.md", _strategy_md(_tst("TST-007", "REQ-003")))
+
+    def test_waived_req_with_known_decision_is_not_flagged(self):
+        self.status(2)
+        self.decisions("DEC-003", "DEC-004")
+        self.reqs_with_waiver()
+        self.assertEqual(self.trace(), [])
+        r = project_audit._parse_reqs(self.root / "docs/sprints/sprint-02/reqs.md")["REQ-104"]
+        self.assertTrue(r["tests_waived"])
+        self.assertEqual(r["waiver_dec"], "DEC-004")
+
+    def test_waiver_citing_unknown_decision_is_low(self):
+        self.status(2)
+        self.decisions("DEC-003")
+        self.reqs_with_waiver()
+        self.assertEqual(self.titles(), [("LOW", "Test waiver cites unknown decision: REQ-104 → DEC-004")])
+
+    def test_waiver_without_decisions_file_is_low(self):
+        self.status(2)
+        self.reqs_with_waiver()
+        self.assertEqual(self.titles(), [("LOW", "Test waiver cites unknown decision: REQ-104 → DEC-004")])
+
+    def test_waiver_without_dec_id_is_still_reported(self):
+        self.status(2)
+        self.reqs_with_waiver("- **Tests:** waived (checked by hand)\n")
+        self.assertEqual(self.titles(), [("MEDIUM", "Must REQ without TST: REQ-104")])
+
+    def test_waived_req_that_gets_a_tst_is_fine(self):
+        self.status(2)
+        self.reqs_with_waiver()  # no decisions.md: the TST makes the waiver moot
+        self.write("docs/sprints/sprint-02/test-strategy.md",
+                   _strategy_md(_tst("TST-007", "REQ-003") + _tst("TST-012", "REQ-104")))
+        self.assertEqual(self.trace(), [])
+
+    def test_inline_compact_layout(self):
+        self.status(2)
+        self.write(".gse/decisions.md", "### DEC-002 — Trunk holds the full app\n")
+        self.write("docs/sprints/sprint-02/reqs.md", _reqs_md(
+            "### REQ-104 — Trunk holds the full app\n"
+            "- **type:** non-functional · **priority:** must · **tests:** waived — DEC-002\n"
+            "- **Since:** sprint 1\n\n"))
+        self.assertEqual(self.trace(), [])
+        r = project_audit._parse_reqs(self.root / "docs/sprints/sprint-02/reqs.md")["REQ-104"]
+        self.assertEqual((r["tests_waived"], r["waiver_dec"]), (True, "DEC-002"))
+
+
 class RetiredAndSeededInOtherChecks(_ProjectFixture):
 
     def test_check2_skips_retired_reqs(self):
@@ -324,7 +384,7 @@ class CheckSelectorCli(unittest.TestCase):
             (sd / "test-strategy.md").write_text(_strategy_md(_tst("TST-009", "REQ-042")), encoding="utf-8")
             proc = self.run_tool(d, "--check", "traceability", "--json")
             out = json.loads(proc.stdout)
-            self.assertEqual(out["audit_version"], "0.2.0")
+            self.assertEqual(out["audit_version"], "0.2.1")
             self.assertEqual(out["checks"], ["traceability"])
             # no dashboard-freshness finding although docs/dashboard.html is missing
             self.assertEqual({f["category"] for f in out["findings"]}, {"traceability"})

@@ -243,7 +243,7 @@ After the user confirms, set `config.yaml → lifecycle.mode` and proceed:
 |--------|-----------|-----------------|------------|
 | Selection | Complex project (persistence, multi-component, CI, many deps) | Simple project (few deps, single component, no persistence) | Trivial project (script, one-off, experiment) |
 | Lifecycle | LC01 > LC02 > LC03 | PLAN > REQS > PRODUCE > DELIVER | PRODUCE > DELIVER |
-| `.gse/` state | 4 files (config, profile, status, backlog) + plan.yaml | 4 files + plan.yaml | 1 file (`status.yaml` with inline profile + task list) |
+| `.gse/` state | 4 files (config, profile, status, backlog) + plan.yaml | 4 files + plan.yaml | 3 files (config, profile, status — created by `/gse:hug`; the chosen mode is stored in `config.yaml` → `lifecycle.mode`); no backlog.yaml, no plan.yaml |
 | Git strategy | `worktree` (sprint + feature branches) | `branch-only` (sprint branch + one feature branch per task, no worktrees) | direct commit (`git.strategy: none`, no branch creation) |
 | Sprint artefacts | Full set (plan-summary, reqs, design, tests, review, compound) | reqs.md only | None |
 | Health dashboard | 8 dimensions | 3 (test_pass_rate, review_findings, git_hygiene) | None |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @gse-tool dashboard 1.2
+# @gse-tool dashboard 1.2.1
 """
 GSE-One Dashboard Generator — Generates docs/dashboard.html from .gse/ state files.
 
@@ -397,10 +397,11 @@ def _bullet_fields(line):
 
 
 def parse_reqs(path):
-    """{REQ-id: {"status", "since"}} from a reqs.md (canonical `### REQ-NNN — {title}` headings).
+    """{REQ-id: {"status", "since", "waived"}} from a reqs.md (canonical `### REQ-NNN — {title}` headings).
 
     Per-REQ status comes from the `**Status:**` bullet; a REQ under `## Retired Requirements`
     without one is `retired`; otherwise it inherits the file's frontmatter status (old format).
+    `waived` is True when the REQ carries a test waiver `**Tests:** waived — DEC-NNN (reason)`.
     See design §3.4 — Dashboard parser format contracts.
     """
     try:
@@ -419,7 +420,8 @@ def parse_reqs(path):
             elif len(h.group(1)) == 3:
                 rm = re.match(r'(REQ-\d+)\b', h.group(2).strip())
                 if rm:
-                    cur = reqs[rm.group(1)] = {"status": None, "since": None, "_retired": in_retired}
+                    cur = reqs[rm.group(1)] = {"status": None, "since": None, "waived": False,
+                                                 "_retired": in_retired}
             continue
         if cur is None:
             continue
@@ -429,6 +431,8 @@ def parse_reqs(path):
                 cur["status"] = word.group(0).lower()
             elif key == "since":
                 cur["since"] = val
+            elif key == "tests" and word and word.group(0).lower() == "waived" and "DEC-" in val:
+                cur["waived"] = True
     for r in reqs.values():
         if r["status"] is None:
             r["status"] = "retired" if r["_retired"] else file_status
@@ -471,7 +475,8 @@ def collect_reqs(sprint_dirs):
     The latest reqs.md holds the complete current state when it is carry-over format (has a
     `**Since:**` bullet): count its unique active ids. Old projects (no carry-over file): union
     of ids across sprints, deduplicated, the most recent definition winning. Retired excluded.
-    Returns (active ids → status dict, tested ids set).
+    Returns (active ids → status dict, tested ids set, waived ids set). A waived REQ (test
+    waiver citing a DEC-) without a TST counts as covered by a decision, not as tested.
     """
     req_files = [d / "reqs.md" for d in sprint_dirs if _real_file(d / "reqs.md")]
     merged = {}
@@ -489,7 +494,9 @@ def collect_reqs(sprint_dirs):
         for f in files:
             if f.is_file():
                 validated |= parse_tst_links(f)
-    return active, validated & set(active)
+    tested = validated & set(active)
+    waived = {rid for rid, r in merged.items() if rid in active and r["waived"]} - tested
+    return active, tested, waived
 
 
 def count_tests(sprint_dir):
@@ -654,10 +661,11 @@ def collect_data():
     data["has_compound"] = (sprint_dir / "compound.md").exists()
 
     # Requirements — unique active REQ ids (no double count across sprints, retired excluded)
-    active_reqs, tested_reqs = collect_reqs(all_sprint_dirs)
+    active_reqs, tested_reqs, waived_reqs = collect_reqs(all_sprint_dirs)
     data["reqs_total"] = len(active_reqs)
     data["reqs_approved"] = sum(1 for st in active_reqs.values() if st == "approved")
     data["reqs_tested"] = len(tested_reqs)
+    data["reqs_waived"] = len(waived_reqs)
 
     # Quality metrics — cumulative across ALL sprints
     data["has_test_strategy"] = False
@@ -926,7 +934,7 @@ def generate_html(data, use_cdn=True):
     <div class="metric"><span class="metric-label">Review Findings</span><span class="metric-value">{findings_html}</span></div>
     <div class="metric"><span class="metric-label">Test Reports</span><span class="metric-value">{data.get('test_report_count', 0)}</span></div>
     <div class="metric"><span class="metric-label">Test Strategy</span><span class="metric-value">{'Yes' if data.get('has_test_strategy') else 'No'}</span></div>
-    <div class="metric"><span class="metric-label">REQS &rarr; TESTS</span><span class="metric-value">{data.get('reqs_tested', 0)}/{data.get('reqs_total', 0)} REQs with a test</span></div>
+    <div class="metric"><span class="metric-label">REQS &rarr; TESTS</span><span class="metric-value">{data.get('reqs_tested', 0)}/{data.get('reqs_total', 0)} REQs with a test{(' + ' + str(data['reqs_waived']) + ' waived by a decision') if data.get('reqs_waived') else ''}</span></div>
   </div>
 
   <!-- Git -->

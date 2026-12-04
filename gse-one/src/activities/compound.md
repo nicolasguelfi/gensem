@@ -255,7 +255,7 @@ Special cases:
 
 #### Step 4.5.2 — Check requirements ↔ tests traceability
 
-Run `python3 "$(cat ~/.gse-one)/tools/project-audit.py" --check traceability --json`. It checks, across all sprints including `docs/archive/`, that no REQ id disappeared, that every active Must REQ has a TST, and that every TST points at an existing, active REQ.
+Run `python3 "$(cat ~/.gse-one)/tools/project-audit.py" --check traceability --json`. It checks, across all sprints including `docs/archive/`, that no REQ id disappeared, that every active Must REQ has a TST or a test waiver citing a recorded decision (`**Tests:** waived — DEC-NNN`), and that every TST points at an existing, active REQ.
 
 #### Step 4.5.3 — REQ id guard
 

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.93.8] - 2026-12-04
+
+### Added
+- Added the per-REQ test waiver `**Tests:** waived — DEC-NNN (reason)`: written by `/gse:deliver` when the user overrides the REQ→TST check.
+- Added Check 16 (project-audit 0.2.1): a waived must REQ is not reported again; a waiver citing an unknown DEC- is LOW.
+
+### Changed
+- Changed `dashboard.py` 1.2.1: REQs waived by a decision are shown apart from tested REQs.
+
+### Fixed
+- Fixed the Micro mode description: Micro keeps config, profile and status files; the mode is stored in `config.yaml`.
+
 ## [0.93.7] - 2026-12-04
 
 *Long projects: requirements, design overview and test strategy stay complete and aligned across sprints.*

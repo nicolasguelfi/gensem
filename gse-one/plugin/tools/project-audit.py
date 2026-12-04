@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @gse-tool project-audit 0.2.0
+# @gse-tool project-audit 0.2.1
 """
 GSE-One Project Methodology Audit — Deterministic audit of project state.
 
@@ -39,7 +39,7 @@ from typing import Optional
 # Constants
 # ---------------------------------------------------------------------------
 
-AUDIT_ENGINE_VERSION = "0.2.0"
+AUDIT_ENGINE_VERSION = "0.2.1"
 
 
 def find_project_root():
@@ -230,6 +230,7 @@ def _all_sprint_dirs():
 
 
 _REQ_ID = re.compile(r'REQ-\d+')
+_DEC_ID = re.compile(r'DEC-\d+')
 _BULLET = re.compile(r'^\s*[-*]\s+\*\*([A-Za-z_ ]+):\*\*\s*(.*)$')
 
 
@@ -252,12 +253,15 @@ def _sprint_of(value):
 
 
 def _parse_reqs(path):
-    """Parse a reqs.md into {REQ-id: {status, priority, feature, since, changed, supersedes, superseded_by}}.
+    """Parse a reqs.md into {REQ-id: {status, priority, feature, since, changed, supersedes, superseded_by,
+    tests_waived, waiver_dec}}.
 
     Reads the per-REQ bullets of the template (src/templates/sprint/reqs.md). `status` is the
     first word of the `**Status:**` bullet, lower-cased; a REQ under `## Retired Requirements`
     without a Status bullet is `retired`. `since` is an int (or None); `changed` is the raw
     bullet text (or None); `supersedes` / `superseded_by` are lists of REQ ids from the Traces bullet.
+    `tests_waived` is True when a `**Tests:** waived — DEC-NNN (reason)` bullet is present;
+    `waiver_dec` is the first DEC- id it cites (or None).
     """
     try:
         text = path.read_text(encoding="utf-8")
@@ -278,6 +282,7 @@ def _parse_reqs(path):
             if rm:
                 cur = {"status": None, "priority": None, "feature": None, "since": None,
                        "changed": None, "supersedes": [], "superseded_by": [],
+                       "tests_waived": False, "waiver_dec": None,
                        "_in_retired": in_retired}
                 reqs[rm.group(1)] = cur
             continue
@@ -296,6 +301,10 @@ def _parse_reqs(path):
                     int(val) if val.isdigit() else None)
             elif key == "changed":
                 cur["changed"] = val or None
+            elif key == "tests" and word and word.group(0).lower() == "waived":
+                cur["tests_waived"] = True
+                dec = _DEC_ID.search(val)
+                cur["waiver_dec"] = dec.group(0) if dec else None
             elif key == "traces":
                 sup = re.search(r'\bsupersedes\s*\(([^)]*)\)', val)
                 sby = re.search(r'\bsuperseded_by\s*\(([^)]*)\)', val)
@@ -979,6 +988,16 @@ def _current_sprint_number(sprint_dirs):
     return None
 
 
+def _known_decisions():
+    """DEC- ids recorded in .gse/decisions.md: a heading `### DEC-NNN — title` (canonical
+    format, templates/decisions.md) or an `id: DEC-NNN` line. Empty set if the file is absent."""
+    try:
+        text = (GSE_DIR / "decisions.md").read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    return set(re.findall(r'(?m)^\s*(?:#{1,6}\s+|[-*]?\s*id:\s*)\**(DEC-\d+)', text))
+
+
 def check_traceability(id_counter):
     """Project-wide REQ ↔ TST traceability (design: /gse:compound Step 4.5 — Sprint Consolidation).
 
@@ -988,7 +1007,10 @@ def check_traceability(id_counter):
                (only when the latest is carry-over format, i.e. has a `**Since:**` bullet).
       - MEDIUM must REQ without TST: active Must REQ of the latest reqs.md that no TST
                of any sprint validates (REQs created/changed in the current sprint are
-               ignored while the current sprint has no TST yet).
+               ignored while the current sprint has no TST yet). A REQ with a test waiver
+               (`**Tests:** waived — DEC-NNN (reason)`) citing a DEC- id is not reported.
+      - LOW    test waiver cites unknown decision: the waived REQ has no TST and the DEC-
+               id of its waiver is absent from .gse/decisions.md.
       - MEDIUM TST → unknown REQ: a TST validates an id absent from every reqs.md.
       - LOW    TST of retired REQ: every REQ a TST validates is retired.
     """
@@ -1049,9 +1071,26 @@ def check_traceability(id_counter):
     # MEDIUM — must REQ without TST
     current = _current_sprint_number(sprint_dirs)
     current_has_tst = current in sprints_with_tst
+    decisions = None  # read lazily, only when a waiver needs it
     for rid in sorted(latest):
         r = latest[rid]
-        if r["status"] == "retired" or r["priority"] != "must" or validated.get(rid):
+        if r["status"] == "retired" or validated.get(rid):
+            continue
+        if r["tests_waived"] and r["waiver_dec"]:
+            if decisions is None:
+                decisions = _known_decisions()
+            if r["waiver_dec"] not in decisions:
+                findings.append(Finding(
+                    id=next_id(id_counter), severity="LOW", category="traceability",
+                    title=f"Test waiver cites unknown decision: {rid} → {r['waiver_dec']}",
+                    detail=f"{rid} in {rel(latest_path)} is waived from testing by {r['waiver_dec']}, "
+                           "but that decision is not recorded in .gse/decisions.md.",
+                    evidence=f"**Tests:** waived — {r['waiver_dec']}; no {r['waiver_dec']} heading in .gse/decisions.md",
+                    recommendation=f"Record {r['waiver_dec']} in .gse/decisions.md, fix the DEC id, "
+                                   f"or add a TST with **Validates:** {rid}.",
+                ))
+            continue
+        if r["priority"] != "must":
             continue
         if current is not None and not current_has_tst and current in (r["since"], _sprint_of(r["changed"])):
             continue  # current sprint ignored before its tests are written
@@ -1061,7 +1100,9 @@ def check_traceability(id_counter):
             detail=f"{rid} (priority Must, status {r['status'] or 'unset'}) in {rel(latest_path)} is not validated "
                    "by any TST in docs/sprints/ or docs/archive/ (per spec §P6 — Traceability).",
             evidence=f"no **Validates:** / **Implements:** / frontmatter validates: link to {rid}",
-            recommendation=f"Add a TST with **Validates:** {rid} via /gse:tests, or lower its priority.",
+            recommendation=f"Add a TST with **Validates:** {rid} via /gse:tests, or lower its priority. If a "
+                           "recorded decision says it is verified without a test, add the bullet "
+                           "`**Tests:** waived — DEC-NNN (reason)` to the REQ.",
         ))
 
     # MEDIUM — TST → unknown REQ ; LOW — TST of retired REQ

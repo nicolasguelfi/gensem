@@ -165,7 +165,9 @@ For each in-scope item, define functional requirements using the standard format
 - **Traces:** derives_from (TASK-{NNN}) | tested_by (—) | supersedes (—) | superseded_by (—)
 ```
 
-`tested_by` is filled by the TESTS activity. Open technical questions (e.g., "Persistence: localStorage, IndexedDB, or server-side?") go to the `## Open Questions` section of `reqs.md` and become Gate decisions before PRODUCE.
+`tested_by` is filled by the TESTS activity. A REQ may also carry an optional **test waiver** bullet, placed just before `**Traces:**`: `- **Tests:** waived — DEC-NNN (<one-line reason>)`. It records that a decision (DEC-NNN in `.gse/decisions.md`) accepts this requirement as verified without a dedicated test. REQS never proposes a waiver (the activity stays test-driven); the bullet is written by `/gse:deliver` Step 1 — Pre-flight Checks (item 4) when the user overrides the missing-test block, and carried over unchanged with the REQ. `project-audit.py` Check 16 and the dashboard read it.
+
+Open technical questions (e.g., "Persistence: localStorage, IndexedDB, or server-side?") go to the `## Open Questions` section of `reqs.md` and become Gate decisions before PRODUCE.
 
 Priority levels follow MoSCoW:
 

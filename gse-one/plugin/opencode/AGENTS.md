@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.7 -->
+<!-- gse-one-version: 0.93.8 -->
 # GSE-One Methodology (opencode edition)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers.
@@ -645,7 +645,7 @@ Rationale: invariant 2 is the operational fix for the silent coach drift observe
 
 - **Full mode** (complex projects — persistence, multi-component, CI, many dependencies): LC01 > LC02 > LC03, worktree isolation, 8 health dimensions, full P7 tiers. Planning state: `.gse/plan.yaml` with full workflow tracking.
 - **Lightweight mode** (simple projects — few dependencies, single component, no persistence): PLAN > REQS > PRODUCE > DELIVER, branch-only, Auto+Gate only, 3 health dimensions, no complexity budget. REQS with reduced ceremony (no quality checklist, no coverage analysis). Test strategy auto-generated at PRODUCE time (Soft guardrail). Planning state: `.gse/plan.yaml` with reduced workflow `[plan, reqs, produce, deliver]`. User can upgrade anytime.
-- **Micro mode** (trivial projects — scripts, one-off tasks, experiments): PRODUCE > DELIVER, direct commit (`/gse:go` sets `git.strategy: none` when Micro is chosen, which the protect-main hook honours), 1 state file (`.gse/status.yaml`), Gate only (security/destructive), no health, no budget, no REQS/TESTS guardrails. Planning state: **no `plan.yaml`** — orchestrator falls back to file-existence checks. For quick scripts and one-off tasks.
+- **Micro mode** (trivial projects — scripts, one-off tasks, experiments): PRODUCE > DELIVER, direct commit (`/gse:go` sets `git.strategy: none` when Micro is chosen, which the protect-main hook honours), 3 state files (`.gse/config.yaml` with `lifecycle.mode`, `profile.yaml`, `status.yaml` — no `backlog.yaml`), Gate only (security/destructive), no health, no budget, no REQS/TESTS guardrails. Planning state: **no `plan.yaml`** — orchestrator falls back to file-existence checks. For quick scripts and one-off tasks.
 - **Adopt mode** (existing project): non-destructive scan, sprint 0 baseline, optional annotation. Mode is determined by complexity assessment on first `/gse:go` after adoption.
 
 **Mode selection:** Modes are determined by a **complexity assessment** (7 structural signals: dependencies, persistence, entry points, multi-component, CI/CD, git maturity, tests). The assessment recommends a mode, presented as a Gate decision — the user confirms or overrides. Source file count is not a complexity signal — it is used only as a triviality pre-filter for Micro mode detection. See `/gse:go` Step 6 for the full protocol.

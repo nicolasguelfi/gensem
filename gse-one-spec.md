@@ -2375,6 +2375,8 @@ gse:
 
 Each test definition links back with `- **Validates:** REQ-003` (the older `**Implements:**` form is still read).
 
+**Test waiver (optional).** A REQ that a recorded decision accepts as verified without a dedicated test carries, just before `**Traces:**`, the bullet `- **Tests:** waived — DEC-NNN (<one-line reason>)` (e.g., REQ-104 "published under the MIT licence" → `- **Tests:** waived — DEC-004 (licence file checked once at release)`). `/gse:deliver` Step 1 — Pre-flight Checks writes it when the user overrides the missing-test block for that REQ; afterwards neither DELIVER nor Check 16 (§15.6 — Pre-release scope) asks again.
+
 ### 12.3 Unified Backlog
 
 `.gse/backlog.yaml` is the **single source of truth** for all work items. Each TASK carries its own git state — there is no separate worktree tracking file.
@@ -2852,7 +2854,7 @@ Upgrading from Micro → Lightweight → Full is possible at any time via `/gse:
 |--------|-----------|-----------------|------------|
 | Selection | Complex project (persistence, multi-component, CI, many deps) | Simple project (few deps, single component, no persistence) | Trivial project (script, one-off, experiment) |
 | Lifecycle | LC01 → LC02 → LC03 | PLAN → REQS → PRODUCE → DELIVER | PRODUCE → DELIVER |
-| `.gse/` state | 4 files (config, profile, status, backlog) + plan.yaml | 4 files + plan.yaml | 1 file only (`status.yaml` with inline profile + task list) |
+| `.gse/` state | 4 files (config, profile, status, backlog) + plan.yaml | 4 files + plan.yaml | 3 files (config, profile, status — created by `/gse:hug`; the chosen mode is stored in `config.yaml` → `lifecycle.mode`); no backlog.yaml, no plan.yaml |
 | Git strategy | worktree (sprint + feature branches) | branch-only (sprint branch + one feature branch per task, no worktrees) | direct commit (`git.strategy: none`, set by `/gse:go`; no branch creation) |
 | Sprint artefacts | Full set (plan-summary, reqs, design, tests, review, compound) | reqs.md only | None |
 | Health dashboard | 8 dimensions | 3 of 8 (test_pass_rate, review_findings, git_hygiene) | None |
@@ -3209,7 +3211,7 @@ The recommendation is presented as a **Gate decision**:
 3. Discuss — explain what each mode implies for this project
 ```
 
-The chosen mode is written to `config.yaml` → `lifecycle.mode` for subsequent sessions; when it is already set, Step 6 is skipped and the stored mode is used (the user can ask to change mode explicitly). (Micro projects, which keep no `config.yaml`, are re-detected by the triviality pre-filter on each `/gse:go`.) Upgrading later is possible at any time via `/gse:go` — the agent scaffolds the missing structure (see §13.2 "Upgrading from Micro → Lightweight → Full").
+The chosen mode is written to `config.yaml` → `lifecycle.mode` for subsequent sessions; when it is already set, Step 6 is skipped and the stored mode is used (the user can ask to change mode explicitly). (Micro projects keep `config.yaml` too — with `profile.yaml` and `status.yaml`, but no `backlog.yaml` and no `plan.yaml` — so their mode is read back from `lifecycle.mode` like the others.) Upgrading later is possible at any time via `/gse:go` — the agent scaffolds the missing structure (see §13.2 "Upgrading from Micro → Lightweight → Full").
 
 ```yaml
 # In config.yaml → lifecycle:
@@ -3265,7 +3267,8 @@ For the current pre-release, only the deterministic layer ships, with 16 checks 
 | Finding | Severity | Condition |
 |---------|----------|-----------|
 | REQ id lost | HIGH | An id present in an earlier `reqs.md` is missing from the latest one (only when the latest file is in carry-over format, i.e. has `**Since:**` bullets). Triggers the consolidation's Hard stop (*Fix* / *Override — proceed anyway*, recorded as DEC-). |
-| Must REQ without TST | MEDIUM | An active REQ with priority Must that no TST in any sprint validates (REQs created or changed in the current sprint are skipped until that sprint has tests). |
+| Must REQ without TST | MEDIUM | An active REQ with priority Must that no TST in any sprint validates (REQs created or changed in the current sprint are skipped until that sprint has tests; a REQ with a test waiver citing a DEC-, §12.2 — Artefact Metadata, is not reported). |
+| Test waiver cites unknown decision | LOW | A waived REQ without TST whose `**Tests:** waived — DEC-NNN` names a DEC- id absent from `.gse/decisions.md`. |
 | TST → unknown REQ | MEDIUM | A TST validates an id that appears in no `reqs.md`. |
 | TST of retired REQ | LOW | Every REQ a TST validates is retired. |
 
@@ -3363,7 +3366,7 @@ If you are new to GSE-One, these 20 concepts form the minimum vocabulary to get 
 | **Open Question (`OQ-`)** | A structured entry representing an ambiguity raised in an artefact that cannot be resolved immediately. Each entry carries `id`, `question`, `resolves_in` (the lifecycle activity where it will be addressed), `impact` (scope-shaping / behavioral / architectural / cosmetic), `status` (pending / resolved), provenance (`raised_at`), and, once resolved, resolution metadata (`resolved_at`, `resolved_in`, `answer`, `answered_by`, `confidence`, `traces`). See P6 for the full schema. Consumed automatically by the **activity-entry scan**: each of `/gse:assess`, `/gse:plan`, `/gse:reqs`, `/gse:design` scans for pending OQs with `resolves_in: <self>` at Step 0 and resolves them per the user's `decision_involvement` mode (autonomous / collaborative / supervised). |
 | **Activity-entry scan** | Transversal rule (spec P6) executed at the first step of `/gse:assess`, `/gse:plan`, `/gse:reqs`, `/gse:design`. The agent walks the project's intent artefact and all active-sprint artefacts for pending Open Questions (`OQ-`) whose `resolves_in` matches the current activity. If ≥ 1 match, the activity enters the **Open Questions Gate** before proceeding. Gate behavior is calibrated by the user's `decision_involvement` profile field: `autonomous` (agent pre-answers, Gate only for high-impact questions), `collaborative` (Gate with agent-proposed answer + rationale), `supervised` (neutral Gate, no pre-answer). |
 | **Supervised mode** | When `decision_involvement: supervised` in the profile, ALL technical choices during PRODUCE are escalated to Gate-tier decisions — the agent presents options and waits for confirmation |
-| **Micro mode** | Minimal lifecycle for trivial projects (scripts, one-off tasks): `PRODUCE` > `DELIVER`, direct commit, 1 state file, no REQS/TESTS guardrails, no health tracking. Selected by complexity assessment, not file count |
+| **Micro mode** | Minimal lifecycle for trivial projects (scripts, one-off tasks): `PRODUCE` > `DELIVER`, direct commit, 3 state files (config, profile, status — no backlog, no plan), no REQS/TESTS guardrails, no health tracking. Selected by complexity assessment, not file count |
 | **Complexity assessment** | Structural analysis performed by the orchestrator during `/gse:go` to recommend a project mode (Micro/Lightweight/Full). Scans 7 structural complexity signals: (1) dependencies (direct dep count from manifests), (2) persistence (ORM, SQL, DB config), (3) entry points (routes, CLI commands), (4) multi-component (multiple manifests, monorepo), (5) existing tests (test directories/files), (6) CI/CD (workflow files, Docker), (7) git maturity (commits, branches, contributors). Source file count is not a complexity signal — it is used only as a triviality pre-filter for Micro mode detection. Presented as a Gate decision — the user confirms or overrides |
 | **Stale sprint** | A sprint where no TASK has progressed for more than `lifecycle.stale_sprint_sessions` sessions (default: 3). Triggers a Gate decision: resume, partial delivery, discard, or discuss |
 | **Design debt** | Health sub-dimension measuring accumulated design-level issues. Computed from review findings with the architect perspective: 10 − (HIGH × 2.0 + MEDIUM × 1.0 + LOW × 0.5), floor 0 |

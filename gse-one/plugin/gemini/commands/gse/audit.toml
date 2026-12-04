@@ -42,6 +42,7 @@ Before executing, read:
 | must REQ without TST | MEDIUM | *"An essential requirement has no test checking it (REQ-005 — export CSV)."* |
 | TST → unknown REQ | MEDIUM | *"A test points to a requirement that does not exist anywhere (TST-008 → REQ-042)."* |
 | TST of retired REQ | LOW | *"A test still checks a requirement that was retired (TST-007 → REQ-003, replaced by REQ-012). Retarget or remove it."* |
+| Test waiver cites unknown decision | LOW | *"A requirement is excused from testing by a decision that is not in the decision journal (REQ-104 → DEC-004). Record the decision or fix its number."* |
 
 ### Step 2 — (Phase 2 placeholder) Invoke project-reviewer sub-agent
 

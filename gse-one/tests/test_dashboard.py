@@ -181,6 +181,18 @@ class TestReqCounting(unittest.TestCase):
             self.assertEqual(d["reqs_approved"], 2)   # per-REQ **Status:** bullet
             self.assertEqual(d["reqs_tested"], 1)
 
+    def test_waived_req_counted_separately(self):
+        # v0.93.8 (dashboard 1.2.1): a test waiver citing a DEC- is covered by a decision, not tested
+        with tempfile.TemporaryDirectory() as tmp:
+            self.project(tmp, 1)
+            _write(tmp, "docs/sprints/sprint-01/reqs.md", _fm("approved") + _req("REQ-003")
+                   + _req("REQ-104").rstrip("\n") + "\n- **Tests:** waived — DEC-004 (licence checked at release)\n\n"
+                   + _req("REQ-005"))
+            _write(tmp, "docs/sprints/sprint-01/test-strategy.md",
+                   _fm("draft") + "### TST-007 — t\n\n- **Validates:** REQ-003\n")
+            d = self.collect(tmp)
+            self.assertEqual((d["reqs_total"], d["reqs_tested"], d["reqs_waived"]), (3, 1, 1))
+
     def test_old_format_union_deduplicated(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.project(tmp, 2)

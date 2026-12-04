@@ -29,6 +29,14 @@ gse:
 > this file; a new slug is created only when none fits, and the agent announces it.
 > REQs may optionally be grouped under `## Feature: {slug}` H2 sections inside Functional
 > Requirements — the per-REQ `**Feature:**` bullet stays authoritative.
+>
+> Test waiver (optional, rare): a REQ that a recorded decision says is verified without a
+> dedicated test carries, just before its `**Traces:**` bullet,
+> `- **Tests:** waived — DEC-NNN (<one-line reason>)`. It is written when the user takes the
+> *Override — proceed anyway* exit of `/gse:deliver` Step 1 item 4 for that REQ, so later sprints
+> do not ask again. Example: REQ-104 (the app is published under the MIT licence) →
+> `- **Tests:** waived — DEC-004 (licence file checked once at release, no automated test)`.
+> A waived REQ that later gets a TST simply keeps both.
 
 ## Functional Requirements
 

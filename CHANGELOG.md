@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.93.9] - 2026-12-16
+
+### Added
+- Added a new-dependency reputation check to devil-advocate (standard and delivery-integrity) and security-auditor: registry history and source repository, not existence alone.
+- Added the untrusted-content rule to `/gse:collect` External Mode (already in spec §4.2); agent-instruction files from a source are Reference only.
+- Added an "Imported agent instructions" line to the security-auditor checklist.
+- Added a relative-cost note to `/gse:review` Step 2 (full review versus `--task` / `--devil-only`).
+- Added to the spec: Compound Engineering lineage (§3.9) and the three modes read against the vibe coding vocabulary (§13.2).
+
 ## [0.93.8] - 2026-12-04
 
 ### Added

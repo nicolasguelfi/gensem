@@ -1099,6 +1099,7 @@ After the standard quality review (the `[IMPL]` tier per spec §6.5), activate t
         ```bash
         pip show <lib>  # or npm list <lib>
         ```
+      - For each dependency added this sprint (v0.93.9): read its registry page — first release, release history, source repository; a very recent, single-release or look-alike package is a HIGH `[AI-INTEGRITY]` finding (existence alone does not rule out a package published under a hallucinated name)
       - For each API call: verify the endpoint/method exists in the actual docs
       - For each pattern cited: verify the source exists
 

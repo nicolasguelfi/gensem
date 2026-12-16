@@ -38,6 +38,7 @@ Confidence-severity escalation rules:
   - CLI flags: `<tool> --help` or man page check
   - Patterns/practices: cite verifiable source (official docs, RFC, OWASP)
   - If verification fails: mark as `[AI-INTEGRITY] [HIGH] — Library/API does not exist`
+- [ ] **New-dependency reputation** — Existence is not enough: attackers publish malicious packages under names that models hallucinate ("slopsquatting"). For each dependency **added this sprint** (diff of the manifest / lock file), read its registry page (PyPI, npm, crates.io, …): first-release date, release history, link to a source repository, download or dependent counts. A package that is very recent, has a single release, no source repository, or a name one typo away from a well-known package → `[AI-INTEGRITY] [HIGH] — Unvetted new dependency`, with the facts observed and a vetted alternative. No user question is added: this is a finding like any other.
 - [ ] **Version verification** — Check that mentioned library versions and API endpoints are current and compatible. Run `pip show <lib>` / `npm list <lib>` to confirm actual installed version matches recommendation
 - [ ] **Assumption challenge** — List every implicit assumption the agent made; flag those not validated by user or documentation
 - [ ] **Complaisance detection** — Identify instances where the agent:
@@ -151,6 +152,7 @@ artefacts:
 **Restricted checklist (nothing else):**
 
 - [ ] **Library/API existence** — every library, package, API, CLI flag referenced by the produced code actually exists (`pip show <lib>` / `npm list <lib>` / official docs URL).
+- [ ] **New-dependency reputation** — each dependency added this sprint has a registry history and a source repository (see the standard checklist); a very recent, single-release or look-alike package is a HIGH finding.
 - [ ] **Version verification** — versions used are real and mutually compatible.
 - [ ] **Unverified critical assertions (P15)** — claims tagged Verified without recorded evidence, or untagged critical claims (security, data integrity, cost).
 

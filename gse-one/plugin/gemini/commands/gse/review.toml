@@ -61,6 +61,8 @@ Before reviewing any TASK, verify test execution:
 
 **REVIEW is a parallel isolated activity** — each review perspective runs as a **separate sub-agent** with its own isolated context. This provides both a fresh context for each reviewer and faster execution.
 
+**Relative cost (no question asked).** A full review opens up to seven agent contexts (six reviewers, then the devil's advocate): several times the model usage of a narrow run. For a small change, `--task TASK-ID` or `--devil-only` costs a fraction of it; when you announce a full review, say so in one line.
+
 **Before delegation**, the orchestrator:
 1. Saves a mini-checkpoint (`.gse/checkpoints/pre-review-{timestamp}.yaml`)
 2. Prepares the review context: diff output (from Step 1), state files, sprint artefacts

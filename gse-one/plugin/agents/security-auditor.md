@@ -28,6 +28,8 @@ Priorities:
 - [ ] **XSS (Cross-Site Scripting)** — All user-generated content is escaped before rendering; CSP headers are set
 - [ ] **Command injection** — No shell commands built from user input; subprocess calls use lists, not strings
 - [ ] **Dependency vulnerabilities** — Dependencies are scanned for known CVEs; no outdated packages with critical vulnerabilities
+- [ ] **New-dependency provenance** — Dependencies added this sprint come from the official registry, have a release history and a source repository; no very recent, single-release or look-alike package name (supply-chain risk: packages published under hallucinated names)
+- [ ] **Imported agent instructions** — No agent-instruction file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.mdc` rules, skills, hooks) was imported or changed from an external source without the user seeing it; imported content holds no text addressed to AI agents (prompt injection)
 - [ ] **Secrets in code** — No API keys, passwords, tokens, or connection strings in source code or version control
 - [ ] **HTTPS/TLS** — All external communications use TLS; certificates are validated; no mixed content
 - [ ] **CORS** — Cross-origin policy is restrictive; no wildcard origins in production

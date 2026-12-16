@@ -402,6 +402,8 @@ Most AI-native development approaches optimize **throughput**: better prompts, m
 
 GSE-One (Generative Software Engineering One) is an AI engineering companion that guides users through the full software development lifecycle. It is implemented as a plugin for AI coding agents (Claude Code, Cursor, or any compatible agent-based IDE) and provides 24 commands covering planning, requirements, design, production, quality, delivery, deployment, and capitalization.
 
+*Generative software engineering — the sense used here.* The term has earlier uses: "generative" has long named the automatic production of systems from specifications, and Huang et al. used "Generative Software Engineering" in 2024 (arXiv:2403.02583) as the title of a survey of generative tasks performed by language models. GSE-One uses it in a narrower sense, public since its first tagged release (21 April 2026): **generative software engineering is the practice of software engineering in which the development process is itself an explicit, versioned and executable artefact that an AI agent enacts under human governance.** Every lifecycle activity produces traceable artefacts (P3, P6); every decision is classified by risk, and the consequential ones are returned to the human (P4, P7, P8); the rules that must hold are enforced outside the model (P11, P13); and what each cycle teaches is fed back into the process itself (§3.9 Capitalization).
+
 GSE-One is designed for users of **any expertise level** — from beginners building their first project to experienced engineers managing complex applications. The agent adapts its language, decisions, and level of autonomy to the user's profile, and progressively transfers knowledge so the user grows alongside the project.
 
 The canonical command prefix is **`/gse:`**.
@@ -2844,7 +2846,7 @@ lifecycle:
 
 **Auto-detection:** The orchestrator scans structural signals (dependencies, persistence, entry points, multi-component structure, existing tests, CI/CD, git maturity) and recommends a mode based on project complexity — not file count. The recommendation is presented as a Gate decision — the user confirms or overrides. See Section 14.3 Step 6 for the full assessment protocol.
 
-*Reading the three modes against the "vibe coding" vocabulary.* The modes are steps on the path from unreviewed prompting to engineered work: **Micro** is guided vibe coding (stated intent, result checked by hand, Gates only on security or destructive actions); **Lightweight** is structured vibe coding (written requirements, an auto-generated test strategy, an integrity pass at delivery); **Full** is what practitioners call vibe engineering or agentic engineering (requirements, design, test strategy, independent reviews, capitalization). Unreviewed prompting with no stated intent has no GSE-One mode.
+*Reading the three modes against the "vibe coding" vocabulary.* The modes are steps on the path from unreviewed prompting to engineered work: **Micro** is guided vibe coding (stated intent, result checked by hand, Gates only on security or destructive actions); **Lightweight** is structured vibe coding (written requirements, an auto-generated test strategy, an integrity pass at delivery); **Full** is generative software engineering in the complete sense of §1.3 GSE-One Overview (requirements, design, test strategy, independent reviews, capitalization, all traced). Full sits one step above what practitioners call vibe engineering or agentic engineering — a professional applying planning, tests and review to each change, as the Compound Engineering loop does: it covers the whole lifecycle with traceability, governs decisions by risk, and does not presuppose a seasoned professional. Unreviewed prompting with no stated intent has no GSE-One mode.
 
 Complexity-to-mode mapping (first match wins):
 - **Micro** — Triviality pre-filter: no manifest, no git history, ≤ 2 source files. Scripts, one-off tasks.
@@ -3314,6 +3316,7 @@ If you are new to GSE-One, these 20 concepts form the minimum vocabulary to get 
 | Term | Definition |
 |------|------------|
 | **GSE-One** | Generative Software Engineering One — the methodology and plugin name |
+| **Generative software engineering** | Software engineering in which the development process is an explicit, versioned, executable artefact enacted by an AI agent under human governance — see §1.3 GSE-One Overview |
 | **Artefact** | Any project file: code, requirements, test, design document, plan, decision, configuration |
 | **Sprint** | A complexity-budgeted iteration producing one or more artefact increments. Ends when budget is consumed or tasks delivered, not by calendar |
 | **FR** | Functional Requirement |

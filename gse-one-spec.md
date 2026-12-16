@@ -82,6 +82,7 @@ Everything else is handled by the agent based on your profile and project state.
 A. [Activity Summary (Quick Reference)](#appendix-a--activity-summary-quick-reference)
 B. [Cost Assessment Grid for Maintenance Work](#appendix-b--cost-assessment-grid-for-maintenance-work)
 C. [Maintainer Guide](#appendix-c--maintainer-guide)
+D. [Rationale and Evidence](#appendix-d--rationale-and-evidence) — Published evidence behind each principle, with its status and limits
 
 ---
 
@@ -3526,3 +3527,61 @@ When changing any concept, verify alignment across all layers:
 | A principle rule number | Principle file, spec, any skill that references "(P{N})" |
 | The project layout | Orchestrator Project Layout, spec §12.1 — Project Layout, affected skills |
 | A TASK artefact_type | Spec §P6 — Traceability (artefact_type table), task.md, produce.md, guardrails.md |
+
+---
+
+## Appendix D — Rationale and Evidence
+
+This appendix states, for each of the 16 principles (Section 2 — Core Principles), the published evidence that supports it, and says so when there is none. It is a reading aid for people who must justify the method to others; the agent has no obligation derived from it.
+
+**How to read the status column.** *Peer-reviewed*: published in a reviewed venue. *Preprint*: public but not yet reviewed — treat the figures as provisional. *Industry*: a report by a vendor or a practitioner organisation, measured on its own data. *Legal*: a text of the Official Journal of the European Union. *None*: a design choice with no direct study behind it.
+
+**What this appendix does not claim.** No published study evaluates GSE-One itself, and no randomized trial compares a methodology plugin with unstructured use. The evidence below supports the *problems* that each principle addresses, and in some cases the *kind of remedy*; it does not measure the effect of the principle as implemented here. Sources were checked on 16 December 2026.
+
+| Principle | What the evidence says | Status | Sources |
+|---|---|---|---|
+| **P1 — Iterative & Incremental Lifecycle** | Working in small batches is one of seven capabilities that condition whether AI adoption improves delivery. | Industry | [D1] |
+| **P2 — Agile Terminology** | Definitional principle; no evidence is claimed. | None | — |
+| **P3 — Artefacts Are Everything** | Specifications written for an agent are useful only if kept and maintained; when they mix intent with implementation detail they decay. | Practitioner analysis; preprint | [D2], [D3] |
+| **P4 — Human-in-the-Loop by Default** | Human approval for high-risk actions is a recommended mitigation against prompt injection. | Industry (security standard body) | [D4] |
+| **P5 — Planning at Every Level** | For learners, planning before code is associated with better results: planning hints correlate with higher grades, and asking what must be done before revealing the code is the most effective engagement technique tested. | Peer-reviewed (correlational; two experiments) | [D5], [D6] |
+| **P6 — Traceability** | European law attaches obligations to whoever places software on the market, however the code was written: component inventory, vulnerability handling, liability for defects. Traceability of what was decided and why becomes a compliance asset. | Legal (our interpretation, not legal advice) | [D7], [D8] |
+| **P7 — Risk-Based Decision Classification** | Human review is the scarce resource: in one company, throughput rose about 12 % with AI while the load per reviewer doubled. Asking the human about everything does not scale; asking about what is consequential does. A known criticism of spec-driven tools is that their workflow is disproportionate for small tasks. | Preprint; practitioner analysis | [D9], [D2] |
+| **P8 — Consequence Visibility (Risk Analysis Presentation)** | Awareness of the risks of generated code is widespread, but "the capacity to evaluate, debug, and verify remains experience-dependent"; struggling novices finish "with an illusion of competence". Stating consequences in the user's terms addresses that gap. | Preprint; peer-reviewed | [D10], [D11] |
+| **P9 — Adaptive Communication** | Motivations and practices differ between non-coders, novices and professionals; generative AI widens the gap between learners who already have good habits and those who do not. No study tests analogy-based explanation as such. | Preprint; peer-reviewed (indirect) | [D10], [D11] |
+| **P10 — Complexity Budget** | In 806 repositories that adopted a coding agent, the velocity gain lasted two months, while static-analysis warnings (+30.3 %) and code complexity (+41.6 %) rose durably and explain the later slowdown. The point-based budget itself has not been studied. | Peer-reviewed (problem); None (remedy) | [D12], [D13] |
+| **P11 — Guardrails (Risk Mitigation and Traceability)** | An agent cannot reliably separate the data it reads from the instructions it follows; measured attack success rates against coding agents are high (up to 84 % in one study), and security advisories have been published for the main tools. Rules that must hold therefore have to be enforced outside the model. | Preprint; public CVE records | [D4], [D14], [D15], [D16] |
+| **P12 — Version Control Isolation** | Strong version control practices are one of the seven capabilities that condition the benefit of AI adoption. | Industry | [D1] |
+| **P13 — Event-Driven Behaviors (Hooks)** | Same grounds as P11, plus secrets: commits assisted by a coding agent leaked secrets at 3.2 % against a 1.5 % baseline in one vendor's measurement of public repositories. A deterministic check at commit time does not depend on the model's attention. | Industry | [D17] |
+| **P14 — Knowledge Transfer (Coaching)** | AI assistance reduced a later skill evaluation by 15.4 % in a randomized experiment with 52 participants; a meta-analysis of 23 studies finds a productivity gain but no significant learning gain; guided reflection reduced later failure without AI from 77 % to 39 %. | Preprints | [D18], [D19], [D20] |
+| **P15 — Agent Fallibility (Self-Awareness)** | Models reference packages that do not exist, at rates of 5.2 % for commercial models and 21.7 % for open-source ones; 45 % of generated code samples failed security tests in one vendor's benchmark; experienced developers believed they were 20 % faster with AI while measured 19 % slower. | Peer-reviewed; industry; preprint | [D21], [D22], [D23] |
+| **P16 — Adversarial Self-Review and User Pushback** | Quality degrades silently when output is accepted as produced (P10 sources), and self-assessment is unreliable (P15 sources). Imported instruction files and skills are a demonstrated attack channel, which is why the adversarial reviewer also checks what the agent imports. No study tests adversarial self-review by the same model. | Peer-reviewed (problem); preprint; None (remedy) | [D12], [D23], [D24] |
+
+**Known objections, and where the method answers them.** Böckeler's assessment of spec-driven tools [D2] raises three criticisms that apply to any method of this kind: the workflow is too heavy for small tasks (answered by Micro and Lightweight modes — Section 13.2 — Lightweight Mode); it replaces code review by the review of long generated documents (partly answered by risk-based Gates — P7; the cost remains real in Full mode); and it may give a false sense of control (answered only by evidence that does not exist yet — see "What this appendix does not claim").
+
+**Sources.**
+
+- [D1] DORA, *State of AI-assisted Software Development*, Google Cloud, 2025 — https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report
+- [D2] B. Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025 — https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
+- [D3] Agarwal et al., spec-driven development as prescribed and as practiced, 2026 — https://arxiv.org/abs/2608.25202
+- [D4] OWASP GenAI Security Project, "LLM01:2025 Prompt Injection" — https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+- [D5] Phung et al., AIED 2025 — https://arxiv.org/abs/2509.03171
+- [D6] Kazemitabaar et al., IUI 2025 — https://arxiv.org/abs/2410.08922
+- [D7] Regulation (EU) 2024/2847 (Cyber Resilience Act) — https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+- [D8] Directive (EU) 2024/2853 (liability for defective products) — https://eur-lex.europa.eu/eli/dir/2024/2853/oj
+- [D9] He et al., 2026 (802 developers, 196,212 pull requests) — https://arxiv.org/abs/2607.01904
+- [D10] Fawzy et al., 2026 (survey of 162 vibe coders) — https://arxiv.org/abs/2605.24521
+- [D11] Prather et al., ICER 2024 — https://arxiv.org/abs/2405.17739
+- [D12] He et al., MSR 2026 (806 repositories adopting Cursor) — https://arxiv.org/abs/2511.04427
+- [D13] Agarwal, He, Vasilescu, MSR 2026 — https://arxiv.org/abs/2601.13597
+- [D14] Liu et al., 2025 (314 payloads on agentic code editors) — https://arxiv.org/abs/2509.22040
+- [D15] Maloyan and Namiot, 2026 (meta-analysis of 78 studies) — https://arxiv.org/abs/2601.17548
+- [D16] CVE Program, records CVE-2025-54135, CVE-2025-54136, CVE-2025-53773, CVE-2026-22708, CVE-2026-26268, CVE-2026-12537, CVE-2026-54316 — https://www.cve.org/
+- [D17] GitGuardian, *The State of Secrets Sprawl 2026* — https://blog.gitguardian.com/the-state-of-secrets-sprawl-2026/
+- [D18] Shen and Tamkin, 2026 — https://arxiv.org/abs/2601.20245
+- [D19] Maier et al., 2026 (meta-analysis of 23 studies) — https://arxiv.org/abs/2605.04779
+- [D20] Sankaranarayanan, 2026 — https://arxiv.org/abs/2602.20206
+- [D21] Spracklen et al., "We Have a Package for You!", USENIX Security 2025 — https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen
+- [D22] Veracode, *2025 GenAI Code Security Report* — https://www.veracode.com/blog/genai-code-security-report/
+- [D23] METR, "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity", 2025 — https://arxiv.org/abs/2507.09089
+- [D24] Schmotz et al., 2025 (prompt injection through agent skills) — https://arxiv.org/abs/2510.26328

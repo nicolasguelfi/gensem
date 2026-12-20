@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.23] - 2026-12-20
+
+_Audit warnings, cluster "specification text" (9 confirmed findings)._
+
+### Added
+- Added `impacts` and `triggered_by` to the trace link type tables of spec P6 and the traceability principle (eleven types).
+- Added the `task/` branch type and the `gse/quick/short-name` quick-path branch to spec §10.1 — Branch Model.
+- Added `/gse:audit` to the Sprint Freeze non-mutating exempt list in the spec and the orchestrator.
+
+### Changed
+- Changed spec §9.2 Hard-level example to the unreviewed-merge case; the over-scope example contradicted P10.
+- Changed spec glossary "Hook" to a deterministic platform command, distinct from agent behaviors such as auto-commit on pause.
+
+### Fixed
+- Fixed spec §9.1 and §14.3, guardrail-enforcer, orchestrators and guardrails principle: Sprint Freeze documented as the one Hard guardrail without Override.
+- Fixed learning note filenames in the spec §12.1 layout and `/gse:integrate` Axe 3 to carry the `LRN-NNN-` prefix.
+- Fixed the `pushback_dismissed` comment in spec §12.4 and the `status.yaml` template: beginner 3-Gate window (P16).
+- Fixed the `learning-note.md` id comment: project-unique ids, citing spec P6 — Traceability instead of §4.
+
 ## [0.93.22] - 2026-12-20
 
 _Audit warnings, cluster "state files and schemas" (11 confirmed findings)._

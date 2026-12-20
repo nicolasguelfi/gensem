@@ -180,7 +180,7 @@ The tree reads `.gse/plan.yaml` as primary source. With `status: active`, use `w
 - `plan.yaml.status == completed` → LC03 (COMPOUND > INTEGRATE). Compound done (next sprint seeded) → next sprint → LC01.
 - Sprint stale (> `lifecycle.stale_sprint_sessions`) → Gate (resume / partial delivery / discard / discuss).
 
-**Lifecycle guardrails (Hard — never silently overridden; every one offers an explicit exit: remedy (default) / Override — proceed anyway with a one-sentence reason recorded as a DEC- / Discuss. Absolute, no override: force push, committing a secret, destroying data, infrastructure or shared history):**
+**Lifecycle guardrails (Hard — never silently overridden; every one offers an explicit exit: remedy (default) / Override — proceed anyway with a one-sentence reason recorded as a DEC- / Discuss. Absolute, no override: force push, committing a secret, destroying data, infrastructure or shared history. One exception: Sprint Freeze offers no Override — its exits are the successor sprint and the quick path):**
 1. **No PRODUCE without REQS** (Full + Lightweight) — no TASK → `in-progress` unless an active (not retired) REQ- with testable acceptance criteria is traced. Exception: Micro mode and `artefact_type: spike`.
 2. **No PRODUCE without test strategy** (Full) — test approach defined before coding (Lightweight auto-generates a minimal one at PRODUCE, Inform tier). Exception: Micro and spike.
 3. **Supervised mode override** — when `decision_involvement: supervised`, ALL technical choices during PRODUCE escalate to Gate.

@@ -89,7 +89,7 @@ Route methodology feedback to the GSE-One repository. This step consumes the tic
 Route competency learnings into persistent storage:
 
 1. **Learning notes** — Write or append to `docs/learning/` directory:
-   - One file per topic area (e.g., `docs/learning/python-patterns.md`, `docs/learning/testing-strategies.md`)
+   - One file per topic area (e.g., `docs/learning/LRN-{NNN}-python-patterns.md`, `docs/learning/LRN-{NNN}-testing-strategies.md`)
    - Each note includes: date, sprint context, concept, practical example
 
 2. **Competency map** — Update `profile.yaml` competency section:

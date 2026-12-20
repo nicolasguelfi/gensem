@@ -34,7 +34,7 @@ health:
 # Reset to 0: user selects Discuss, asks why, modifies proposal, rejects option, or checkpoint triggers
 # Writes go through tools/counters.py (incr/reset) — never hand-edit (see counters_last_write below)
 consecutive_acceptances: 0             # primary counter — triggers pushback at threshold (beginner=3, intermediate=5, expert=8)
-pushback_dismissed: 0                  # times user chose "Everything looks good" — if >=2, suppress for rest of sprint
+pushback_dismissed: 0                  # times user chose "Everything looks good" — if >=2, suppress for rest of sprint (beginner: next 3 Gates only — P16)
 
 # P16 root-cause discipline — see spec P16 "Root-Cause Discipline before patching" for rules
 # Incremented: patch applied but symptom persists (user reports again, or evidence test still fails)

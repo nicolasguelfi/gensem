@@ -30,7 +30,7 @@ Every artefact receives a unique identifier upon creation. These identifiers are
 
 2. **ID uniqueness** — IDs are unique within the project scope. The agent maintains a counter per prefix. IDs are NEVER recycled. If REQ-005 is retired, the next requirement is REQ-006 (or whatever the next unused number is), never REQ-005 again. The next id is the highest number already used for that prefix + 1, counting retired artefacts and archived sprints: for REQ- and TST-, every reqs.md and test file in `docs/sprints/` **and** `docs/archive/`. There is no separate ID registry file: existing IDs are enumerated from `.gse/backlog.yaml`, artefact frontmatter and the sprint documents, and surfaced by the dashboard.
 
-3. **Trace link types** — Nine typed link categories are used in frontmatter (and, for requirements, in the per-REQ `**Traces:**` bullet of reqs.md) (canonical per spec §P6 — Traceability):
+3. **Trace link types** — Eleven typed link categories are used in frontmatter (and, for requirements, in the per-REQ `**Traces:**` bullet of reqs.md) (canonical per spec §P6 — Traceability):
 
    | Link type | Meaning | Example |
    |-----------|---------|---------|
@@ -40,6 +40,8 @@ Every artefact receives a unique identifier upon creation. These identifiers are
    | `enforces` | "I enforce..." | Policy TST enforces a DEC or a design structural rule |
    | `tested_by` | "I am verified by..." | REQ/DES points back at its TST (inverse link, see spec §12.2 — Artefact Metadata) |
    | `decided_by` | "This choice is justified by..." | DES justified by DEC |
+   | `impacts` | "I affect..." | DEC impacts the DES and TASK it changes |
+   | `triggered_by` | "I was prompted by..." | Learning note triggered by the TASK during which the need arose |
    | `related_to` | "Related to..." | Catch-all for weak/informational links |
    | `supersedes` | "I replace..." | REQ-012 replaces REQ-003, which becomes retired |
    | `superseded_by` | "I am replaced by..." | Retired REQ-003 points at its replacement REQ-012 (inverse link) |
@@ -52,6 +54,8 @@ Every artefact receives a unique identifier upon creation. These identifiers are
      enforces: []        # This policy test enforces these decisions/rules
      tested_by: []       # This artefact is verified by these tests (inverse link)
      decided_by: []      # This artefact was shaped by these decisions
+     impacts: []         # This decision affects these artefacts
+     triggered_by: []    # This learning note was prompted by these tasks
      related_to: []      # Informational relationship (no formal dependency)
      supersedes: []      # This artefact replaces these (now retired) artefacts
      superseded_by: []   # This retired artefact was replaced by these artefacts (inverse link)

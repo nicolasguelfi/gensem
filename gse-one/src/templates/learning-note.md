@@ -1,5 +1,5 @@
 ---
-id: LRN-                               # e.g., LRN-003 (sprint-scoped auto-incremented per spec §4)
+id: LRN-                               # e.g., LRN-003 (project-unique, auto-incremented — spec P6 — Traceability, Artefact ID allocation)
 artefact_type: learning
 title: ""                              # e.g., "Git branching — how your project uses branches"
 topic: ""                              # e.g., git-branching (short slug for the filename)

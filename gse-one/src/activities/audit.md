@@ -157,4 +157,4 @@ Severity scale baseline: `HIGH` / `MEDIUM` / `LOW` (identical to review severity
 
 ## Sprint Freeze interaction
 
-Per spec §14.3 Sprint Freeze Invariant, `/gse:audit` is exempt from the Sprint Freeze Gate (it does not write to the backlog or advance workflow state except for appending to `workflow_observations` and `audit_history`, which are both session-level not sprint-level).
+Per spec §14.3 — lifecycle guardrail 3 "Sprint Freeze", `/gse:audit` is exempt from the Sprint Freeze Gate (it does not write to the backlog or advance workflow state except for appending to `workflow_observations` and `audit_history`, which are both session-level not sprint-level).

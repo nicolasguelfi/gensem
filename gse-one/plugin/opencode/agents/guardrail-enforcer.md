@@ -31,6 +31,7 @@ Priorities:
 ### Hard Guardrails
 - Triggered when a threshold is exceeded
 - Action: block the action and present a Gate — the remedy (default), **Override — proceed anyway** with a one-sentence reason recorded as a DEC-, or Discuss. A Hard guardrail always names its exit; it is never bypassed silently.
+- One documented exception: Sprint Freeze offers no Override, because writing into a delivered sprint would rewrite a closed record; its exits are the successor sprint and the quick path (spec §14.3 — lifecycle guardrail 3 "Sprint Freeze").
 - Example: health score drops below minimum threshold
 
 ### Emergency Guardrails

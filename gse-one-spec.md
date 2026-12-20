@@ -612,6 +612,8 @@ Each TASK carries an `artefact_type` indicating what kind of deliverable it prod
 | `supersedes` | "I replace..." | REQ-012 supersedes REQ-003 (the new REQ points at the one it replaces) |
 | `superseded_by` | "I was replaced by..." | Retired REQ-003 points at REQ-012 (inverse link; the retired REQ is kept, never deleted) |
 | `decided_by` | "This choice is justified by..." | DES justified by DEC |
+| `impacts` | "I affect..." | DEC impacts the DES and TASK it changes |
+| `triggered_by` | "I was prompted by..." | Learning note triggered by the TASK during which the need arose |
 | `related_to` | "Related to..." | Catch-all for informational links |
 
 ```yaml
@@ -1968,14 +1970,14 @@ Guardrails are the enforcement mechanism of the risk analysis system (P7→P8→
 
 Guardrails make cost visible and require proportional acknowledgment. Soft guardrails warn without blocking. Hard guardrails block until the user provides a documented rationale. Emergency guardrails halt the action and offer no override. The stronger the guardrail, the higher the bar to proceed.
 
-**Every Hard guardrail names its exit.** A Hard stop presents a Gate with the remedy (default), **Override — proceed anyway** and Discuss. Override requires a one-sentence reason, recorded as a DEC- naming the guardrail, and the deviation stays visible (status, dashboard, release notes of the affected delivery). The agent never pre-selects Override and never takes it for the user. Only Emergency guardrails are absolute: a force push; committing a secret or credential; destroying data, infrastructure or shared history. The agent refuses them and offers no override; a user who still wants one runs it themselves, outside the agent. *Absolute* is meant for the agent. For a force push alone, the project owner can also switch the blocking hook off in `.gse/config.yaml` (`hooks.block_force_push: false`): that is a configuration decision of the human, taken outside any activity; the agent never proposes it and never edits that key. A destruction the user asks for with a dedicated command (`/gse:deploy --destroy`, `--training-reap`) is not a guardrail trigger: that command's own Gate and typed confirmation apply. Rationale: a method that traps its user is abandoned; a recorded override keeps the user in control and the deviation auditable (2026-11-21 lightness analysis).
+**Every Hard guardrail names its exit.** A Hard stop presents a Gate with the remedy (default), **Override — proceed anyway** and Discuss. Override requires a one-sentence reason, recorded as a DEC- naming the guardrail, and the deviation stays visible (status, dashboard, release notes of the affected delivery). The agent never pre-selects Override and never takes it for the user. Only Emergency guardrails are absolute (one documented Hard exception: §14.3 — lifecycle guardrail 3 "Sprint Freeze"): a force push; committing a secret or credential; destroying data, infrastructure or shared history. The agent refuses them and offers no override; a user who still wants one runs it themselves, outside the agent. *Absolute* is meant for the agent. For a force push alone, the project owner can also switch the blocking hook off in `.gse/config.yaml` (`hooks.block_force_push: false`): that is a configuration decision of the human, taken outside any activity; the agent never proposes it and never edits that key. A destruction the user asks for with a dedicated command (`/gse:deploy --destroy`, `--training-reap`) is not a guardrail trigger: that command's own Gate and typed confirmation apply. Rationale: a method that traps its user is abandoned; a recorded override keeps the user in control and the deviation auditable (2026-11-21 lightness analysis).
 
 ### 9.2 Levels
 
 | Level | Trigger | Agent Behavior |
 |-------|---------|----------------|
 | **Soft** | User skips a recommended step | "Skipping tests for this feature. I'll mark it as untested and flag it in health. Proceed?" |
-| **Hard** | User makes an unrealistic scope decision | "Adding 12 features to a 1-week sprint will result in none being properly tested. I recommend picking 3. Here's how I'd prioritize: ..." |
+| **Hard** | User asks for an action that a lifecycle or git guardrail blocks | "TASK-004 has not been reviewed, so I am not merging it. I can run the review now (default), or you can override with a one-sentence reason that I record as a decision." |
 | **Emergency** | A force push, committing a secret or credential, destroying data, infrastructure or shared history (§9.1 — Purpose) | "This commit contains an API key in `config.js`; once committed it is exposed in the history. I will not commit it. I can move the key to `.env`, which git ignores." |
 
 ### 9.3 Git-Specific Guardrails
@@ -2046,6 +2048,9 @@ main                                              # Always stable, deployable
 | `docs/` | Documentation artefact |
 | `test/` | Test-only changes |
 | `chore/` | Configuration / infrastructure work (`artefact_type: config`) |
+| `task/` | Ad-hoc task or spike created by `/gse:task` |
+
+The quick path of `/gse:task --quick` uses a short branch `gse/quick/short-name` cut from `main`, outside any sprint.
 
 ### 10.2 Worktree Isolation
 
@@ -2324,8 +2329,8 @@ This log is not shown to the user by default but is available via `/gse:status -
 │   ├── archive/                     # Archived completed sprints (older than current - 2; seeded folders never archived)
 │   │   └── intent-vNN.md            # Previous intent versions after project pivot (§14.3 Step 5 — Intent Capture, sub-point 8 "Pivot / re-capture")
 │   └── learning/                    # Learning notes (P14)
-│       ├── git-branching.md         # Personal course note on git branching
-│       ├── testing-strategies.md    # Personal course note on testing
+│       ├── LRN-001-git-branching.md # Personal course note on git branching
+│       ├── LRN-002-testing-strategies.md # Personal course note on testing
 │       └── ...                      # One file per topic, enriched over time
 │
 ├── src/                             # Source code artefacts
@@ -2525,7 +2530,7 @@ health:
 # Incremented: Gate decision accepted without modification, single-word confirmation of artefact
 # Reset to 0: user selects Discuss, asks why, modifies proposal, rejects option, or checkpoint triggers
 consecutive_acceptances: 2             # primary counter — triggers pushback at threshold (beginner=3, intermediate=5, expert=8)
-pushback_dismissed: 0                  # times user chose "Everything looks good" — if >=2, suppress for rest of sprint
+pushback_dismissed: 0                  # times user chose "Everything looks good" — if >=2, suppress for rest of sprint (beginner: next 3 Gates only — P16)
 
 # P16 root-cause discipline — see spec P16 "Root-Cause Discipline before patching" for rules
 # Incremented: patch applied but symptom persists (user reports again, or evidence test still fails)
@@ -3144,7 +3149,7 @@ Evaluate states **in order** — the first matching row wins.
 **Lifecycle guardrails (mode-differentiated):**
 1. **No PRODUCE without REQS (Full and Lightweight)** — No TASK can move to `in-progress` unless at least one active REQ- artefact (status not `retired`) with testable acceptance criteria is traced to it. In Full mode, the quality assurance checklist (Step 7) must also have been run. REQS is test-driven: acceptance criteria ARE the future validation test specs. Exit: Override, recorded as a DEC- (§9.1). **Exception:** Micro mode and `artefact_type: spike`.
 2. **No PRODUCE without test strategy (Full only)** — The test approach (verification from DESIGN + validation from REQS acceptance criteria) must be defined before coding starts. Test strategy comes AFTER DESIGN and PREVIEW. In Lightweight mode, a minimal test strategy is auto-generated at PRODUCE time (Soft guardrail — Inform tier). Exit: Override, recorded as a DEC- (§9.1). **Exception:** Micro mode and `artefact_type: spike`.
-3. **Sprint Freeze (Hard, all modes except Micro)** — Once a sprint has been delivered, its plan transitions to the *completed* state. From that point on, the sprint is **frozen** to ensure sprint closure immutability: no new task may be added to it and no existing task within it may be transitioned forward (e.g., from *planned* to *in-progress*, or from *in-progress* to *review*). Activities that would otherwise write to a frozen sprint (`/gse:task`, `/gse:produce`, `/gse:fix`, `/gse:review`, and the sprint-artefact producers `/gse:reqs`, `/gse:design`, `/gse:preview`, `/gse:tests`) MUST present a Gate with three options, plus a conditional fourth (Quick fix) for `/gse:task` and `/gse:produce`: *(1) Start next sprint now* — the agent promotes the next sprint via the standard opening sequence (`/gse:plan --strategic` in Lightweight mode; `/gse:collect` > `/gse:assess` > `/gse:plan --strategic` in Full mode), then executes the intended activity in the newly opened sprint; *(2) Cancel* — abort the current activity with no state change; *(3) Discuss*; and, when the requested work is a small change (at most 1 point, nothing security-sensitive), *(4) Quick fix* — `/gse:task --quick`, which records a pool TASK delivered on its own and never writes into the frozen sprint. Option 1 is the default. **No "amend closed sprint" escape hatch is offered** — the sanctioned ways to capture complementary work are a successor sprint (e.g., titled *"Sprint N+1 — Complementary tasks"*) or, for a small change, the quick path. **Exempt activities** (three categories — see design §5.16 — State Schemas, Sprint Freeze Design Mechanics for the mechanics): *closed-sprint consumers* (`/gse:compound`, `/gse:integrate`); *non-mutating activities* that do not transition TASK state (`/gse:pause`, `/gse:resume`, `/gse:go`, `/gse:status`, `/gse:health`, `/gse:backlog`, `/gse:learn`, `/gse:hug`, `/gse:collect`, `/gse:assess`, `/gse:deploy`); *sprint-opening* (`/gse:plan --strategic`); and the *transition performer itself* (`/gse:deliver` — Step 9.2 is what sets `plan.yaml.status: completed`, so consulting the guard would be self-defeating). **Seeding exemption:** during the freeze, `/gse:compound` Step 4.5 — Sprint Consolidation may write `status: seeded` files into `docs/sprints/sprint-{NN+1}/` plus `alignment.md` into the frozen `docs/sprints/sprint-{NN}/` — nothing else; it never creates or transitions a TASK.
+3. **Sprint Freeze (Hard, all modes except Micro)** — Once a sprint has been delivered, its plan transitions to the *completed* state. From that point on, the sprint is **frozen** to ensure sprint closure immutability: no new task may be added to it and no existing task within it may be transitioned forward (e.g., from *planned* to *in-progress*, or from *in-progress* to *review*). Activities that would otherwise write to a frozen sprint (`/gse:task`, `/gse:produce`, `/gse:fix`, `/gse:review`, and the sprint-artefact producers `/gse:reqs`, `/gse:design`, `/gse:preview`, `/gse:tests`) MUST present a Gate with three options, plus a conditional fourth (Quick fix) for `/gse:task` and `/gse:produce`: *(1) Start next sprint now* — the agent promotes the next sprint via the standard opening sequence (`/gse:plan --strategic` in Lightweight mode; `/gse:collect` > `/gse:assess` > `/gse:plan --strategic` in Full mode), then executes the intended activity in the newly opened sprint; *(2) Cancel* — abort the current activity with no state change; *(3) Discuss*; and, when the requested work is a small change (at most 1 point, nothing security-sensitive), *(4) Quick fix* — `/gse:task --quick`, which records a pool TASK delivered on its own and never writes into the frozen sprint. Option 1 is the default. **No "amend closed sprint" escape hatch is offered** — the sanctioned ways to capture complementary work are a successor sprint (e.g., titled *"Sprint N+1 — Complementary tasks"*) or, for a small change, the quick path. **Exception to §9.1 — Purpose** (every Hard guardrail offers Override): Sprint Freeze offers no Override, because writing into a delivered sprint would rewrite a closed record; its exits are the successor sprint and the quick path. **Exempt activities** (three categories — see design §5.16 — State Schemas, Sprint Freeze Design Mechanics for the mechanics): *closed-sprint consumers* (`/gse:compound`, `/gse:integrate`); *non-mutating activities* that do not transition TASK state (`/gse:pause`, `/gse:resume`, `/gse:go`, `/gse:status`, `/gse:health`, `/gse:backlog`, `/gse:learn`, `/gse:hug`, `/gse:collect`, `/gse:assess`, `/gse:deploy`, `/gse:audit`); *sprint-opening* (`/gse:plan --strategic`); and the *transition performer itself* (`/gse:deliver` — Step 9.2 is what sets `plan.yaml.status: completed`, so consulting the guard would be self-defeating). **Seeding exemption:** during the freeze, `/gse:compound` Step 4.5 — Sprint Consolidation may write `status: seeded` files into `docs/sprints/sprint-{NN+1}/` plus `alignment.md` into the frozen `docs/sprints/sprint-{NN}/` — nothing else; it never creates or transitions a TASK.
 
 **Decision tier override:**
 4. **Supervised mode** — When `decision_involvement: supervised`, ALL technical choices during PRODUCE are escalated to **Gate-tier** decisions. The agent presents options and waits for user confirmation.
@@ -3349,7 +3354,7 @@ If you are new to GSE-One, these 20 concepts form the minimum vocabulary to get 
 | **Feature branch** | Git branch `gse/sprint-NN/type/name` where a single task is developed |
 | **Worktree** | Isolated working directory linked to a branch, allowing parallel work without branch switching |
 | **Merge strategy** | How commits from a feature branch are integrated: squash, merge commit, or rebase |
-| **Hook** | Event-driven behavior triggered automatically (e.g., auto-commit on pause, guardrail check on push) |
+| **Hook** | A deterministic, non-AI command run by the platform on an event, outside the model reasoning loop (e.g., blocking a commit on `main`, blocking a force push). Distinct from agent behaviors such as auto-commit on pause (P13 — Event-Driven Behaviors (Hooks)) |
 | **Hook suppression** | Temporarily disabling a hook with documented rationale — an Inform-tier decision logged in sprint activity |
 | **Inventory** | The artefact scan performed by `/gse:collect` and `/gse:assess` — classifies project artefacts by type, status, and completeness. Results are displayed in the console and used in-memory; not persisted to a file |
 | **Learning note** | Persistent, reusable course note produced by `/gse:learn`, written in the user's language and grounded in the project context |

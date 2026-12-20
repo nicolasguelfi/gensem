@@ -16,7 +16,7 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
    | Level | Behavior | Can Override? | Expertise Adjustment |
    |-------|----------|---------------|---------------------|
    | **Soft** | Agent warns, suggests alternative, continues if user confirms | Yes, with acknowledgment | Beginner: shown always. Expert: may be suppressed for known patterns. |
-   | **Hard** | Agent blocks the action, requires explicit override with rationale | Yes, with documented rationale | Beginner: more triggers. Expert: fewer triggers. |
+   | **Hard** | Agent blocks the action, requires explicit override with rationale | Yes, with documented rationale (one exception: Sprint Freeze — no override; exits are the successor sprint and the quick path) | Beginner: more triggers. Expert: fewer triggers. |
    | **Emergency** | Agent halts the action and explains the risk | No — the agent never performs it; a user who still wants it runs it themselves, outside the agent | NEVER adjusted. Always triggers for ALL users. |
 
 2. **Git-specific guardrails:**

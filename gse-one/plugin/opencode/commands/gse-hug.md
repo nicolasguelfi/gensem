@@ -275,8 +275,7 @@ version: 1
 created: 2026-01-15
 updated: 2026-01-15
 user:
-  name: "Nicolas"
-  git_email: "nicolas@example.com"
+  name: "Alex"
 dimensions:
   it_expertise: advanced
   scientific_expertise: practitioner

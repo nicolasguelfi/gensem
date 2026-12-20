@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.20 -->
+<!-- gse-one-version: 0.93.21 -->
 # GSE-One Methodology (Codex edition — condensed)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers. The full orchestrator is available as the `gse-orchestrator` skill.
@@ -173,7 +173,7 @@ The tree reads `.gse/plan.yaml` as primary source. With `status: active`, use `w
 
 **Step 1.5 — Recovery check:** scan worktrees + main dir for uncommitted changes from a crashed session; if found → Gate (Recover / Review first / Discard / Skip).
 
-**Step 1.6 — Dependency vulnerability check:** if `dependency_audit: true`, run `npm audit`/`pip-audit`/`cargo audit`; critical → Soft guardrail warn.
+**Step 1.6 — Dependency vulnerability check:** if `testing.dependency_audit: true`, run `npm audit`/`pip-audit`/`cargo audit`; critical → Soft guardrail warn.
 
 **Step 2 — Determine next action** (first matching row wins):
 - No sprint → complexity assessment → Micro→PRODUCE, Lightweight→PLAN, Full→LC01 (COLLECT > ASSESS > PLAN).

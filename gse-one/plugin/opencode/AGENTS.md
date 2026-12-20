@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.20 -->
+<!-- gse-one-version: 0.93.21 -->
 # GSE-One Methodology (opencode edition)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers.
@@ -450,7 +450,7 @@ Scan for uncommitted changes from a previous crashed session:
 
 ### Step 1.6 — Dependency vulnerability check
 
-If `config.yaml → dependency_audit: true` (default for projects with package manifests):
+If `config.yaml → testing.dependency_audit: true` (default for projects with package manifests):
 1. Run the appropriate audit command: `npm audit` / `pip-audit` / `cargo audit` / equivalent.
 2. If **critical** vulnerabilities found → Soft guardrail: warn and suggest update. For beginners: "I found a security issue in one of the tools this project uses. I recommend updating it."
 3. If no vulnerabilities or only low-severity → proceed silently to Step 2.

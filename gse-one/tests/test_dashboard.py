@@ -111,15 +111,15 @@ class TestParseYamlInlineComments(unittest.TestCase):
 
     def test_trailing_comments_are_dropped(self):
         r = self._parse(
-            "git:\n"
+            "hooks:\n"
             "  protect_main: true          # block direct commits\n"
             "  max_points: 10 # budget\n"
             "mode: lightweight  # comment\n"
             "section:   # parent with a comment\n"
             "  child: ok\n"
         )
-        self.assertIs(r["git.protect_main"], True)
-        self.assertEqual(r["git.max_points"], 10)
+        self.assertIs(r["hooks.protect_main"], True)
+        self.assertEqual(r["hooks.max_points"], 10)
         self.assertEqual(r["mode"], "lightweight")
         self.assertEqual(r["section.child"], "ok")
 

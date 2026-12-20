@@ -19,14 +19,14 @@ Arguments: $ARGUMENTS
 
 Before executing, read:
 1. `.gse/status.yaml` — current sprint and lifecycle state
-2. `.gse/config.yaml` — git strategy
+2. `.gse/config.yaml` — git strategy, `git.auto_commit_on_pause`
 3. `.gse/backlog.yaml` — active tasks and their worktree assignments
 
 ## Workflow
 
 ### Step 1 — Auto-Commit Active Worktrees
 
-Unless `--no-commit` was specified:
+Unless `--no-commit` was specified or `config.yaml → git.auto_commit_on_pause` is `false`:
 
 For each TASK in `backlog.yaml` with `git.worktree_status: active`:
 
@@ -56,13 +56,19 @@ If no worktrees are active (strategy is `branch-only` or `none`):
 >
 > **Options:**
 > 1. **Rescue branch** (recommended, default) — create `gse/pause-rescue-{YYYY-MM-DD-HHMM}` from the current branch and commit the changes there. Protects the work without touching `main` and without weakening any guardrail.
-> 2. **Sanctioned override** — commit on the current branch after setting `hooks.protect_main: false` in `.gse/config.yaml` (the hook's own sanctioned exception). Only if you deliberately work directly on `main`.
+> 2. **Sanctioned override** — commit on the current branch with `hooks.protect_main` switched off in `.gse/config.yaml` for this one commit (the hook's own sanctioned exception), then switched back on. Needs a one-sentence reason, recorded as a DEC-. Only if you deliberately work directly on `main`.
 > 3. **Checkpoint without commit** — save the checkpoint and leave the changes uncommitted in the working tree. An explicit WARNING is recorded (Step 4 report + checkpoint `note`) so `/gse:resume` surfaces it.
 > 4. **Discuss** — explore the options.
 
+**When the user chooses option 2** — it is an override of the *Working on main* Hard guardrail (spec §9.1 — Purpose; `plugin/agents/gse-orchestrator.md` — "Blocks and their exits"). The only extra input is the one-sentence reason that every override requires — no other question. Do this in order:
+
+1. Record a DEC- in `.gse/decisions.md` (format: `plugin/templates/decisions.md`) with the user's one-sentence reason: `Type: methodology-deviation`, `Tier: Gate`, `Activity: /gse:pause`, a `Decision` line that names the guardrail (*Working on main* — `hooks.protect_main` switched off for the pause commit), and the user's sentence as `Rationale`.
+2. Stage the changes (`git add -A`), set `hooks.protect_main: false`, commit, then set `hooks.protect_main: true` back right after the pause commit. Staging first keeps the switched-off value out of the commit, so the working tree ends clean and the guardrail is active again for every later commit.
+3. Exception — the user states that they work on `main` permanently: the DEC- says so, and the switch stays `false` (set it before staging, so the pause commit carries it).
+
 A refused or failed commit is NEVER counted in the "Auto-committed {N}" figure.
 
-Report: "Auto-committed {N} worktree(s) with changes." — if any location was left uncommitted (Gate option 3, or `--no-commit` with a dirty state), report instead: "Auto-committed {N}; ⚠ {M} location(s) left with uncommitted changes."
+Report: "Auto-committed {N} worktree(s) with changes." — if any location was left uncommitted (Gate option 3, or the auto-commit skipped — `--no-commit` or `git.auto_commit_on_pause: false` — with a dirty state), report instead: "Auto-committed {N}; ⚠ {M} location(s) left with uncommitted changes."
 
 ### Step 2 — Save Checkpoint
 
@@ -79,7 +85,7 @@ Create a checkpoint file at `.gse/checkpoints/checkpoint-{YYYY-MM-DD-HHMM}.yaml`
 - `git_state.clean`: from `git status --porcelain` on the current branch (`false` if uncommitted changes remain)
 - `git_state.worktrees[]`: from `git worktree list`, for each: `path`, `branch`, `task` (from backlog), `last_commit` (HEAD hash), `clean` (from `git status`)
 
-If Step 1 left uncommitted changes anywhere (Pause Commit Gate option 3, or `--no-commit` with a dirty state), append to `note`: `WARNING: uncommitted changes left on {branch} (commit blocked/skipped at pause)` — `/gse:resume` Step 4 displays checkpoint notes, so the warning resurfaces at resume time.
+If Step 1 left uncommitted changes anywhere (Pause Commit Gate option 3, or the auto-commit skipped — `--no-commit` or `git.auto_commit_on_pause: false` — with a dirty state), append to `note`: `WARNING: uncommitted changes left on {branch} (commit blocked/skipped at pause)` — `/gse:resume` Step 4 displays checkpoint notes, so the warning resurfaces at resume time.
 
 ### Step 3 — Update Status
 

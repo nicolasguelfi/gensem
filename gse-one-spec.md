@@ -2221,7 +2221,6 @@ Safety tags are prefixed `gse-backup/` and retained for 30 days (configurable vi
 
 ```yaml
 # In config.yaml → git:
-  backup_before_destructive: true     # create safety tags (default: true)
   backup_retention_days: 30           # how long to keep backup tags
 ```
 
@@ -2787,15 +2786,11 @@ git:
   worktree_dir: .worktrees             # relative to project root
   branch_prefix: gse                   # prefix for all GSE-One branches
   merge_strategy_default: squash       # squash | merge | rebase (default proposal for Gate)
-  protect_main: true                   # Hard guardrail on direct main commits
-  auto_commit_on_pause: true           # Auto-commit uncommitted work on /gse:pause
+  auto_commit_on_pause: true           # Auto-commit uncommitted work on /gse:pause (false = same as --no-commit)
   commit_convention: gse               # gse | conventional | free
   tag_on_deliver: true                 # Tag main with semantic version on deliver
   cleanup_on_deliver: true             # Delete merged branches and worktrees after deliver
-  pre_merge_check: ""                  # optional — e.g., "npm test"
   post_tag_hook: ""                    # optional — e.g., "python scripts/deploy.py staging"
-  rollback_on_deploy_failure: true     # auto-propose rollback if post_tag_hook fails
-  backup_before_destructive: true      # create safety tags before merge/delete (Section 10.6)
   backup_retention_days: 30            # how long to keep backup tags
 
 github:

@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.21] - 2026-12-20
+
+_Audit warnings, cluster "configuration switches" (7 confirmed findings)._
+
+### Changed
+- Changed `/gse:pause` Step 1 to skip the auto-commit when `git.auto_commit_on_pause` is `false`, like `--no-commit`.
+- Changed Pause Commit Gate option 2: the override is recorded as a DEC- with the user's reason, and `hooks.protect_main` is restored after the commit.
+- Changed `/gse:resume` and `/gse:pause` dirty-state notes to name both ways of skipping the auto-commit.
+
+### Fixed
+- Fixed both orchestrators to read the dependency-audit switch as `testing.dependency_audit`, the key the template declares.
+
+### Removed
+- Removed duplicate `git.protect_main` from the config template and spec §13.1; `hooks.protect_main` is the single switch.
+- Removed reader-less config keys `git.pre_merge_check`, `git.rollback_on_deploy_failure` and `git.backup_before_destructive`; safety tags and the rollback Gate stay always on.
+- Removed reader-less `user.git_email` from the profile template and the HUG example.
+
 ## [0.93.20] - 2026-12-20
 
 _Audit warnings, cluster "maintainer tools" (10 confirmed findings)._

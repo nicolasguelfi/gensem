@@ -1989,6 +1989,7 @@ Guardrails make cost visible and require proportional acknowledgment. Soft guard
 | Unreviewed merge | `/gse:deliver` called before `/gse:review` (Full mode; in Lightweight, `/gse:deliver` Step 1.6 — Minimal Integrity Pass replaces REVIEW) | **Hard** — review first |
 | Merge conflict | Conflict detected during merge | **Gate** — present conflict, explain options, wait for user choice *(Gate is a decision tier, not a guardrail level — this row routes to a decision rather than a Soft/Hard/Emergency block; kept here for completeness of git-event coverage)* |
 | Force push | Any force push attempt | **Emergency** — explain data loss risk, no override |
+| Secret or credential commit | A commit would include a secret or credential (`.env` file, API key, password, token) | **Emergency** — refuse the commit, propose moving the value to `.env` + `.gitignore`, no override *(enforced by the agent, no hook)* |
 | Branch sprawl | More than 5 active branches | **Soft** — suggest cleanup |
 | Stale branches | Branch not touched in >2 sprints | **Soft** — suggest deletion or archival |
 

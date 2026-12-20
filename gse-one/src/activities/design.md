@@ -251,7 +251,7 @@ The agent reviews each DES-NNN through the OWASP Top 10 + CWE lens and flags:
 **Triage:**
 - Findings emitted as RVW-NNN with `perspective: security-auditor` and tag `[DESIGN-SECURITY]`.
 - **HIGH** findings block Persist: the user must amend the DES-NNN or create a compensating DEC-NNN acknowledging the risk with a mitigation plan.
-- **MEDIUM** findings trigger a Gate: *Amend the design* / *Accept with DEC-NNN justification* / *Defer to implementation review*.
+- **MEDIUM** findings trigger a Gate: **Amend the design** (default) / **Accept with DEC-NNN justification** / **Defer to implementation review** / **Discuss**.
 - **LOW** findings are informational and appended to `docs/sprints/sprint-{NN}/design.md` under `## Security Notes` for visibility at PRODUCE and REVIEW time.
 
 **Rationale:** architectural security flaws (e.g., session-token storage scheme, auth boundary placement, crypto algorithm choice) are far cheaper to fix at design than at code-review. This pass front-loads AI-integrity per spec §P15 + §P16 and mirrors the architect checklist consultation at Step 5 (both are design-time audits, one structural, one security-focused).

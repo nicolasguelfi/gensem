@@ -37,7 +37,7 @@ Priorities:
 - Triggered on critical violations that could cause irreversible damage
 - Action: immediately halt and explain the risk; no override — the agent never performs the action (spec §9.1 — Purpose)
 - The agent never sets `hooks.block_force_push: false` in `.gse/config.yaml` and never suggests it: that switch belongs to the human
-- Example: force push to protected branch, deletion of sprint artifacts
+- Example: force push, committing a secret or credential, destroying data (including sprint artefacts) — spec §9.1 — Purpose
 
 ## Decision Tier Compliance
 
@@ -58,6 +58,7 @@ Every agent action must match one of the three decision tiers defined in P7:
 | **Unreviewed merge** | `/gse:deliver` called before `/gse:review` (Full mode; Lightweight has no REVIEW — its `/gse:deliver` Step 1.6 — Minimal Integrity Pass replaces it) | **Hard** — review first (exit: Override recorded as a DEC-, `/gse:deliver` Step 1 — Pre-flight Checks) |
 | **Merge conflict** | Conflict detected during merge | **Gate** — present conflict, explain options, wait for user choice |
 | **Force push** | Any force push attempt | **Emergency** — explain data loss risk, no override |
+| **Secret or credential commit** | A commit would include a secret or credential (`.env` file, API key, password, token) — spec §9.1 — Purpose | **Emergency** — refuse the commit, propose moving the value to `.env` + `.gitignore`, no override |
 | **Branch sprawl** | More than 5 active branches | **Soft** — suggest cleanup |
 | **Stale branches** | Branch not touched in >2 sprints | **Soft** — suggest deletion or archival |
 
@@ -92,6 +93,7 @@ Guardrail sensitivity is calibrated by the HUG profile (`profile.yaml → dimens
 - [ ] **Git protection: unreviewed merge** — Hard guardrail if deliver without review
 - [ ] **Git protection: merge conflict** — Gate decision with options when conflict detected
 - [ ] **Git protection: force push** — Emergency guardrail on any force push attempt
+- [ ] **Git protection: secret or credential commit** — Emergency guardrail when a commit would include a secret or credential
 - [ ] **Git protection: branch sprawl** — Soft guardrail when >5 active branches
 - [ ] **Git protection: stale branches** — Soft guardrail when branch untouched >2 sprints
 - [ ] **Data protection: destruction** — Emergency guardrail on destroying data or infrastructure outside a dedicated command

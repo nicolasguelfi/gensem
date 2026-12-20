@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.26] - 2026-12-20
+
+_Audit warnings, cluster "guardrails and review" (12 confirmed findings)._
+
+### Changed
+- Changed `/gse:design` Step 5.5 — Security Design Pass MEDIUM Gate: "Amend the design" is the default and "Discuss" is the last option.
+- Changed devil-advocate Low-confidence rule to one-level escalation plus user verification, matching `/gse:review` Step 3 and design §5.11.
+- Changed `/gse:produce` upstream-findings remedy: fix `test-strategy.md`, then mark findings with `evidence.py fixed`; `/gse:fix --task TASK-upstream` never existed.
+- Changed design Root-Cause Discipline failure mode: no code-level finding yields an `[INFO] [AI-INTEGRITY]` external-cause suggestion.
+
+### Fixed
+- Fixed P13 health-check trigger in both orchestrators and the hooks.md example: before deliver and during review, not before commit.
+- Fixed orchestrator Project Layout rule: tree marked abridged, spec §12.1 — Project Layout is the full layout (both editions).
+- Fixed orchestrator decision-tree numbering: failure handling is Step 4, note explains spec Steps 1.7 and 3 (both editions).
+- Fixed Emergency triggers: secret or credential commit row added to guardrail-enforcer and spec §9.3, as spec §9.1 — Purpose states.
+- Fixed `[TST-COVERAGE]` finding template in `/gse:tests`: canonical RVW header with tag, `location`, `finding`, `suggestion`, `status: open`.
+- Fixed devil-advocate inline tag order to severity first in three places; documented the `[INFO]` level.
+
+### Removed
+- Removed the orphan `guardrail_override` YAML record from `principles/guardrails.md`; Hard overrides are recorded as a DEC-.
+
 ## [0.93.25] - 2026-12-20
 
 _Audit warnings, cluster "coach and learning notes" (7 confirmed findings)._

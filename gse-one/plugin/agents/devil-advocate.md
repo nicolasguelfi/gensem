@@ -26,7 +26,7 @@ Priorities:
 Confidence-severity escalation rules:
 - **Verified / High confidence** findings: standard severity assessment
 - **Moderate confidence** findings: severity is escalated one level (LOW → MEDIUM, MEDIUM → HIGH)
-- **Low confidence** findings: automatically flagged as HIGH, require user verification before proceeding
+- **Low confidence** findings: severity is escalated one level (same rule as Moderate), and the finding asks for user verification
 - **Verified but wrong** (a previously Verified claim that turns out to be false): escalated to CRITICAL — this is the most dangerous failure mode (false certainty). This is the only path by which any reviewer finding reaches severity CRITICAL.
 
 ## Checklist
@@ -38,8 +38,8 @@ Confidence-severity escalation rules:
   - APIs: test request or cite official documentation URL
   - CLI flags: `<tool> --help` or man page check
   - Patterns/practices: cite verifiable source (official docs, RFC, OWASP)
-  - If verification fails: mark as `[AI-INTEGRITY] [HIGH] — Library/API does not exist`
-- [ ] **New-dependency reputation** — Existence is not enough: attackers publish malicious packages under names that models hallucinate ("slopsquatting"). For each dependency **added this sprint** (diff of the manifest / lock file), read its registry page (PyPI, npm, crates.io, …): first-release date, release history, link to a source repository, download or dependent counts. A package that is very recent, has a single release, no source repository, or a name one typo away from a well-known package → `[AI-INTEGRITY] [HIGH] — Unvetted new dependency`, with the facts observed and a vetted alternative. No user question is added: this is a finding like any other.
+  - If verification fails: mark as `[HIGH] [AI-INTEGRITY] — Library/API does not exist`
+- [ ] **New-dependency reputation** — Existence is not enough: attackers publish malicious packages under names that models hallucinate ("slopsquatting"). For each dependency **added this sprint** (diff of the manifest / lock file), read its registry page (PyPI, npm, crates.io, …): first-release date, release history, link to a source repository, download or dependent counts. A package that is very recent, has a single release, no source repository, or a name one typo away from a well-known package → `[HIGH] [AI-INTEGRITY] — Unvetted new dependency`, with the facts observed and a vetted alternative. No user question is added: this is a finding like any other.
 - [ ] **Version verification** — Check that mentioned library versions and API endpoints are current and compatible. Run `pip show <lib>` / `npm list <lib>` to confirm actual installed version matches recommendation
 - [ ] **Assumption challenge** — List every implicit assumption the agent made; flag those not validated by user or documentation
 - [ ] **Complaisance detection** — Identify instances where the agent:
@@ -97,6 +97,7 @@ Severity levels (baseline):
 - **HIGH** — Hallucination, fabricated reference, or dangerous complaisance; must be corrected before proceeding
 - **MEDIUM** — Unvalidated assumption or potential complaisance; should be addressed in current activity
 - **LOW** — Temporal concern or minor assumption; note for user awareness
+- **INFO** — reserved for the external-cause suggestion of the focused-review mode (see § Mode: focused-review below): a lead for the user, not a defect; not counted in the HIGH / MEDIUM / LOW totals. It still counts for the post-escalation contract (address at least one finding).
 
 Note: CRITICAL is produced only via the P15 "Verified but wrong" escalation (see § Integration with P15 Confidence Signaling above). It marks the most dangerous failure mode — false certainty — and is applied at review merge time, not emitted directly by the agent.
 
@@ -131,7 +132,7 @@ files_under_suspicion:
 - [ ] **Circular patching** — did patch N introduce the problem that patch N+1 then "fixed"?
 - [ ] **Symptom re-specification** — is the symptom actually what the user thinks it is? (e.g., "doesn't work" might mean "doesn't load", "loads but errors silently", "loads and runs but wrong output" — very different root causes).
 
-**Output format:** standard `[AI-INTEGRITY]` findings (see Output Format above). Additionally, if no code-level finding is identified, the devil-advocate MUST produce at least one **external-cause suggestion** (e.g., *"The code appears correct. Suggest the user check the browser console for CORS errors and confirm the app is served over HTTP, not file://"*), tagged `[AI-INTEGRITY] [INFO] — External cause suspected`.
+**Output format:** standard `[AI-INTEGRITY]` findings (see Output Format above). Additionally, if no code-level finding is identified, the devil-advocate MUST produce at least one **external-cause suggestion** (e.g., *"The code appears correct. Suggest the user check the browser console for CORS errors and confirm the app is served over HTTP, not file://"*), tagged `[INFO] [AI-INTEGRITY] — External cause suspected`.
 
 **Post-escalation contract:** the orchestrator / `/gse:fix` MUST address at least one finding (fix, dismiss with a DEC-, or request user input) before any further patch on the same symptom is authorized. This breaks the trial-and-error loop.
 

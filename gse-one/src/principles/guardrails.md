@@ -77,15 +77,7 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
 
 6. **Emergency guardrails are immutable** — Regardless of expertise level, Emergency guardrails ALWAYS trigger with full explanation. An expert is just as capable of accidentally force-pushing to main as a beginner. The consequences are identical.
 
-7. **Guardrail override logging** — Every guardrail override (Soft or Hard) is logged:
-   ```yaml
-   guardrail_override:
-     level: hard
-     condition: "commit directly to main"
-     user_rationale: "Hotfix for production, will backport to branch after"
-     sprint: 5
-     timestamp: 2026-02-10T14:32:00
-   ```
+7. **Guardrail override recording** — Every Hard override is recorded as a DEC- naming the guardrail (spec §9.1 — Purpose; format in `plugin/templates/decisions.md`). A Soft guardrail is a warning: nothing is recorded.
 
 
 ## Examples

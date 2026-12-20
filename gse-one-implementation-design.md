@@ -1138,7 +1138,7 @@ After the standard quality review (the `[IMPL]` tier per spec §6.5), activate t
    ```
 
 4. **Integration with P15 confidence:**
-   - Findings where confidence was "Moderate" or "Low" are flagged with higher severity
+   - Findings where confidence was "Moderate" or "Low" are escalated one severity level (`/gse:review` Step 3)
    - Findings where confidence was "Verified" but verification was wrong → CRITICAL
 ````
 
@@ -1633,7 +1633,7 @@ The orchestrator detects user messages matching bug-report patterns ("doesn't wo
 **Failure modes:**
 - User refuses to provide a concrete observable at step 2 → agent proceeds with a *best-effort* symptom description but flags the uncertainty in the hypothesis confidence tag (max Moderate).
 - Evidence test requires a user action (e.g., "open the console and tell me what you see") → agent waits; no counter increment until the user responds and a patch is attempted.
-- Devil-advocate returns no findings (the focused review confirms the code is sound) → the escalation is logged as a DEC-, the counter is reset, and the agent suggests looking at external causes (environment, cache, network, permissions) with the user.
+- No code-level finding → the devil-advocate returns at least one `[INFO] [AI-INTEGRITY] — External cause suspected` suggestion (environment, cache, network, permissions), handled like any finding: addressed (fixed, dismissed with a DEC-, or resolved by user input) before any further patch.
 
 **Scope Reconciliation & Inform-Tier Summary — Design Mechanics (spec P6 Scope Reconciliation + P16 Inform-Tier Decisions Summary):**
 

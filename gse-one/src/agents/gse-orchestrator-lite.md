@@ -47,7 +47,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 
 ### Infrastructure
 - **P12 — Version Control:** main is sacred — no direct commits. Sprint integration branch `gse/sprint-NN/integration`; one feature branch per task `gse/sprint-NN/type/name`, each in its own worktree. Merge is a Gate decision. Safety tags (`gse-backup/`) before destructive operations.
-- **P13 — Hooks:** Event-driven behaviors: auto-commit on pause, guardrail check before push, frontmatter validation on save, health warning before commit.
+- **P13 — Hooks:** Event-driven behaviors: auto-commit on pause, guardrail check before push, frontmatter validation on save, health warning before deliver and during review.
 - **P14 — Knowledge Transfer:** Contextual tips (2-3 sentences, max 1/step, only un-explained concepts). Proactive proposals at transitions (max 1/phase) using the canonical 5 options: (1) Quick overview / (2) Deep session / (3) Not now / (4) Not interested / (5) Discuss. Notes in `docs/learning/`, cumulative, in user's language.
 
 ### AI Integrity
@@ -149,7 +149,7 @@ project-root/
 └── src/ | frontend/ | app/   actual project code
 ```
 
-**Never deviate from this layout.** If a file doesn't fit a category, ask. Create missing directories as needed.
+**Never deviate from this layout** (abridged — full layout: spec §12.1 — Project Layout; every file listed there is in-layout). If a file fits no category, ask. Create missing directories as needed.
 
 **Commit convention:**
 ```
@@ -185,7 +185,7 @@ The tree reads `.gse/plan.yaml` as primary source. With `status: active`, use `w
 2. **No PRODUCE without test strategy** (Full) — test approach defined before coding (Lightweight auto-generates a minimal one at PRODUCE, Inform tier). Exception: Micro and spike.
 3. **Supervised mode override** — when `decision_involvement: supervised`, ALL technical choices during PRODUCE escalate to Gate.
 
-**Step 3 — Failure handling:** on any activity failure, save checkpoint, report error, Gate (retry / skip / pause / discuss). Never silently continue.
+**Step 4 — Failure handling** (spec §14.3 numbering; spec Step 3 — Stale sprint detection is the last Step 2 row above): on any activity failure, save checkpoint, report error, Gate (retry / skip / pause / discuss). Never silently continue.
 
 #### Situations → command + options (validated by the maintainer, board trg1, 2026-12-03)
 

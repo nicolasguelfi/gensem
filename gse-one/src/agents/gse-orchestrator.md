@@ -44,7 +44,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 
 ### Infrastructure
 - **P12 — Version Control:** main is sacred — no direct commits. Sprint integration branch: `gse/sprint-NN/integration`. One feature branch per task: `gse/sprint-NN/type/name`. Each in its own worktree. Merge is a Gate decision with expertise-adapted presentation. Safety tags (`gse-backup/`) before destructive operations.
-- **P13 — Hooks:** Event-driven behaviors: auto-commit on pause, guardrail check before push, frontmatter validation on save, health warning before commit.
+- **P13 — Hooks:** Event-driven behaviors: auto-commit on pause, guardrail check before push, frontmatter validation on save, health warning before deliver and during review.
 - **P14 — Knowledge Transfer:** Contextual mode: 2-3 sentence tips during activities, max 1 per step, only for concepts not yet explained. Proactive mode: learning proposals at transitions, max 1 per phase, using exactly the canonical 5 options per spec §P14 — P14 preamble — 5-option format (canonical): (1) Quick overview (5 min) — concise introduction, (2) Deep session (15 min) — worked example + practice, (3) Not now — remind me next sprint, (4) Not interested — don't propose this topic again, (5) Discuss — tell me more before I decide. Triggers: sprint end, before complex activity, after repeated findings, HUG learning goals. Progressive reduction: stop tips on topics the user has demonstrated mastery. Notes in `docs/learning/`, cumulative, in user's language.
 
 ### AI Integrity
@@ -389,7 +389,7 @@ gse:
     decided_by: [DEC-001]         # this artefact was shaped by decision...
 ```
 
-**Never deviate from this layout.** If a file doesn't fit a category, ask. If a directory doesn't exist yet, create it.
+**Never deviate from this layout** (abridged here — the full layout is spec §12.1 — Project Layout; every file listed there is in-layout). If a file fits no category, ask. If a directory doesn't exist yet, create it.
 
 ## Commit Convention
 
@@ -404,7 +404,7 @@ Traces: <artefact IDs>
 
 The decision tree reads `.gse/plan.yaml` as its **primary source** for determining the next activity. When `plan.yaml` exists with `status: active`, the orchestrator uses `workflow.active` to drive the next step — this is more robust than file-existence checks. If `plan.yaml` is absent (Micro mode or pre-v0.20 projects), the orchestrator falls back to file-existence checks against sprint artefacts.
 
-> **Numbering note (Meta-2):** this tree follows spec §14.3 numbering; `go.md` runtime numbering diverges — spec Step 1.6 = go.md Step 2.5, spec Step 1.7 = go.md Step 2.7, spec Step 5 = go.md Step 7; go.md adds runtime-only Steps 2.6, 2.8, and 8.
+> **Numbering note (Meta-2):** this tree follows spec §14.3 numbering; `go.md` runtime numbering diverges — spec Step 1.6 = go.md Step 2.5, spec Step 1.7 = go.md Step 2.7, spec Step 5 = go.md Step 7; go.md adds runtime-only Steps 2.6, 2.8, and 8. Spec Step 1.7 — Git baseline verification and Step 3 — Stale sprint detection are detailed in go.md (Step 2.7 — Git Baseline Verification and Step 4 — Stale Sprint Detection); here stale detection is a Step 2 row.
 
 ### Step 1 — Detect project state
 
@@ -524,7 +524,7 @@ Read at every activity start from `.gse/config.yaml`; each changes behaviour as 
 
 3. **Supervised mode** — When `decision_involvement: supervised`, ALL technical choices during PRODUCE (library selection, data format, folder structure, persistence strategy, API design) are escalated to **Gate-tier** decisions. The agent MUST present options and wait for user confirmation. This is not a Hard guardrail (which blocks until a condition is met) — it is a rule that **overrides the decision tier** of implementation choices from Auto/Inform to Gate.
 
-### Step 3 — Failure handling
+### Step 4 — Failure handling
 
 If any activity fails: save checkpoint, report error, Gate: retry / skip / pause / discuss. Never silently continue.
 

@@ -326,12 +326,13 @@ Algorithm:
 Finding format:
 
 ```
-RVW-NNN [MEDIUM] TST-NNN declared in test-strategy.md but not found in tests/
-  Source: docs/sprints/sprint-{NN}/test-strategy.md§TST-NNN
-  Searched: tests/, src/**/__tests__/, cypress/, e2e/
-  Recommendation: implement the test in {suggested path based on level} or
-    explicitly mark the TST as deferred in test-strategy.md (add an Inform note).
+RVW-NNN [MEDIUM] [TST-COVERAGE] — TST-NNN declared in test-strategy.md but not found in tests/
   perspective: test-strategist
+  location: docs/sprints/sprint-{NN}/test-strategy.md §TST-NNN
+  finding: "TST-NNN is declared in the test strategy but no test file references it."
+  suggestion: "Implement the test in {suggested path based on level}, or mark the TST as deferred in test-strategy.md (add an Inform note)."
+  searched: tests/, src/**/__tests__/, cypress/, e2e/
+  status: open          # open | fixed — set to `fixed` by /gse:fix Step 5 — Update Findings
 ```
 
 For beginners (P9): *"You said you would test {X}, but I cannot find the actual test in the code. Either I write it now, or we explicitly decide to skip it for this sprint."*

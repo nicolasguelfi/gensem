@@ -69,7 +69,7 @@ Hooks are not optional conveniences; they are the enforcement mechanism for the 
      - Test coverage (any modified source files without corresponding test changes?)
    - Output format:
      ```
-     [HEALTH] Commit check:
+     [HEALTH] Pre-deliver check:
      - Complexity: 10/12 pts (83%) — approaching budget limit
      - Trace links: consistent
      - Orphan files: 1 found (scripts/deploy.sh)

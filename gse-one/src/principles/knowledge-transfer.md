@@ -88,21 +88,24 @@ Knowledge transfer is cumulative and tracked. The agent maintains learning notes
    - Includes a **Quick Reference Card** at the end — a condensed cheat sheet for later glancing
    - Includes practical examples from the current project (not generic)
 
-5. **Competency map** — The agent maintains a competency map in the HUG profile:
+5. **Competency map** — The agent maintains a competency map in the HUG profile (`.gse/profile.yaml → competency_map.topics`, authoritative format in `plugin/templates/profile.yaml`):
    ```yaml
-   competencies:
-     git_basics:
-       level: intermediate    # beginner | intermediate | advanced
-       last_assessed: sprint-04
-       evidence: "Successfully manages branches, resolves simple conflicts"
-     testing:
-       level: beginner
-       last_assessed: sprint-03
-       evidence: "Wrote first test in Sprint 03 with guidance"
-     architecture:
-       level: beginner
-       last_assessed: sprint-02
-       evidence: "Followed provided patterns, has not designed independently"
+   competency_map:
+     topics:
+       git-branching:
+         level: practiced       # not-seen | mentioned | explained | practiced
+         last_session: "2026-04-10"
+         mode: deep             # contextual | quick | deep
+         note: LRN-001
+       testing-strategies:
+         level: explained
+         last_session: "2026-03-20"
+         mode: quick
+         note: LRN-002
+       api-versioning:
+         level: mentioned       # met in a contextual tip, no full session yet
+         last_session: "2026-03-02"
+         mode: contextual
    ```
 
 6. **Contextual tip aggregation** — Contextual micro-explanations (2-3 sentences during activities) are **not** saved individually. Instead, they are **aggregated into a single learning note per topic at the end of the sprint** (during `/gse:compound`, Axe 3). This avoids file sprawl while preserving all knowledge.
@@ -114,7 +117,7 @@ Knowledge transfer is cumulative and tracked. The agent maintains learning notes
    - `/gse:learn --roadmap` — competency map: learned, gaps, recommendations
    - During any activity, the agent can reference: "See your note on testing strategies (`docs/learning/LRN-{NNN}-testing-strategies.md`)"
 
-8. **Progressive reduction** — As a competency moves from beginner to intermediate to advanced, the agent:
+8. **Progressive reduction** — As a topic moves from `mentioned` to `explained` to `practiced`, the agent:
    - Reduces contextual tips for that topic
    - Shifts proactive proposals to more advanced subtopics
    - Uses more technical language (P9 adaptation)

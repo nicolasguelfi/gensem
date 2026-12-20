@@ -682,7 +682,7 @@ Consultation mode — read and display, no session.
    - Application to the user's actual project (reference real files, branches, artefacts)
    - Practice exercise (deep mode only) — a small task in the project context
    - Quick reference card at the end
-5. Save/update learning note in `docs/learning/LRN-{NNN}-<topic-slug>.md` (per learn.md Step 4 — Save Learning Note)
+5. Save/update learning note in `docs/learning/LRN-{NNN}-<topic-slug>.md` (per learn.md Step 4 — Save Learning Note); on update, set the note's `sprint:` to the current sprint
 6. Update competency_map in profile
 
 ### If proactive (agent-initiated)
@@ -2417,20 +2417,21 @@ On `coach: propose` (pedagogy), the orchestrator presents the 5-option P14 Gate.
 | `workflow_observations[]` | `.gse/status.yaml` | sprint_velocity, workflow_health, quality_trends, engagement_pattern, process_deviation, sustainability | **Persistent** — cross-sprint ledger for trending. Axes like `quality_trends`, `sprint_velocity`, `sustainability` depend on history across ≥ 3 sprints. Individual observations may be summarized (not purged) at `/gse:compound`. |
 | Coaching recipes | `gse-one/plugin/agents/coach.md` Recipes section | All axes (tagged `for: pedagogy \| workflow \| both`) | **Edit destination:** the installed `coach.md` copy resolved through the registry (all 5 platforms — see CLAUDE.md Tool architecture per-mode registry table) OR the shipped template (shared defaults) |
 
-*Recipe scope note:* in machine mode the installed `coach.md` is shared across all projects on the machine; only project-mode installs give a per-project copy.
+*Recipe scope note:* in machine mode the installed `coach.md` is shared across all projects on the machine; only project-mode installs give a per-project copy. A reinstall or upgrade replaces the installed file — keep a copy of added recipes.
 
 **Coaching recipes — dual maintenance:**
 
-1. **User-edit path:** user manually edits the project-local `coach.md` copy to add project-specific observation strategies (e.g., "prefer code examples in TypeScript" for the pedagogy axis, "treat >2h sessions as fatigue signal" for sustainability).
-2. **Agent auto-update path:** during `/gse:compound` Axe 3, if the coach observes that a specific presentation or observation strategy worked well (or poorly), it proposes a new recipe or update to the user via Gate. Approved updates are written to the same project-local file. Recipes are tagged `for: pedagogy | workflow | both` so curation remains scoped.
+1. **User-edit path:** user manually edits the installed `coach.md` copy to add project-specific observation strategies (e.g., "prefer code examples in TypeScript" for the pedagogy axis, "treat >2h sessions as fatigue signal" for sustainability).
+2. **Agent auto-update path:** during `/gse:compound` Axe 3, if the coach observes that a specific presentation or observation strategy worked well (or poorly), it proposes a new recipe or update to the user via Gate. Approved updates are written to the same installed file. Recipes are tagged `for: pedagogy | workflow | both` so curation remains scoped.
 
 **Anti-spam architecture:**
 
 - Sprint cap (`coach.max_preambles_per_sprint`) — hard budget for pedagogy preambles per sprint
+- Pedagogy axis: at most 1 preamble per activity (spec §P14 — Knowledge Transfer (Coaching), Proactive mode)
 - Per-invocation cap (`coach.max_advice_per_check`) — hard cap on workflow `advise` blocks returned per invocation (default 3)
 - Per-topic permanent suppress (pedagogy: `not-interested` response)
 - Per-topic sprint-scope suppress (pedagogy: `not-now` response — no re-proposal of that topic until the next sprint)
-- LRN deduplication (pedagogy: if LRN exists on the topic, don't re-propose unless user requests refresh)
+- LRN deduplication (pedagogy: if LRN exists on the topic, or the topic is at `explained` or `practiced` in `competency_map.topics`, don't re-propose unless user requests refresh)
 - Drift-signal debouncing (profile calibration: require N consistent observations before proposing `/gse:hug --update`, to avoid over-reacting to a single off-day)
 - Empty-goals skip: pedagogy axis never invoked if `learning_goals` is empty AND `proactive_gap_detection: false`
 - Per-axis disable: any axis with `config.yaml → coach.axes.<axis>: false` is never invoked

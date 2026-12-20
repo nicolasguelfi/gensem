@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.25] - 2026-12-20
+
+_Audit warnings, cluster "coach and learning notes" (7 confirmed findings)._
+
+### Changed
+- Changed spec §P14 ownership map: the orchestrator triggers contextual tips and applies the cap; the coach arbitrates only tip-versus-preamble conflicts.
+- Changed coach pedagogy inputs to read `competency_map.topics` and `expertise_domains`; topics at `explained` or `practiced` are no longer re-proposed.
+- Changed `/gse:compound` Axe 3 to set `level: practiced` for topics applied successfully during the sprint.
+- Changed learning-note staleness to rely on the note's `sprint:` field, refreshed whenever a note is enriched.
+
+### Fixed
+- Fixed coach agent claiming it writes LRN- notes: accepted preambles go to `/gse:learn`, which writes the note and the competency map.
+- Fixed missing "at most 1 preamble per activity" safeguard in the coach agent and design §5.17 anti-spam list.
+- Fixed `/gse:integrate` Axe 3 writing `last_practiced`, outside the `competency_map` schema; it uses `level`, `last_session`, `mode`, `note`.
+- Fixed P14 principle file showing a second competency-map schema (`competencies:` with beginner/intermediate/advanced levels).
+- Fixed coach recipe location: installed `coach.md` via the registry, shared in machine mode, replaced by a reinstall or upgrade.
+- Fixed `/gse:learn --roadmap` vocabulary to use the competency level enum.
+
 ## [0.93.24] - 2026-12-20
 
 _Audit warnings, cluster "sprint life cycle" (10 confirmed findings)._

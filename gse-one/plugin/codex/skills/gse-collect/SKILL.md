@@ -69,7 +69,7 @@ For each sprint directory in `docs/sprints/`:
 
 List all files in `docs/learning/`:
 - Count by topic and mode (quick/deep)
-- Identify stale notes (not updated in > 5 sprints)
+- Identify stale notes (`sprint:` in the frontmatter more than 5 sprints back)
 
 #### Step 4 — Git State
 

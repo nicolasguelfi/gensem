@@ -1006,7 +1006,7 @@ Four entry points can propose learning content; without an explicit authority ru
 
 | Entry point | Owner | Scope |
 |---|---|---|
-| P14 contextual mode (2-3 sentence tips during activities) | **P14 contract** (this section) for content rules; **coach.md** for trigger/anti-spam arbitration | At most 1 tip per step, only unexplained concepts |
+| P14 contextual mode (2-3 sentence tips during activities) | **P14 contract** (this section) for content rules; the **orchestrator** triggers tips inline and applies the cap; **coach.md** arbitrates only when a tip competes with a preamble in the same turn | At most 1 tip per step, only unexplained concepts |
 | P14 proactive mode (learning preambles at transitions) | **coach.md** (pedagogy axis) — runtime authority for WHEN; P14 for the canonical 5-option format | Respects `learning_preambles[]` history (`not-now`, `not-interested`) |
 | `/gse:learn` (user-initiated, reactive + proactive modes) | **learn.md** — user path, never blocked by anti-spam (explicit request overrides arbitration) | Produces learning notes in `docs/learning/` |
 | Coach axis 1 (pedagogy observation) | **coach.md** — sole writer of `detected_gaps[]` and preamble ledgers | Feeds proposals into the P14 proactive path; never emits directly |

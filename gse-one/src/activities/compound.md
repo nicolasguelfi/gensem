@@ -215,8 +215,8 @@ Feed the user's learning journey:
    - Concepts that required explanation during the sprint
    - Skills demonstrated (evidence of growth)
 
-2. **Update competency map** — In `profile.yaml`, adjust competency assessments:
-   - Increase confidence for skills practiced successfully
+2. **Update competency map** — In `profile.yaml → competency_map.topics`, adjust the topic entries:
+   - Set `level: practiced` (and `last_session`) for topics the user applied successfully this sprint
    - Identify gaps revealed by sprint challenges
    - Suggest next learning targets
 

@@ -3,7 +3,7 @@ id: LRN-                               # e.g., LRN-003 (project-unique, auto-inc
 artefact_type: learning
 title: ""                              # e.g., "Git branching — how your project uses branches"
 topic: ""                              # e.g., git-branching (short slug for the filename)
-sprint: 1                              # numeric sprint number
+sprint: 1                              # numeric sprint number — sprint of creation, then of the last enrichment
 status: done                           # draft | done
 mode: ""                               # contextual | quick | deep
 trigger: ""                            # reactive | proactive | contextual

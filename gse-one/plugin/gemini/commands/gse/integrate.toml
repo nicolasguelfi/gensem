@@ -89,11 +89,12 @@ Route competency learnings into persistent storage:
 1. **Learning notes** — Write or append to `docs/learning/` directory:
    - One file per topic area (e.g., `docs/learning/LRN-{NNN}-python-patterns.md`, `docs/learning/LRN-{NNN}-testing-strategies.md`)
    - Each note includes: date, sprint context, concept, practical example
+   - When appending to an existing note, set its `sprint:` to the current sprint (see `/gse:learn` Step 4 — Save Learning Note)
 
-2. **Competency map** — Update `profile.yaml` competency section:
-   - Adjust skill levels based on sprint evidence
-   - Add new skills discovered during the sprint
-   - Update `last_practiced` timestamps
+2. **Competency map** — Update `profile.yaml → competency_map.topics.<slug>` (fields `level`, `last_session`, `mode`, `note` — authoritative format in `plugin/templates/profile.yaml`):
+   - Adjust `level` based on sprint evidence (`practiced` for topics the user applied successfully)
+   - Add an entry for each new topic met during the sprint
+   - Update `last_session`, and set `note` to the LRN-NNN id when a note exists
 
 3. **Learning suggestions** — If proactive LEARN proposals were generated in compound:
    - Persist accepted proposals as learning goals in `profile.yaml`

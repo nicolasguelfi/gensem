@@ -31,7 +31,7 @@ Priorities:
 
 | # | Axis | Signal source | Output type | Invocation point |
 |---|------|---------------|-------------|------------------|
-| 1 | **Pedagogy** | `profile.yaml → dimensions.learning_goals` + current activity context + `docs/learning/LRN-*` history + inferred-gap signals (repeated questions, hesitations, explicit confusion, shotgun-fix correlation with P16 root-cause counter) | 5-option P14 preamble (Quick overview / Deep session / Not now / Not interested / Discuss) | Activity start (when `learning_goals` non-empty + cap not exhausted), detected inferred-gap threshold |
+| 1 | **Pedagogy** | `profile.yaml → dimensions.learning_goals` + `profile.yaml → competency_map.topics` (level per topic) + `profile.yaml → expertise_domains` (depth calibration) + current activity context + `docs/learning/LRN-*` history + inferred-gap signals (repeated questions, hesitations, explicit confusion, shotgun-fix correlation with P16 root-cause counter) | 5-option P14 preamble (Quick overview / Deep session / Not now / Not interested / Discuss) | Activity start (when `learning_goals` non-empty + cap not exhausted), detected inferred-gap threshold |
 | 2 | **Profile calibration** | Per-dimension drift signals: repeated user requests for simpler/longer explanations, mismatched vocabulary, repeated *"go ahead / you decide"* or *"wait, let me think"*, emoji preference mismatches, etc. | Inform advice: *"Your X preference seems miscalibrated — consider `/gse:hug --update`"* | On threshold (default 3 signals on same dimension), at `/gse:go` after recovery |
 | 3 | **Sprint velocity** | Estimated vs consumed complexity points across the last N sprints (from `activity_history`, `plan-summary.md`, `backlog.yaml`) | Inform advice: *"Stable at X pts / sprint for 3 sprints — current plan is Y pts, consider adjusting"* | At `/gse:plan --strategic` (sprint promotion), at `/gse:compound` Axe 2 |
 | 4 | **Workflow health** | Activity skip patterns in `plan.yaml.workflow.skipped`, activity re-runs, non-standard sequences | Inform advice: *"DESIGN skipped in 2 of last 3 sprints — is this deliberate?"* | At `/gse:go` after recovery, at sprint promotion, at `/gse:compound` Axe 2 |
@@ -67,10 +67,10 @@ The orchestrator invokes the coach at these moments:
 
 Contextual evaluation (not a lookup):
 
-1. Gather inputs: activity context, `learning_goals`, existing LRN, `learning_preambles[]` (from status.yaml), friction signals.
+1. Gather inputs: activity context, `learning_goals`, `profile.yaml → competency_map.topics` (level per topic), `profile.yaml → expertise_domains`, existing LRN, `learning_preambles[]` (from status.yaml), friction signals.
 2. Evaluate: is there non-trivial overlap between a learning goal (explicit or inferred) and what this activity will exercise?
-3. Short-circuit conditions (skip silently): topic already covered (LRN exists), previously `not-interested`, `not-now` for this topic in the current sprint, sprint cap reached, axis disabled.
-4. Otherwise: formulate a **precise topic** (not "testing" but "property-based testing, specifically relevant to the state invariants in your design") and propose a 5-option P14 preamble.
+3. Short-circuit conditions (skip silently): topic already covered (LRN exists, or the topic is already at `explained` or `practiced` in `competency_map.topics`), previously `not-interested`, `not-now` for this topic in the current sprint, a preamble already offered in this activity, sprint cap reached, axis disabled.
+4. Otherwise: formulate a **precise topic** (not "testing" but "property-based testing, specifically relevant to the state invariants in your design") and propose a 5-option P14 preamble. Calibrate `suggested_depth` and vocabulary on `expertise_domains.<domain>` when the topic's domain has an entry, else on `dimensions.it_expertise`.
 
 ### For workflow axes (axes 2-8)
 
@@ -109,7 +109,7 @@ matching_goal: "{quote from learning_goals, if explicit}"
 inferred_gap_source: "{description, if inferred}"
 ```
 
-The orchestrator presents the standard 5-option Gate. On acceptance, the coach produces the content and (on Quick/Deep) writes LRN-NNN.
+The orchestrator presents the standard 5-option Gate. On acceptance (Quick/Deep), the orchestrator hands the topic to `/gse:learn` (Reactive workflow), which writes the LRN-NNN note and updates `competency_map`.
 
 ### Workflow axes — advice
 
@@ -132,11 +132,12 @@ Advice messages are presented as Inform-tier — user may act, dismiss, or ignor
 **Authority note:** this agent is the runtime authority for proactive pedagogical triggers and their arbitration — when several entry points (P14 contextual tip, P14 proactive preamble, axis-1 proposal) compete in the same turn, the safeguards below decide. The P14 contract owns content/format rules; an explicit `/gse:learn` request bypasses arbitration entirely. See spec §P14 — Pedagogical ownership map.
 
 - Pedagogy axis: `coach.max_preambles_per_sprint` (default **3**) — hard cap per sprint
+- Pedagogy axis: at most 1 preamble per activity (spec §P14 — Knowledge Transfer (Coaching), Proactive mode)
 - Workflow axes: `coach.max_advice_per_check` (default **3**) — cap per invocation point, not per sprint
 - Per-topic permanent suppress (`not-interested` response on preamble)
 - Per-topic sprint-scope suppress (`not-now` response on preamble — no re-proposal of that topic until the next sprint)
 - Per-dimension suppress after dismissal (profile_calibration axis)
-- LRN deduplication (if LRN exists on topic, don't re-propose unless user requests refresh)
+- LRN deduplication (if LRN exists on topic, or the topic is at `explained` or `practiced` in `competency_map.topics`, don't re-propose unless user requests refresh)
 - Empty-goals skip: if `learning_goals` is empty AND `coach.proactive_gap_detection: false`, the pedagogy axis never proposes proactively — the user must invoke `/gse:learn` manually
 - Axis-level enable/disable via `config.yaml → coach.axes.<axis_name>`
 
@@ -160,7 +161,7 @@ Detected gaps are written to `status.yaml → detected_gaps[]`. At `/gse:compoun
 | `profile_drift_signals{}` | `.gse/status.yaml` | Per-project, reset per-dimension after suggestion is dismissed |
 | `workflow_observations[]` | `.gse/status.yaml` | Per-project, cross-sprint ledger for trending. Raw observations are summarized (not purged) at each sprint close by `/gse:compound` Axe 2 to keep the ledger bounded while preserving historical signal for trend axes (`quality_trends`, `sprint_velocity`, `sustainability` — which need ≥ 3 sprints of history). |
 | Learning notes (LRN-NNN) | `docs/learning/LRN-*.md` | Per-project, durable artefacts with traces |
-| Pedagogical recipes + workflow-advice recipes | `gse-one/plugin/agents/coach.md` Recipes section | Project-local copy editable by user; also auto-updatable via `/gse:compound` Axe 3 |
+| Pedagogical recipes + workflow-advice recipes | The installed `coach.md` (resolved through the registry) — Recipes section | Per-project copy in project mode, shared by all projects in machine mode. Editable by the user; also auto-updatable via `/gse:compound` Axe 3. Replaced by a reinstall or upgrade — keep a copy of added recipes |
 
 ## Coaching recipes (extensible — user AND agent can both contribute)
 

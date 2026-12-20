@@ -8,7 +8,7 @@
 # - Coach agent: pedagogy + profile calibration (reads dimensions.learning_goals,
 #   dimensions.abstraction_capability, expertise_domains, competency_map)
 # - Learn activity: LRN notes (reads competency_map.topics, sets `explained`;
-#   /gse:compound and /gse:integrate Axe 3 set `practiced`)
+#   /gse:integrate Axe 3 sets `practiced`, from the changes /gse:compound records)
 # - Dashboard: display (reads user.name, dimensions.it_expertise)
 
 version: 1                                  # Schema version (for future migration)
@@ -58,7 +58,7 @@ expertise_domains: {}
   # devops: beginner         # user asked what CI/CD means
 
 # Progressive competency tracking — populated by /gse:learn (`explained`), contextual tips
-# (`mentioned`) and /gse:compound + /gse:integrate Axe 3 (`practiced`, from sprint evidence).
+# (`mentioned`) and /gse:integrate Axe 3 (`practiced`, from the sprint evidence /gse:compound records).
 # Tracks which SE concepts have been covered, at what depth, and when.
 # Used by /gse:learn to avoid re-explaining, by contextual tips to fill gaps,
 # and by the coach to skip topics already covered.

@@ -53,11 +53,11 @@ Analyze the sprint for project-level learnings:
 
 2. **Errors and anti-patterns** — Extract lessons from review findings (especially HIGH severity), failed tests, and fix cycles. Document what went wrong and how to prevent recurrence.
 
-3. **Process deviation scan** — Read `docs/sprints/sprint-{NN}/review.md` for findings tagged as process or methodology deviations (e.g., missing branches, missing test reports, skipped steps), AND read `docs/sprints/sprint-{NN}/plan-summary.md` for **scope changes, skipped activities, and coherence alerts** — these are complementary inputs for process deviation analysis. For each deviation (from either source), create an explicit lesson in the Lessons Learned section of `compound.md` with: what the methodology expected, what actually happened, and the corrective action for future sprints. This ensures process issues are never silently ignored — they become documented, reusable lessons.
+3. **Process deviation scan** — Read `docs/sprints/sprint-{NN}/review.md` for findings tagged as process or methodology deviations (e.g., missing branches, missing test reports, skipped steps), AND read `docs/sprints/sprint-{NN}/plan-summary.md` for **scope changes, skipped activities, and coherence alerts** — these are complementary inputs for process deviation analysis. For each deviation (from either source), create an explicit lesson in the **What Could Be Improved** table of `compound.md` (Item / Root Cause / Action) with: what the methodology expected, what actually happened, and the corrective action for future sprints. This ensures process issues are never silently ignored — they become documented, reusable lessons.
 
 4. **Best practices confirmed** — Identify practices that worked well (clean test coverage, good naming, effective decomposition). Reinforce these as project conventions.
 
-5. **Technical debt identified** — Flag shortcuts taken during the sprint that should be addressed in future sprints. Add to backlog pool with `artefact_type: refactor`.
+5. **Technical debt identified** — Flag shortcuts taken during the sprint that should be addressed in future sprints. Record them in the **Technical Debt** table of `compound.md`; `/gse:integrate` Step 1 — Axe 1: Project Integration creates the backlog items (`/gse:compound` does not write them to `.gse/backlog.yaml`).
 
 6. Persist to `docs/sprints/sprint-{NN}/compound.md` — fill the **Axe 1: Project Capitalization** section of the **authoritative template** `plugin/templates/sprint/compound.md` (subsections: What Went Well / What Could Be Improved / Patterns Discovered / Best Practices Confirmed / Learning Notes Generated / Technical Debt). Do not invent an ad-hoc skeleton — the template is the single authority for structure.
 
@@ -129,7 +129,7 @@ into {M} themes. How should I route them?
 
 **If no observations were gathered** (rare, but possible on a smooth sprint) → skip the Gate silently with: *"No methodology observations worth escalating this sprint."*
 
-**If no upstream repository resolves** (resolution order: `config.yaml → github.upstream_repo` → plugin manifest `repository` field → none) **or** if `config.yaml → github.enabled: false` → options 2 and 3 are hidden; only option 1 (local export) is offered.
+**If no upstream repository resolves** (resolution order: `config.yaml → github.upstream_repo` → installed `gse.json → repository` (`cat "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/gse.json"`) → none) **or** if `config.yaml → github.enabled: false` → options 2 and 3 are hidden; only option 1 (local export) is offered.
 
 #### 2.4 — On option 1 or 3 (local export)
 
@@ -217,8 +217,8 @@ Feed the user's learning journey:
    - Concepts that required explanation during the sprint
    - Skills demonstrated (evidence of growth)
 
-2. **Update competency map** — In `profile.yaml → competency_map.topics`, adjust the topic entries:
-   - Set `level: practiced` (and `last_session`) for topics the user applied successfully this sprint
+2. **Record competency map changes** — Record the proposed changes in the **Competency Map Updates** table of `compound.md` (Before / After / Evidence); `/gse:integrate` Step 3 — Axe 3: Competency Integration applies them to `profile.yaml → competency_map.topics` (`/gse:compound` does not write the competency map):
+   - Propose `practiced` for topics the user applied successfully this sprint
    - Identify gaps revealed by sprint challenges
    - Suggest next learning targets
 

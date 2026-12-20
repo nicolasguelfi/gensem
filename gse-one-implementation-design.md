@@ -2125,7 +2125,7 @@ compound:
 
 **Failure modes:**
 
-- `plugin.json` has no `repository` field → options 2/3 are disabled; only local export is offered. Inform note displayed.
+- No upstream repository resolves (`github.upstream_repo` empty and `gse.json` missing or without `repository`) → options 2/3 are hidden; only local export is offered. Inform note displayed.
 - `gh` command not installed or not authenticated → options 2/3 can still be proposed, but ticket creation in `/gse:integrate` will fail at runtime. The agent warns the user before proposing.
 
 **Project Feedback Loop — Design Mechanics (v0.93.18; spec §3.9 — Capitalization, "The project's feedback loop (Axe 1)"):**

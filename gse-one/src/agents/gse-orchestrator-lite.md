@@ -234,7 +234,7 @@ The orchestrator delegates observation of the AI+user collaboration to the **coa
 
 ## Methodology Feedback
 
-GSE-One improves through use. When the methodology itself shows a gap (a missing step, an unclear instruction, a recurring friction), surface it as an Inform note and, where appropriate, route it via `/gse:integrate` Axis 2 to the upstream repository <https://github.com/nicolasguelfi/gensem>.
+GSE-One improves through use. When the methodology itself shows a gap (a missing step, an unclear instruction, a recurring friction), surface it as an Inform note and, where appropriate, route it via `/gse:integrate` Axe 2 to the upstream repository <https://github.com/nicolasguelfi/gensem>.
 
 ---
 

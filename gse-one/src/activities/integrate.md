@@ -19,7 +19,7 @@ Arguments: $ARGUMENTS
 
 > **Vocabulary note (Meta-2).** "Axe 1/2/3" (capitalized) is deliberate corpus-wide vocabulary naming the three **capitalization axes** (project learnings / methodology feedback / competencies) — distinct from the coach's 8 monitoring "axes" (lowercase English). The two systems are never interchangeable; do not "translate" one into the other. Convention documented in CLAUDE.md > Activity path reference conventions area.
 
-**Why standalone:** this activity deliberately stays separate from `/gse:compound` — it must be replayable after the fact (e.g., enable `github.enabled` later and route the pending tickets), support `--dry-run`, and route single axes. See spec §3.9 — Capitalization. (Meta-2 inline note, decision 2026-06-10.)
+**Why standalone:** this activity deliberately stays separate from `/gse:compound` — it must be replayable after the fact (e.g., retry the tickets left in the draft after a partial submission failure), support `--dry-run`, and route single axes. See spec §3.9 — Capitalization. (Meta-2 inline note, decision 2026-06-10.)
 
 ## Prerequisites
 
@@ -93,7 +93,7 @@ Route competency learnings into persistent storage:
    - Each note includes: date, sprint context, concept, practical example
    - When appending to an existing note, set its `sprint:` to the current sprint (see `/gse:learn` Step 4 — Save Learning Note)
 
-2. **Competency map** — Update `profile.yaml → competency_map.topics.<slug>` (fields `level`, `last_session`, `mode`, `note` — authoritative format in `plugin/templates/profile.yaml`):
+2. **Competency map** — Apply the changes recorded in the **Competency Map Updates** table of `compound.md` (`/gse:compound` records them; this step is the only one that writes them): update `profile.yaml → competency_map.topics.<slug>` (fields `level`, `last_session`, `mode`, `note` — authoritative format in `plugin/templates/profile.yaml`):
    - Adjust `level` based on sprint evidence (`practiced` for topics the user applied successfully)
    - Add an entry for each new topic met during the sprint
    - Update `last_session`, and set `note` to the LRN-NNN id when a note exists

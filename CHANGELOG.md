@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.27] - 2026-12-20
+
+_Audit warnings, cluster "capitalization" (5 confirmed findings)._
+
+### Changed
+- Changed `/gse:compound` Axe 1 to record technical debt in the Technical Debt table; `/gse:integrate` Axe 1 alone creates the backlog items.
+- Changed `/gse:compound` Axe 3 to record competency changes in the Competency Map Updates table; `/gse:integrate` Axe 3 alone writes `practiced` (supersedes 0.93.25).
+- Changed spec §3.9 — Capitalization and `/gse:integrate` replay example to the retry of a partly failed ticket submission.
+
+### Fixed
+- Fixed `/gse:compound` Step 2.3 — Closure Gate upstream resolution: installed `gse.json → repository`, not the plugin manifest.
+- Fixed design Axe 2 failure mode naming `plugin.json`: options 2/3 are hidden when neither `github.upstream_repo` nor `gse.json` resolves.
+- Fixed `/gse:compound` process-deviation lessons pointing at a missing "Lessons Learned" section: they go to the What Could Be Improved table.
+- Fixed `profile.yaml` template comments naming two writers of `practiced`, and "Axis 2" in the condensed orchestrator ("Axe 2").
+
+### Removed
+- Removed `artefact_type: refactor` from `/gse:compound`: the value is outside the TASK artefact-type enum.
+
 ## [0.93.26] - 2026-12-20
 
 _Audit warnings, cluster "guardrails and review" (12 confirmed findings)._

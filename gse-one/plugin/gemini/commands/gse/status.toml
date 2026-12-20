@@ -38,6 +38,16 @@ Last:    {last_activity} on {last_activity_timestamp}
 Health:  {health.score}/10
 ```
 
+#### `--compact` flag
+
+If `--compact` is specified, display this single line instead of the block above, then stop (Steps 2 to 7 are skipped):
+
+```
+S{NN} {current_phase} | last: {last_activity} | health {score}/10 | {N} open TASKs | {M} open findings
+```
+
+`{N}` and `{M}` are counted with the TASKs and Findings sourcing rules of Step 6.5 — Open Items. In Micro mode (no health score), leave out the health part.
+
 ### Step 2 — Sprint State
 
 Display current sprint backlog summary:
@@ -58,7 +68,7 @@ Status symbols (full 9-value lifecycle, per `backlog.yaml` — the authoritative
 - `review` — produced, awaiting `/gse:review`
 - `reviewed` — reviewed clean (no HIGH/MEDIUM findings) — ready to merge
 - `fixing` — FIX in progress on review findings
-- `done` — reviewed + fixed (FIX applied) — ready to merge
+- `done` — reviewed + fixed (FIX applied), or produced with `requires_review: false` — ready to merge
 - `delivered` — merged by `/gse:deliver`
 - `deferred` — pushed to a later sprint
 
@@ -199,15 +209,15 @@ OPEN ITEMS
       • {path}    {OK | CHANGED | DIRTY | MISSING | LOST}
 
   Hotfixes / patches applied since last DELIVER
-    git log --since={last_deliver_timestamp} --grep='^fix:' --oneline
+    git log $(git describe --tags --abbrev=0 --match 'v*' main)..main --grep='^fix' --oneline
 ```
 
 Sourcing rules (read-only, deterministic — no inference):
-- **Findings**: parse `docs/sprints/sprint-{NN}/review.md` for RVW-NNN entries with `status` not in `{fixed, accepted-as-is, deferred}`.
+- **Findings**: parse `docs/sprints/sprint-{NN}/review.md` for RVW-NNN entries whose `status` is not `fixed`. A finding kept open by an acceptance DEC- stays listed, with its DEC- id when one cites it.
 - **TASKs**: filter `backlog.yaml` items where `status ∈ {planned, in-progress, review, fixing}` AND `sprint == current_sprint`.
 - **Open Questions**: scan `## Open Questions` blocks in `docs/intent.md`, the current sprint's artefacts, and the seeded files of the next sprint folder when one exists (`status: seeded` — pending questions carried over by `/gse:compound` Step 4.5 — Sprint Consolidation); report entries with `status: pending`. A question carried over keeps its OQ id: list it once.
 - **Worktrees**: cross-reference `git worktree list` with `backlog.yaml` TASK branches (same logic as `--worktrees` flag, but summarised to one line per worktree).
-- **Hotfixes since deliver**: list commit subjects from `main` since the last `v*` tag matching `gse(deliver):*`.
+- **Hotfixes since deliver**: list the commits on `main` since the last `v*` tag whose subject starts with `fix`: `git log $(git describe --tags --abbrev=0 --match 'v*' main)..main --grep='^fix' --oneline`. When no `v*` tag exists, the section is empty.
 
 When all five sections are empty, display: `OPEN ITEMS — none. State is consistent.` This positive confirmation is itself pedagogically valuable: it tells the user there is nothing hidden in the corners.
 

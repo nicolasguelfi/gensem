@@ -213,7 +213,7 @@ For ad-hoc tasks, the "plan" is the task's own description in `backlog.yaml` (th
 
 ### Step 6 — Finalize
 
-1. Update TASK in `backlog.yaml` — the final status depends on `requires_review` (per the status enum: `review` = produced, awaiting `/gse:review`; `done` = reviewed + fixed):
+1. Update TASK in `backlog.yaml` — the final status depends on `requires_review` (per the status enum: `review` = produced, awaiting `/gse:review`; `done` = reviewed + fixed, or produced with `requires_review: false`):
    - If `requires_review: true`: `status: review`, `completed_at` left empty (set later when the review/fix flow reaches `done` or `reviewed`)
    - If `requires_review: false` (complexity <= 1 or `--no-review`): `status: done`, `completed_at: {timestamp}`
    - If `artefact_type: spike`: also set `outcome` to the answer recorded in the spike's DEC- (spike rule 3): `yes`, `no` or `partial` — never leave it `pending` once the spike is finished

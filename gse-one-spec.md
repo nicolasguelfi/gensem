@@ -2404,6 +2404,9 @@ items:
       derives_from: [DES-003]
     acceptance_criteria: "User can login via GitHub OAuth"
     status: in-progress              # open | planned | in-progress | review | reviewed | fixing | done | delivered | deferred
+    requires_review: true            # false for complexity <= 1, `--no-review` or a spike (set by /gse:task)
+    completed_at: null               # ISO 8601 — set when status → reviewed or done
+    delivered_at: null               # ISO 8601 — set by /gse:deliver Step 5 — Cleanup
     origin: plan                     # plan | review | collect | user | import | ad-hoc | advisor
     origin_ref: null
     git:
@@ -2451,7 +2454,7 @@ items:
 - **One ID, one item, one place** — no dual tracking between plan and backlog
 - **Git state is per-TASK** — branch and worktree info lives with the task, not in a separate file
 - **Sprint plan = living filtered view** — `.gse/plan.yaml` is maintained by the orchestrator throughout the sprint. Its authoritative schema is defined in `plugin/templates/plan.yaml`. Key fields: `version`, `id` (PLN-NNN), `sprint`, `mode`, `status` (active|completed|abandoned), `goal`, `tasks[]` (with order, complexity, branch), `budget` (total/consumed/remaining), `workflow` (expected/active/completed/pending/skipped), `coherence` (last_evaluated, scope_changes, alerts), `risks[]`. At delivery, a snapshot is archived to `docs/sprints/sprint-NN/plan-summary.md`
-- **Merge queue = derived view** — items where `status == done AND git.branch_status == active`
+- **Merge queue = derived view** — items where `status ∈ {reviewed, done} AND git.branch_status == active`
 - **Spike extensions** — a TASK with `artefact_type: spike` (an experiment that answers one technical question, created by `/gse:task --spike`) carries four more fields: `question` (the question to answer), `complexity_cap` (at most 3 points), `deliverable: false` (its code is never merged) and `outcome` (`pending` until completion, then `yes | no | partial` — written by `/gse:task` Step 6 — Finalize from the answer recorded in the spike's DEC-).
 
 **External advisor tickets.** An external advisor (a trainer, a mentor, an expert reviewer) inspects the project from outside and never writes in it: they open GitHub issues labelled `gse-advisor` on the project's repository. The advisor advises; the user decides. The tickets are studied once per sprint, at the opening of the next sprint (`/gse:plan --strategic` Step 0.4 — Advisor Tickets), in one grouped Gate whatever their number: *Accept into this sprint*, *Keep in the pool* or *Decline* with a reason. An accepted or kept ticket becomes a TASK with `origin: advisor`, `origin_ref` (the issue URL) and `github_issue`; accepting and declining are recorded as DEC- entries, and the decision is written back on the issue (declined issues are closed; accepted ones close when `/gse:deliver` delivers their TASK). The step never blocks the activity: without a GitHub remote or a signed-in `gh`, it is skipped with an Inform line. Micro mode has no sprint planning, so advisor tickets reach a Micro project only through `/gse:backlog sync`.
@@ -2482,11 +2485,11 @@ docs/
 | `review` | `active` | `active` | PRODUCE completed — TASK ready to be reviewed by REVIEW |
 | `reviewed` | `active` | `active` | REVIEW with no HIGH/MEDIUM findings — ready to merge (no fix needed). In Lightweight mode (no REVIEW activity): set by DELIVER after its minimal integrity pass, once no HIGH finding is left undecided |
 | `fixing` | `active` | `active` | REVIEW found HIGH/MEDIUM findings — FIX branch in progress |
-| `done` | `active` | `active` | FIX complete — ready to merge (every HIGH finding fixed, or kept open by an explicit acceptance DEC — `/gse:fix` Step 6) |
+| `done` | `active` | `active` | FIX complete — ready to merge (every HIGH finding fixed, or kept open by an explicit acceptance DEC — `/gse:fix` Step 6), or `/gse:task` finished with `requires_review: false` (`/gse:task` Step 6 — Finalize) |
 | `delivered` | `deleted` | `removed` | DELIVER (merged, cleaned up) |
 | `deferred` | `null` or `deleted` | `null` or `removed` | Deferred to future sprint |
 
-Both `reviewed` and `done` are terminal "ready to merge" statuses consumed by `/gse:deliver`. The distinction is preserved for quality trend analysis: a high ratio of `reviewed` vs `done` signals high PRODUCE quality (few findings requiring fix). The coach Axis 5 (`quality_trends`) reads this distribution.
+Both `reviewed` and `done` are terminal "ready to merge" statuses consumed by `/gse:deliver`. The distinction is preserved for quality trend analysis: a high ratio of `reviewed` vs `done` signals high PRODUCE quality (few findings requiring fix). The coach Axis 5 (`quality_trends`) reads this distribution. TASKs that reached `done` with `requires_review: false` were never reviewed: they are left out of this ratio.
 
 ### 12.4 Status State File
 
@@ -2639,6 +2642,8 @@ backlog_sprint_snapshot:                  # Current sprint tasks with state
 
 git_state:                                # Branches and worktrees
   current_branch: gse/sprint-03/feat/auth
+  head: abc123                            # HEAD commit of current_branch at pause (verification anchor when no worktrees)
+  clean: false                            # false if uncommitted changes were left on current_branch
   worktrees:
     - path: .worktrees/sprint-03-feat-auth
       branch: gse/sprint-03/feat/auth
@@ -2676,7 +2681,7 @@ GSE-One state files are human-readable YAML and Markdown by design. This enables
 
 1. **YAML validation** — After writing any `.gse/*.yaml` file, the agent verifies that the YAML is parseable. If the file is corrupt (invalid YAML), the agent applies the **recovery ladder**, in order: (1) restore the last committed version from git when one exists (`git checkout -- .gse/<file>`); (2) otherwise restore the fields covered by the latest checkpoint in `.gse/checkpoints/` — checkpoints are partial snapshots (status core fields + per-task status), not full file copies, per §12.5 — Checkpoint Format, and none exists before the first `/gse:pause`; (3) otherwise recreate the file from its template and re-populate it from session context. In all cases, report the error and the recovery path used. A corrupt state file must never be left in place.
 
-2. **Context overflow prevention** — When `backlog.yaml` exceeds ~200 lines (typically around sprint 5), the agent compacts it by moving TASKs with `status: delivered` to `backlog-archive.yaml`. When sprint artefact directories accumulate past 5 sprints, the agent proposes archiving completed sprints: `docs/sprints/sprint-{NN}/` → `docs/archive/sprint-{NN}/`. This keeps the active state within context window limits.
+2. **Context overflow prevention** — When `backlog.yaml` exceeds ~200 lines (typically around sprint 5), the agent compacts it by moving TASKs with `status: delivered` to `backlog-archive.yaml`. When more than 2 completed sprint directories remain in `docs/sprints/`, the agent proposes archiving the older ones (`/gse:compound` Step 5 — Sprint Archival): `docs/sprints/sprint-{NN}/` → `docs/archive/sprint-{NN}/`. This keeps the active state within context window limits.
 
 3. **Graceful degradation** — If the AI agent is unavailable (context overflow, service outage, model error), the user can continue by reading the state files directly:
    - `status.yaml` → current sprint, phase, last activity

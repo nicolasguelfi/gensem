@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.22] - 2026-12-20
+
+_Audit warnings, cluster "state files and schemas" (11 confirmed findings)._
+
+### Changed
+- Changed spec §12.3: `done` also covers a `/gse:task` finished with `requires_review: false`; such TASKs are left out of the coach quality ratio.
+- Changed spec §12.3 TASK example: added `requires_review`, `completed_at`, `delivered_at`, already in the backlog template.
+- Changed `/gse:status --compact`: the flag now has a defined one-line output.
+
+### Fixed
+- Fixed spec §12.3 merge queue view: `reviewed` TASKs are in it, as `/gse:deliver` and `/gse:status` already assumed.
+- Fixed spec §12.7 archival threshold: aligned on "more than 2 completed sprint directories" (`/gse:compound` Step 5 — Sprint Archival).
+- Fixed `/gse:status` Step 6.5 hotfix section: one tag-anchored `git log` rule instead of two conflicting ones.
+- Fixed spec §12.5 and design §5.16 checkpoint examples: added `git_state.head` and `git_state.clean`, used by pause and resume.
+- Fixed design §5.16: `plan.yaml` in the state-loading table; `counters_last_write` in the status.yaml block.
+- Fixed orchestrator state machine (full and lite): the `/gse:task` path to `done` without review is now listed.
+
+### Removed
+- Removed dead finding statuses `accepted-as-is` and `deferred` from the `/gse:status` open-findings filter.
+- Removed the undefined `last_deliver_timestamp` field from `/gse:status` Step 6.5.
+
 ## [0.93.21] - 2026-12-20
 
 _Audit warnings, cluster "configuration switches" (7 confirmed findings)._

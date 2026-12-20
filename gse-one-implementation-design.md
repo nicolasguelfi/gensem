@@ -1406,6 +1406,7 @@ pushback_dismissed: 0
 
 # P16 root-cause discipline (REQUIRED per spec §12.4.1; transversal counter — see §5.16 — Root-Cause Discipline — Design Mechanics)
 fix_attempts_on_current_symptom: 0
+counters_last_write: ""                # ISO 8601 — last integrity-counter write by counters.py (health backstop)
 
 # Scope reconciliation anchor (set at activity start by produce/task; see §5.16 — Scope Reconciliation & Inform-Tier Summary — Design Mechanics)
 activity_start_sha: ""
@@ -2270,6 +2271,8 @@ backlog_sprint_snapshot:
 
 git_state:
   current_branch: gse/sprint-03/feat/auth
+  head: abc123    # HEAD commit of current_branch at pause (verification anchor when no worktrees)
+  clean: false    # false if uncommitted changes were left on current_branch
   worktrees:
     - path: .worktrees/sprint-03-feat-auth
       branch: gse/sprint-03/feat/auth
@@ -2283,13 +2286,14 @@ git_state:
 | Priority | File | Load when |
 |----------|------|-----------|
 | 1 | status.yaml | Always |
-| 2 | profile.yaml | Always |
-| 3 | config.yaml | Always |
-| 4 | backlog.yaml (sprint only) | Always |
-| 5 | backlog.yaml (pool) | On demand |
-| 6 | decisions.md (last 5) | On demand |
-| 7 | sources.yaml | During COLLECT |
-| 8 | decisions-auto.log | Never auto |
+| 2 | plan.yaml | When present (absent in Micro mode) |
+| 3 | profile.yaml | Always |
+| 4 | config.yaml | Always |
+| 5 | backlog.yaml (sprint only) | Always |
+| 6 | backlog.yaml (pool) | On demand |
+| 7 | decisions.md (last 5) | On demand |
+| 8 | sources.yaml | During COLLECT |
+| 9 | decisions-auto.log | Never auto |
 
 Essential context: ~100-200 lines. Agent must NEVER load all at once.
 

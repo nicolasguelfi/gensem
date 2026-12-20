@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.35] - 2026-12-20
+
+_Adjusted audit correction, question "delivery" of review board gse7 (1 finding)._
+
+### Changed
+- Changed `/gse:deliver`: the post-tag hook runs as Step 4.5 — Post-Tag Hook, after tagging and before the cleanup, as the spec says.
+- Changed the hook's Rollback: removes the tag and resets `main` to the backup tag; branches, worktrees and TASK statuses are untouched.
+- Changed design §5.15 to state the same position and the same rollback.
+
+### Fixed
+- Fixed the Rollback losing the decisions recorded during the attempt: `.gse/decisions.md` is kept across the reset.
+- Fixed `/gse:deliver` reading `post_tag_hook` without its section: the key is `git.post_tag_hook`.
+
 ## [0.93.34] - 2026-12-20
 
 _Adjusted audit correction, question "health" of review board gse7 (1 finding)._

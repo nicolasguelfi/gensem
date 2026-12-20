@@ -1304,7 +1304,7 @@ If any activity fails:
 ### 5.15 `/gse:deliver` — Deploy & Recovery Extensions
 
 ````markdown
-### Deploy Step (added after Step 4 — Tag Release)
+### Deploy Step (Step 4.5 — Post-Tag Hook: after Step 4 — Tag Release, before Step 5 — Cleanup)
 
 If `git.post_tag_hook` is configured:
 1. Execute the hook: `bash -c "$post_tag_hook"`
@@ -1313,7 +1313,8 @@ If `git.post_tag_hook` is configured:
    ```
    Deployment failed (exit code X). Options:
    1. Retry deployment
-   2. Rollback tag: git tag -d v<version>
+   2. Rollback: git tag -d v<version>, then reset main to the class-3
+      backup tag (gse-backup/sprint-NN-pre-main-merge)
    3. Investigate manually (pause)
    4. Discuss
    ```

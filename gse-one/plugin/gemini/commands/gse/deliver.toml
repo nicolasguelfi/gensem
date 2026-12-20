@@ -34,9 +34,9 @@ DELIVERY MAP
   Step 2 — Merge features into integration branch — default: {merge_strategy_default}
   Step 3 — Merge integration into main — default: merge --no-ff
   Step 4 — Tag release — default: {tag_on_deliver}
+  Step 4.5 — Post-tag hook — {post_tag_hook or "none configured"}
   Step 5 — Cleanup feature branches and worktrees — default: {cleanup_on_deliver}
   Step 6 — Release notes
-  Step 7 — Post-tag hook — {post_tag_hook or "none configured"}
   Step 8 — Cleanup backup tags older than {backup_retention_days}d
   Step 9 — Finalize (snapshot plan, refresh health, regenerate dashboard)
 
@@ -234,6 +234,20 @@ If `config.yaml` field `tag_on_deliver` is `true` (and `--skip-tag` was not spec
    ```
    It is a question, not a blocker, asked once per project. On later deliveries without a remote, show one Inform line instead: *"Reminder: no remote backup yet — `/gse:deliver` can set one up if you ask."*
 
+### Step 4.5 — Post-Tag Hook
+
+Run it now, right after tagging and **before** Step 5 — Cleanup (spec §3.6 — Engineering, `/gse:deliver`: "execute the deployment command after tagging"): while the feature branches and worktrees still exist, a failed hook can be rolled back completely.
+
+If `config.yaml → git.post_tag_hook` is configured:
+
+1. Execute the hook command
+2. If hook **succeeds**: report success and continue with Step 5 — Cleanup
+3. If hook **fails**: present Gate:
+   - **Retry** — Re-execute the hook
+   - **Rollback** — Remove the tag (`git tag -d v{version}`, if Step 4 created one) and put `main` back on the class-3 backup tag (`git checkout main && git reset --hard gse-backup/sprint-{NN}-pre-main-merge`). Nothing else is to undo: Step 5 — Cleanup has not run, so the branches, the worktrees and the TASK statuses are untouched. **Keep the decisions:** the reset also drops the record-only commits made on `main` during this attempt, so copy `.gse/decisions.md` aside before the reset, put it back after, and commit it (`gse(deliver): keep the decisions of the rolled-back delivery`) — a decision of the user is never lost to a rollback. Then stop — the sprint is not delivered; `/gse:deliver` can be run again once the cause is fixed.
+   - **Investigate** — Examine hook output and diagnose
+   - **Discuss** — Explore alternatives
+
 ### Step 5 — Cleanup
 
 Applied when `config.yaml → git.cleanup_on_deliver` is `true` (default) and `--skip-cleanup` was not given; otherwise branches and worktrees are kept and one Inform line says so. No question is asked — only branches merged in Step 2 are deleted, each after its class-2 backup tag (Step 0), and the delivery tag keeps the history.
@@ -269,19 +283,9 @@ Generate release notes at `docs/sprints/sprint-{NN}/release.md` using the **auth
 
 Do not invent an ad-hoc skeleton — the template is the single authority for structure.
 
-### Step 7 — Post-Delivery Hook
-
-If `config.yaml` field `post_tag_hook` is configured:
-
-1. Execute the hook command
-2. If hook **succeeds**: report success
-3. If hook **fails**: present Gate:
-   - **Retry** — Re-execute the hook
-   - **Rollback** — Remove tag, undo merge (class-3 backup tag: `git checkout main && git reset --hard gse-backup/sprint-{NN}-pre-main-merge`)
-   - **Investigate** — Examine hook output and diagnose
-   - **Discuss** — Explore alternatives
-
 ### Step 8 — Cleanup Backup Tags
+
+> **Numbering note (Meta-2):** there is no Step 7. The post-tag hook, formerly Step 7, runs as Step 4.5 — Post-Tag Hook, before the cleanup; Steps 8 and 9 kept their numbers because other documents cite them.
 
 Remove backup tags older than `backup_retention_days` (default: 30):
 

@@ -585,7 +585,7 @@ Thank you — contributions keep `/gse:deploy` usable across releases of Hetzner
 
 GSE-One ships with a **three-part audit tool** for maintainers and forkers of the methodology repository:
 
-1. **Coherence audit** — checks internal consistency across spec, design, and implementation (23 parallel LLM jobs)
+1. **Coherence audit** — checks internal consistency across spec, design, and implementation (19 parallel LLM jobs, Categories A-D)
 2. **Strategic critique** — evaluates methodology quality, relevance, and user value (4 of the 28 jobs)
 3. **Distribution hygiene** — Category F invariants on the shipped plugin (5 deterministic jobs run by the Python engine)
 
@@ -629,6 +629,9 @@ python3 gse-one/audit.py --merge findings.json    # fold in LLM findings/recomme
 python3 gse-one/audit.py --set-verdicts v.json    # apply Phase 3.5 verdicts in place
 python3 gse-one/audit.py --render             # render the registry to a throwaway /tmp markdown
 python3 gse-one/audit.py --render --out report.md  # ...or to an explicit path
+python3 gse-one/audit.py --backlog-promote    # promote the registry's recommendations to the durable backlog
+python3 gse-one/audit.py --backlog-list       # list backlog items with their age in audit runs
+python3 gse-one/audit.py --backlog-set BKL-xxxxxxxx=in_progress   # update one backlog item's status
 ```
 
 Pure Python stdlib. **Optional dependency:** `pip install pyyaml` enables YAML schema validation.
@@ -642,6 +645,7 @@ The two flows persist differently (redesigned in v0.75.0 — single canonical re
 ```
 _LOCAL/audit/audit.json                   # single source of truth (schema_version, stable AUD-<hash> ids)
 _LOCAL/audit/archive/audit-<ts>-v<ver>.json   # previous registry, auto-archived on each new run
+_LOCAL/audit/backlog.json                 # durable cross-run backlog (updated in place, never archived)
 ```
 
 Each finding carries its own lifecycle in place (`verdict` → `status` → `resolution`), so verification (Phase 3.5) and the later fix session update the same file rather than spawning new ones. Markdown is a **throwaway render** produced on demand to `/tmp` via `python3 gse-one/audit.py --render` — never persisted in the repo tree, so it can never diverge from the JSON.

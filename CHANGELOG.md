@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.20] - 2026-12-20
+
+_Audit warnings, cluster "maintainer tools" (10 confirmed findings)._
+
+### Changed
+- Changed `/gse-meta-audit` to merge LLM findings in Phase 4, before the regression diff and the render; Phase 6 only verifies and reports.
+- Changed `/gse-meta-audit --no-save` into a defined quick check: engine findings on stdout, no registry written, no LLM job.
+- Changed README audit section to document the durable backlog (`backlog.json` and the three `--backlog-*` commands).
+
+### Fixed
+- Fixed `/gse-meta-audit-fix` release phase: patch bump per the Version freeze, no longer "per the matrix".
+- Fixed audit catalog checks naming the removed `GSE_SCOPE`, the pre-0.87.0 install modes and the removed `templates/deploy.json`.
+- Fixed "both plugin manifests" wording in `/gse-release` and CLAUDE.md: four platform manifests plus the marketplace entry.
+- Fixed README coherence-audit job count: 19 LLM jobs (Categories A-D), not 23.
+- Fixed stale "Phase 5 — Unified report rendering" references in the audit command and the auditor agent.
+
+### Removed
+- Removed the unwired `--save-to` flag from the `/gse-meta-audit` options table.
+
 ## [0.93.19] - 2026-12-20
 
 _Audit warnings, cluster "deploy" (14 confirmed findings of the 2026-12-04 audit)._

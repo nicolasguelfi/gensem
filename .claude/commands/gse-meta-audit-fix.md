@@ -16,7 +16,7 @@ Golden rule: **never apply a fix that has not passed the verification pass.** Th
 ## Required readings
 
 1. `.claude/agents/methodology-auditor.md` — adopt this role for every verification sub-agent (principles 1, 8, 9, 10, 11)
-2. `CLAUDE.md > Post-audit fix workflow` — canonical protocol + version bump matrix
+2. `CLAUDE.md > Post-audit fix workflow` — canonical protocol (the bump matrix there is historical)
 3. `_LOCAL/audit/audit.json` — the registry being processed
 
 ## Workflow
@@ -90,4 +90,4 @@ Recommendations that survive the session as future work are promoted to the dura
 
 ### Phase 6 — Release
 
-Run the full build pipeline (see `/gse-release` and CLAUDE.md > Build pipeline): version bump per the matrix in CLAUDE.md > Post-audit fix workflow Phase 4, CHANGELOG entry, generate `--verify`, commit, push, tag. The CHANGELOG of the resolving release MUST document each FALSE_POSITIVE: what was claimed, what was true, detector root cause, whether the detector was fixed at source in the same release.
+Run the full build pipeline (see `/gse-release` and CLAUDE.md > Build pipeline): patch bump per CLAUDE.md > Versioning — Version freeze (minor/major only on the maintainer's explicit decision), CHANGELOG entry, generate `--verify`, commit, push, tag. The CHANGELOG of the resolving release MUST document each FALSE_POSITIVE: what was claimed, what was true, detector root cause, whether the detector was fixed at source in the same release.

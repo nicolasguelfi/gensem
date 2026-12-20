@@ -38,8 +38,7 @@ The audit covers **28 jobs** in 6 categories, listed in `.claude/audit-jobs.json
 | `--distribution-only` | Run only Category F (5 distribution-hygiene jobs via `audit.py`) |
 | `--format <json\|md>` | Output format (default: md) |
 | `--fail-on <error\|warning>` | Exit non-zero if findings at this severity or higher |
-| `--no-save` | Engine stdout only — do not write the registry (quick check) |
-| `--save-to <path>` | Explicit output file path (overrides default) |
+| `--no-save` | Quick check: engine findings on stdout only — no registry is written, no LLM job is spawned (see Phase 1) |
 | `--help` | Show this usage guide |
 
 ## Required readings
@@ -73,17 +72,19 @@ If any marker is missing, abort with:
 
 ### Phase 1 — Deterministic engine (Python)
 
-Unless `--strategic-only` is passed, **seed the canonical registry** with the engine findings (this also auto-archives any previous `_LOCAL/audit/audit.json` to `_LOCAL/audit/archive/`):
+Unless `--strategic-only` or `--no-save` is passed, **seed the canonical registry** with the engine findings (this also auto-archives any previous `_LOCAL/audit/audit.json` to `_LOCAL/audit/archive/`):
 
 ```
 python3 gse-one/audit.py --emit-registry
 ```
 
-This writes `_LOCAL/audit/audit.json` (`schema_version` + engine findings, each with a stable `AUD-<hash>` id, `verdict:"detected"`, `status:"open"`). The skill folds the LLM findings into this **same** registry in Phase 4 via `audit.py --merge`. The registry is the SINGLE output artifact (see "Audit output contract" in CLAUDE.md) — do NOT save separate `audit-<ts>.md` / `latest.md` / `verify-*.md` files. For a quick stdout-only check (e.g. `--deterministic-only`), `python3 gse-one/audit.py --no-save --format json` still works.
+This writes `_LOCAL/audit/audit.json` (`schema_version` + engine findings, each with a stable `AUD-<hash>` id, `verdict:"detected"`, `status:"open"`). The skill folds the LLM findings into this **same** registry in Phase 4 via `audit.py --merge` (Phase 4 step 7 — Merge into the registry). The registry is the SINGLE output artifact (see "Audit output contract" in CLAUDE.md) — do NOT save separate `audit-<ts>.md` / `latest.md` / `verify-*.md` files.
 
 This returns the 19 deterministic categories — 13 coherence categories (version, file integrity, plugin parity, cross-refs, numeric, links, git, Python quality, template schema, TODOs, test coverage, freshness, agent activation) + the 5 Category F distribution-hygiene categories (`plugin_language`, `plugin_secrets`, `plugin_personal`, `plugin_debug`, `plugin_runtime_paths`), which fully cover the catalog's 5 F-jobs, + `audit_layout` (organization hygiene of `_LOCAL/audit/` — flags manually relocated registries and stray artifacts). Retain the JSON output for Phase 4 aggregation.
 
-If `--deterministic-only` is passed: skip Phase 2-3, jump to Phase 4 — Aggregation, then Phase 5 — Unified report rendering.
+If `--no-save` is passed: run `python3 gse-one/audit.py --no-save --format json` instead of `--emit-registry`, report the engine findings in chat, and stop. Nothing is persisted: the previous registry is neither archived nor replaced. No LLM job is spawned, and Phase 2 through Phase 6 — Persist the registry are skipped.
+
+If `--deterministic-only` is passed: skip Phase 2-3, jump to Phase 4 — Aggregation, tracking, and dedup, then Phase 5 — Rendering (on demand, from the registry).
 
 **Engine-side inspection flags** (implemented by `audit.py` / `audit_catalog.py`, useful beyond the skill flow): `audit.py --cluster <job-id>` filters deterministic findings to one catalog job's file set (handy for the Phase 3.5 verification pass); `audit.py --list-clusters` and `audit_catalog.py --list` enumerate the catalog; `audit_catalog.py --show <job-id>` prints one job's full spec.
 
@@ -214,9 +215,15 @@ After all sub-agents return:
 
 6. **Group coherence findings into thematic clusters.** When multiple findings share a common theme (same drift type across files), group them and present as a cluster heading with sub-findings. Example clusters observed in past runs: "Count inconsistencies", "Schema field drifts", "Severity scale drift", "Sprint lifecycle drift", "Structural defects". This grouping is a QUALITY requirement — not optional. It dramatically improves the report's actionability.
 
-7. **Regression diff (when history exists).** The previous registry was just auto-archived to `_LOCAL/audit/archive/` by `--emit-registry`. Compare the new registry's finding ids (`AUD-<hash>`, stable across runs) against the newest archived `audit-*.json`: which are new, resolved, persisting. Add a short "Since last audit" line to the Summary (e.g., "+3 new, -7 resolved, 12 persisting vs <archived ts>").
+7. **Merge into the registry.** Write a JSON additions file (e.g. `/tmp/gse-merge.json`) with the shape `{ "findings": [...], "recommendations": [...], "clusters": [{id, theme, finding_ids}], "meta": {model, scope, jobs} }` — the A–D LLM findings go in `findings` (with their `category`/`severity`/`title`/`location`/`detail`/`fix_hint`/`direction`/`cluster`), the Category E items go in `recommendations`. Then:
+   ```
+   python3 gse-one/audit.py --merge /tmp/gse-merge.json
+   ```
+   This dedups by stable id, sets cluster grouping, and recomputes the summary in place. From here on the registry holds the engine findings and the LLM findings, so the regression diff (step 8) and Phase 5 — Rendering (on demand, from the registry) read the complete set. Skip this step when no LLM job ran (`--deterministic-only`).
 
-8. **Render** the unified report (markdown by default) per the template in Phase 5.
+8. **Regression diff (when history exists).** The previous registry was just auto-archived to `_LOCAL/audit/archive/` by `--emit-registry`. Compare the new registry's finding ids (`AUD-<hash>`, stable across runs) against the newest archived `audit-*.json`: which are new, resolved, persisting. Add a short "Since last audit" line to the Summary (e.g., "+3 new, -7 resolved, 12 persisting vs <archived ts>").
+
+9. **Render** the unified report (markdown by default) per the template in Phase 5.
 
 ### Phase 5 — Rendering (on demand, from the registry)
 
@@ -349,26 +356,20 @@ Recommendations NEVER trigger exit codes (they are proposals, not defects).
 
 ### Phase 6 — Persist the registry (MANDATORY)
 
-The audit's output is the **single canonical registry** `_LOCAL/audit/audit.json` — NOT a markdown report. By the end of a full run it must contain the engine findings (seeded in Phase 1) **plus** the LLM findings, recommendations, and cluster grouping. Markdown is never persisted in-repo (it is a `/tmp` render, Phase 5).
+The audit's output is the **single canonical registry** `_LOCAL/audit/audit.json` — NOT a markdown report. By the end of a full run it must contain the engine findings (seeded in Phase 1) **plus** the LLM findings, recommendations, and cluster grouping (merged in Phase 4 step 7 — Merge into the registry). Markdown is never persisted in-repo (it is a `/tmp` render, Phase 5).
 
 **Exact procedure:**
 
-1. **The engine findings are already in the registry** (Phase 1 `--emit-registry` wrote `_LOCAL/audit/audit.json` and auto-archived the previous one to `_LOCAL/audit/archive/`).
+1. **The findings are already in the registry.** Phase 1 `--emit-registry` wrote the engine findings to `_LOCAL/audit/audit.json` (and auto-archived the previous registry to `_LOCAL/audit/archive/`); Phase 4 step 7 — Merge into the registry folded in the LLM findings, recommendations and clusters. Nothing is merged here.
 
-2. **Fold in the LLM findings + recommendations + clusters.** Write a JSON additions file (e.g. `/tmp/gse-merge.json`) with the shape `{ "findings": [...], "recommendations": [...], "clusters": [{id, theme, finding_ids}], "meta": {model, scope, jobs} }` — the A–D LLM findings go in `findings` (with their `category`/`severity`/`title`/`location`/`detail`/`fix_hint`/`direction`/`cluster`), the Category E items go in `recommendations`. Then:
-   ```
-   python3 gse-one/audit.py --merge /tmp/gse-merge.json
-   ```
-   This dedups by stable id, sets cluster grouping, and recomputes the summary in place.
-
-3. **Verify the registry:**
+2. **Verify the registry:**
    ```
    python3 -c "import json;r=json.load(open('_LOCAL/audit/audit.json'));print(r['summary'])"
    ```
 
-4. **Backlog linkage:** recommendations the maintainer wants to keep beyond this run are promoted to the durable backlog: `python3 gse-one/audit.py --backlog-promote` (dedup by stable BKL id; `--merge` auto-links re-discovered recommendations to existing items). `_LOCAL/audit/backlog.json` is updated in place across runs — never archived, never relocated.
+3. **Backlog linkage:** recommendations the maintainer wants to keep beyond this run are promoted to the durable backlog: `python3 gse-one/audit.py --backlog-promote` (dedup by stable BKL id; `--merge` auto-links re-discovered recommendations to existing items). `_LOCAL/audit/backlog.json` is updated in place across runs — never archived, never relocated.
 
-5. **Report to the user** the single artifact path:
+4. **Report to the user** the single artifact path:
    > Audit registry written to `_LOCAL/audit/audit.json` (N findings, M recommendations). Render a human view with `python3 gse-one/audit.py --render`.
 
 **Markdown on demand only:** to show a human view, `python3 gse-one/audit.py --render` (default: a throwaway `/tmp/gse-audit-<ts>.md`; or `--out PATH`, or render to chat). Never write `audit-<ts>.md` / `latest.md` into the repo.

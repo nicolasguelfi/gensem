@@ -132,7 +132,7 @@ This is done by `_localize_registry_resolution()` — the FINAL step of `gse_gen
 
 ### Versioning
 - **Version freeze — the second number never moves without the maintainer's explicit decision (rule set in stone, 2026-11-23).** Every release bumps the third number only: `0.93.0` → `0.93.1` → `0.93.2` …, for fixes and for features alike. Moving to `0.94.0` (or `1.0.0`) is decided explicitly by the maintainer, in their own words, for that release; never infer it from the size of the change, from a version matrix, or from a peer session. **Why:** v0.93.0 was cut as a minor bump without being asked (the release should have been 0.92.2); the maintainer reserves the minor/major numbers for deliberate milestones. **How to apply:** before Step 1 of the build pipeline, read `VERSION` and add one to the third number; if a change seems to call for more, ask, and default to the patch bump.
-- Bump `VERSION` file, then run the generator — it propagates to both plugin.json manifests.
+- Bump `VERSION` file, then run the generator — it propagates to the four platform manifests (Claude, Cursor, Codex, Gemini — opencode has no versioned manifest), to `plugin/VERSION`, and to the marketplace entry `gse-one/marketplace/.claude-plugin/marketplace.json`.
 - Commit style: `feat:`, `fix:`, `docs:` prefixes. Check recent `git log` for conventions.
 
 ### Pre-release backward-compatibility — not required (temporary rule)

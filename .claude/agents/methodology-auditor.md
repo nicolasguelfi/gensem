@@ -252,4 +252,4 @@ fix_hint: Update spec §1.6 "Agent Roles" to "11 agents — one orchestrator and
 
 ## Conclusion format
 
-The full-report verdict is rendered by the orchestrator (`gse-meta-audit.md` Phase 5 — Unified report rendering); sub-agents return Finding lists only, no conclusion.
+The full-report verdict is rendered by the orchestrator (`gse-meta-audit.md` Phase 5 — Rendering (on demand, from the registry)); sub-agents return Finding lists only, no conclusion.

@@ -33,7 +33,7 @@ Must exit clean. Never commit without regenerating — `plugin/` (except `plugin
 
 ### Step 4 — Add all
 
-`VERSION`, `CHANGELOG.md`, both plugin manifests, and every regenerated file under `gse-one/plugin/`, plus the source edits.
+`VERSION`, `CHANGELOG.md`, the four platform manifests (Claude, Cursor, Codex, Gemini), the marketplace entry `gse-one/marketplace/.claude-plugin/marketplace.json`, and every regenerated file under `gse-one/plugin/`, plus the source edits.
 
 ### Step 5 — Commit
 

@@ -188,7 +188,6 @@
         "gse-one/src/references/ssh-operations.md",
         "gse-one/plugin/tools/deploy.py",
         "gse-one/plugin/tools/coolify_client.py",
-        "gse-one/src/templates/deploy.json",
         "gse-one/src/templates/Dockerfile.streamlit",
         "gse-one/src/templates/Dockerfile.python",
         "gse-one/src/templates/Dockerfile.node",
@@ -267,7 +266,6 @@
         "gse-one/src/templates/decisions.md",
         "gse-one/src/templates/profile.yaml",
         "gse-one/src/templates/config.yaml",
-        "gse-one/src/templates/deploy.json",
         "gse-one/src/templates/MANIFEST.yaml",
         "gse-one-spec.md",
         "gse-one-implementation-design.md"
@@ -428,12 +426,12 @@
       "scope": "The v0.62.7 distribution channel (curl bootstrap, installer, release workflow) stays coherent with the canonical contracts in CLAUDE.md > Critical rules > Build pipeline (Distribution) and > Tool architecture. Also enforces that README's user-facing install/launcher prose reflects the shipped reality (install.py + the generated sandbox launcher) — the README is hand-maintained, not generated, so feature work routinely drifts it.",
       "checks": [
         "The release.yml packaged asset list matches the tarball contents described in CLAUDE.md Distribution paragraph (gse-one/plugin/, install.py, VERSION, CHANGELOG.md, README.md, install.sh)",
-        "The env-var overrides implemented in install.sh (GSE_PLATFORM, GSE_MODE, GSE_SCOPE, GSE_VERSION, GSE_PROJECT_DIR) match the set documented in README's 'Environment variables' section — both directions",
+        "The env-var overrides implemented in install.sh (GSE_PLATFORM, GSE_MODE, GSE_VERSION, GSE_PROJECT_DIR; GSE_SCOPE appears only as a rejected legacy name, removed in v0.87.0) match the set documented in README's 'Environment variables' section — both directions",
         "install.sh delegates mode selection to install.py and does not duplicate install logic (per CLAUDE.md: 'it does not duplicate install logic')",
         "The subpaths distributed by install.py's _copy_common_assets (tools/, templates/, references/, VERSION) cover the allow-list asserted by the plugin-runtime-path-integrity F-job",
         "The 10 platform × mode rows in CLAUDE.md's 'Per-mode registry target' table each map to an install.py function ending with _write_registry(<target>), and the registry invariant (~/.gse-one points to the install target, never the source repo) holds in every mode",
         "install.py and install.sh read the version from the root VERSION file (no hard-coded version strings)",
-        "Every --mode value accepted by install.py argparse (plugin/no-plugin/local/sandbox) is documented in README's 'Environment variables' GSE_MODE row and 'install.py options' --mode row — both directions, no mode missing from the prose",
+        "Every --mode value accepted by install.py argparse (read the `choices` list of the --mode argument; do not rely on a list written here) is documented in README's 'Environment variables' GSE_MODE row and 'install.py options' --mode row — both directions, no mode missing from the prose",
         "Every platform-agnostic launcher flag implemented in gse-one/plugin/gse-run (--bypass, --auto) is documented in README's 'Sandbox mode' section with the correct per-agent native translation (codex/gemini/claude), and the run incantation (sh .gse-sandbox/run) matches the path the installer writes — both directions",
         "README's per-platform first-command invocation (Claude /gse-go|/gse:go, Cursor/opencode /gse-go, Gemini /gse:go, Codex $gse-* or /skills — NOT /gse-go|/gse:go) matches the platform-aware 'Next step' hint emitted by install.py"
       ]

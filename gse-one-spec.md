@@ -3540,7 +3540,7 @@ This appendix states, for each of the 16 principles (Section 2 — Core Principl
 
 **How to read the status column.** *Peer-reviewed*: published in a reviewed venue. *Preprint*: public but not yet reviewed — treat the figures as provisional. *Industry*: a report by a vendor or a practitioner organisation, measured on its own data. *Legal*: a text of the Official Journal of the European Union. *None*: a design choice with no direct study behind it.
 
-**What this appendix does not claim.** No published study evaluates GSE-One itself, and no randomized trial compares a methodology plugin with unstructured use. The evidence below supports the *problems* that each principle addresses, and in some cases the *kind of remedy*; it does not measure the effect of the principle as implemented here. Sources were checked on 16 December 2026.
+**What this appendix does not claim.** No published study evaluates GSE-One itself, and no randomized trial compares a methodology plugin with unstructured use. The evidence below supports the *problems* that each principle addresses, and in some cases the *kind of remedy*; it does not measure the effect of the principle as implemented here. Sources were checked on 16 December 2026, and each reference was re-verified at its source on 20 December 2026 (title, authors, venue, date). For three industry sources ([D1], [D17], [D22]) the public page that presents the report was read, not the full report, which is a separate or gated download.
 
 | Principle | What the evidence says | Status | Sources |
 |---|---|---|---|
@@ -3554,7 +3554,7 @@ This appendix states, for each of the 16 principles (Section 2 — Core Principl
 | **P8 — Consequence Visibility (Risk Analysis Presentation)** | Awareness of the risks of generated code is widespread, but "the capacity to evaluate, debug, and verify remains experience-dependent"; struggling novices finish "with an illusion of competence". Stating consequences in the user's terms addresses that gap. | Preprint; peer-reviewed | [D10], [D11] |
 | **P9 — Adaptive Communication** | Motivations and practices differ between non-coders, novices and professionals; generative AI widens the gap between learners who already have good habits and those who do not. No study tests analogy-based explanation as such. | Preprint; peer-reviewed (indirect) | [D10], [D11] |
 | **P10 — Complexity Budget** | In 806 repositories that adopted a coding agent, the velocity gain lasted two months, while static-analysis warnings (+30.3 %) and code complexity (+41.6 %) rose durably and explain the later slowdown. The point-based budget itself has not been studied. | Peer-reviewed (problem); None (remedy) | [D12], [D13] |
-| **P11 — Guardrails (Risk Mitigation and Traceability)** | An agent cannot reliably separate the data it reads from the instructions it follows; measured attack success rates against coding agents are high (up to 84 % in one study), and security advisories have been published for the main tools. Rules that must hold therefore have to be enforced outside the model. | Preprint; public CVE records | [D4], [D14], [D15], [D16] |
+| **P11 — Guardrails (Risk Mitigation and Traceability)** | An agent cannot reliably separate the data it reads from the instructions it follows; measured attack success rates against coding agents are high (up to 84 % in one study), and security advisories have been published for the main tools. Rules that must hold therefore have to be enforced outside the model. | Preprint; journal article; public CVE records | [D4], [D14], [D15], [D16] |
 | **P12 — Version Control Isolation** | Strong version control practices are one of the seven capabilities that condition the benefit of AI adoption. | Industry | [D1] |
 | **P13 — Event-Driven Behaviors (Hooks)** | Same grounds as P11, plus secrets: commits assisted by a coding agent leaked secrets at 3.2 % against a 1.5 % baseline in one vendor's measurement of public repositories. A deterministic check at commit time does not depend on the model's attention. | Industry | [D17] |
 | **P14 — Knowledge Transfer (Coaching)** | AI assistance reduced a later skill evaluation by 15.4 % in a randomized experiment with 52 participants; a meta-analysis of 23 studies finds a productivity gain but no significant learning gain; guided reflection reduced later failure without AI from 77 % to 39 %. | Preprints | [D18], [D19], [D20] |
@@ -3563,31 +3563,31 @@ This appendix states, for each of the 16 principles (Section 2 — Core Principl
 
 **Known objections, and where the method answers them.** Böckeler's assessment of spec-driven tools [D2] raises three criticisms that apply to any method of this kind: the workflow is too heavy for small tasks (answered by Micro and Lightweight modes — Section 13.2 — Lightweight Mode); it replaces code review by the review of long generated documents (partly answered by risk-based Gates — P7; the cost remains real in Full mode); and it may give a false sense of control (answered only by evidence that does not exist yet — see "What this appendix does not claim").
 
-**Specified but not yet enacted (state at release 0.93.16).** Some mechanisms described in this specification are not executed by the implementation. Each is tracked as an issue of the repository; until it is closed, read the corresponding text as intent, not as behaviour. *Not enacted:* the rules stated only in the 16 principle files are not deployed, and their coverage by the deployed corpus is not measured (issue #17 — "Principles: audit the real coverage of the 16 principle files by the deployed corpus"). Three contradictions between statements about guardrails were resolved in release 0.93.14: the Emergency level is absolute for the agent, and the force-push switch belongs to the human (§9.1 — Purpose); a sprint planned over budget is stopped by a Gate, not by a Hard guardrail (P10 — Complexity Budget); no Hard override is approved in advance. Two mechanisms moved in release 0.93.15 from *not enacted* to *carried by instructions*: a decision deferred to a later task, and the review trigger of a decision record, are swept at the start of `/gse:produce` and `/gse:fix` (§11.1 — Purpose); the integrity counters of P16 — Adversarial Self-Review and User Pushback are written by the main agent right after each Gate is answered. Both were checked by a headless run of the agent on a throwaway project, not by a full sprint. Since release 0.93.16, `test_evidence` and `fixed_by_commit` are computed by a program from the campaign report and from git, and `/gse:audit` reports a reference that resolves to nothing; calling the program remains an instruction, and the figures of the campaign report itself are still copied by the agent from the test runner's output. What a program enforces outside the model is the set of three guardrail hooks of P13 — Event-Driven Behaviors (Hooks); every other rule has the reliability of an instruction.
+**Specified but not yet enacted (state at release 0.93.17).** Some mechanisms described in this specification are not executed by the implementation. Each is tracked as an issue of the repository; until it is closed, read the corresponding text as intent, not as behaviour. *Not enacted:* the rules stated only in the 16 principle files are not deployed, and their coverage by the deployed corpus is not measured (issue #17 — "Principles: audit the real coverage of the 16 principle files by the deployed corpus"). Three contradictions between statements about guardrails were resolved in release 0.93.14: the Emergency level is absolute for the agent, and the force-push switch belongs to the human (§9.1 — Purpose); a sprint planned over budget is stopped by a Gate, not by a Hard guardrail (P10 — Complexity Budget); no Hard override is approved in advance. Two mechanisms moved in release 0.93.15 from *not enacted* to *carried by instructions*: a decision deferred to a later task, and the review trigger of a decision record, are swept at the start of `/gse:produce` and `/gse:fix` (§11.1 — Purpose); the integrity counters of P16 — Adversarial Self-Review and User Pushback are written by the main agent right after each Gate is answered. Both were checked by a headless run of the agent on a throwaway project, not by a full sprint. Since release 0.93.16, `test_evidence` and `fixed_by_commit` are computed by a program from the campaign report and from git, and `/gse:audit` reports a reference that resolves to nothing; calling the program remains an instruction, and the figures of the campaign report itself are still copied by the agent from the test runner's output. What a program enforces outside the model is the set of three guardrail hooks of P13 — Event-Driven Behaviors (Hooks); every other rule has the reliability of an instruction.
 
 **Sources.**
 
 - [D1] DORA, *State of AI-assisted Software Development*, Google Cloud, 2025 — https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report
 - [D2] B. Böckeler, "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", martinfowler.com, 15 October 2025 — https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
-- [D3] Agarwal et al., spec-driven development as prescribed and as practiced, 2026 — https://arxiv.org/abs/2608.25202
+- [D3] Agarwal et al., spec-driven development as prescribed and as practiced, 2026 (preprint) — https://arxiv.org/abs/2608.25202
 - [D4] OWASP GenAI Security Project, "LLM01:2025 Prompt Injection" — https://genai.owasp.org/llmrisk/llm01-prompt-injection/
-- [D5] Phung et al., AIED 2025 — https://arxiv.org/abs/2509.03171
-- [D6] Kazemitabaar et al., IUI 2025 — https://arxiv.org/abs/2410.08922
+- [D5] Phung et al., AIED 2025 (Springer LNCS, pp. 3–17) — https://arxiv.org/abs/2509.03171
+- [D6] Kazemitabaar et al., IUI 2025 (pp. 695–714) — https://arxiv.org/abs/2410.08922
 - [D7] Regulation (EU) 2024/2847 (Cyber Resilience Act) — https://eur-lex.europa.eu/eli/reg/2024/2847/oj
 - [D8] Directive (EU) 2024/2853 (liability for defective products) — https://eur-lex.europa.eu/eli/dir/2024/2853/oj
-- [D9] He et al., 2026 (802 developers, 196,212 pull requests) — https://arxiv.org/abs/2607.01904
-- [D10] Fawzy et al., 2026 (survey of 162 vibe coders) — https://arxiv.org/abs/2605.24521
-- [D11] Prather et al., ICER 2024 — https://arxiv.org/abs/2405.17739
-- [D12] He et al., MSR 2026 (806 repositories adopting Cursor) — https://arxiv.org/abs/2511.04427
-- [D13] Agarwal, He, Vasilescu, MSR 2026 — https://arxiv.org/abs/2601.13597
-- [D14] Liu et al., 2025 (314 payloads on agentic code editors) — https://arxiv.org/abs/2509.22040
-- [D15] Maloyan and Namiot, 2026 (meta-analysis of 78 studies) — https://arxiv.org/abs/2601.17548
-- [D16] CVE Program, records CVE-2025-54135, CVE-2025-54136, CVE-2025-53773, CVE-2026-22708, CVE-2026-26268, CVE-2026-12537, CVE-2026-54316 — https://www.cve.org/
-- [D17] GitGuardian, *The State of Secrets Sprawl 2026* — https://blog.gitguardian.com/the-state-of-secrets-sprawl-2026/
-- [D18] Shen and Tamkin, 2026 — https://arxiv.org/abs/2601.20245
-- [D19] Maier et al., 2026 (meta-analysis of 23 studies) — https://arxiv.org/abs/2605.04779
-- [D20] Sankaranarayanan, 2026 — https://arxiv.org/abs/2602.20206
+- [D9] He et al., 2026 (preprint; 802 developers, 196,212 pull requests) — https://arxiv.org/abs/2607.01904
+- [D10] Fawzy et al., 2026 (preprint; survey of 162 vibe coders) — https://arxiv.org/abs/2605.24521
+- [D11] Prather et al., ICER 2024 (pp. 469–486) — https://arxiv.org/abs/2405.17739
+- [D12] He et al., MSR 2026 (pp. 181–193; 806 repositories adopting Cursor) — https://arxiv.org/abs/2511.04427
+- [D13] Agarwal, He, Vasilescu, MSR 2026 (pp. 857–862) — https://arxiv.org/abs/2601.13597
+- [D14] Liu et al., 2025 (preprint; 314 payloads on agentic code editors) — https://arxiv.org/abs/2509.22040
+- [D15] Maloyan and Namiot, *International Journal of Open Information Technologies* 14(2), 2026, pp. 1–10 (meta-analysis of 78 studies; peer review as stated by the journal) — https://arxiv.org/abs/2601.17548
+- [D16] CVE Program, records CVE-2025-8217, CVE-2025-54135, CVE-2025-54136, CVE-2025-53773, CVE-2026-22708, CVE-2026-26268, CVE-2026-12537, CVE-2026-54316 — https://www.cve.org/
+- [D17] GitGuardian, *The State of Secrets Sprawl 2026* (blog post of 17 March 2026 presenting the report) — https://blog.gitguardian.com/the-state-of-secrets-sprawl-2026/
+- [D18] Shen and Tamkin, 2026 (preprint) — https://arxiv.org/abs/2601.20245
+- [D19] Maier et al., 2026 (preprint; meta-analysis of 23 studies) — https://arxiv.org/abs/2605.04779
+- [D20] Sankaranarayanan, 2026 (preprint; 78 participants) — https://arxiv.org/abs/2602.20206
 - [D21] Spracklen et al., "We Have a Package for You!", USENIX Security 2025 — https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen
-- [D22] Veracode, *2025 GenAI Code Security Report* — https://www.veracode.com/blog/genai-code-security-report/
-- [D23] METR, "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity", 2025 — https://arxiv.org/abs/2507.09089
-- [D24] Schmotz et al., 2025 (prompt injection through agent skills) — https://arxiv.org/abs/2510.26328
+- [D22] Veracode, *2025 GenAI Code Security Report* (blog post of 30 July 2025 presenting the report) — https://www.veracode.com/blog/genai-code-security-report/
+- [D23] METR (Becker, Rush, Barnes, Rein), "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity", 2025 (preprint) — https://arxiv.org/abs/2507.09089
+- [D24] Schmotz et al., 2025 (preprint; prompt injection through agent skills) — https://arxiv.org/abs/2510.26328

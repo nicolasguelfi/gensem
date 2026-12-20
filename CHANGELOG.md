@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.17] - 2026-12-20
+
+### Changed
+- Changed spec Appendix D sources: each reference re-verified at its source; venues, pages and preprint status stated; one source now a journal article.
+
 ## [0.93.16] - 2026-12-20
 
 ### Added

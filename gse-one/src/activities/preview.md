@@ -342,7 +342,7 @@ The agent emits findings tagged `[UX-HEURISTIC]` covering:
 - **MEDIUM** findings are presented to the user at Step 3 alongside the prototype as a "things to watch" list, letting the user decide whether to address them before PRODUCE or defer them to /gse:review IMPL tier.
 - **LOW** findings are appended to `docs/sprints/sprint-{NN}/preview.md` under `## UX Notes` for visibility at PRODUCE and REVIEW time.
 
-**Rationale:** UX issues detected at the prototype stage (before investing in production code) are 10× cheaper to address than those surfaced after implementation. This pass complements — not replaces — the human feedback at Step 3: automatic heuristic checks plus human judgment on the domain-specific experience.
+**Rationale:** UX issues detected at the prototype stage (before investing in production code) are cheaper to address than those surfaced after implementation. This pass complements — not replaces — the human feedback at Step 3: automatic heuristic checks plus human judgment on the domain-specific experience.
 
 ### Step 3 — Collect Feedback
 

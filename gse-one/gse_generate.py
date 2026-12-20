@@ -9,9 +9,9 @@ Mono-plugin architecture: ONE directory deployable on Claude Code, Cursor and op
 
 Source layout:
     src/principles/    → 16 principle definitions (P1-P16)
-    src/activities/    → 23 activity definitions (→ skills for Claude, commands for Cursor/opencode)
+    src/activities/    → 24 activity definitions (→ skills for Claude, commands for Cursor/opencode)
     src/agents/        → 11 agent roles (10 specialized + gse-orchestrator)
-    src/templates/     → 29 artefact & config templates
+    src/templates/     → 30 artefact & config templates
 
 Generated output:
     plugin/            → Single deployable directory
@@ -20,7 +20,7 @@ Generated output:
         skills/                       ← Claude Code activities (SKILL.md in subdirs)
         commands/                     ← Cursor activities (flat gse-<name>.md files)
         agents/                       ← 11 agents (10 specialized + orchestrator for Claude; installer excludes orchestrator for Cursor)
-        templates/                    ← Shared (29 templates)
+        templates/                    ← Shared (30 templates)
         rules/gse-orchestrator.mdc    ← Cursor-specific (generated)
         hooks/hooks.claude.json       ← Claude-specific (generated)
         hooks/hooks.cursor.json       ← Cursor-specific (generated)

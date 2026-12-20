@@ -120,7 +120,7 @@ claude plugin install gse-one
 # opencode — no marketplace; install.py handles deployment
 ```
 
-## Commands (23)
+## Commands (24)
 
 | Category | Commands | What they do |
 |----------|----------|-------------|
@@ -144,6 +144,7 @@ claude plugin install gse-one
 | **Deployment** | `/gse:deploy` | Deploy to Hetzner server via Coolify (solo or training mode) |
 | **Quality** | `/gse:review` | Review branch diff + devil's advocate (AI integrity) |
 | | `/gse:fix` | Apply fixes from review in isolated branch |
+| | `/gse:audit` | Audit the project for methodology drift (formats, missing evidence, skipped steps) |
 | **Capitalization** | `/gse:compound` | Capitalize learnings across 3 axes |
 | | `/gse:integrate` | Route solutions to project/methodology/learning |
 | **Ad-hoc** | `/gse:task` | Execute a task outside the standard lifecycle |
@@ -156,14 +157,14 @@ gse-one/
 │   ├── principles/             # 16 core principles (P1-P16)
 │   ├── activities/             # 24 activity definitions
 │   ├── agents/                 # 11 agents (10 specialized + orchestrator)
-│   └── templates/              # 29 artefact & config templates
+│   └── templates/              # 30 artefact & config templates
 ├── plugin/                     # Single deployable directory (5 platforms)
 │   ├── .claude-plugin/         # Claude Code manifest
 │   ├── .cursor-plugin/         # Cursor manifest
 │   ├── skills/                 # 24 skills (shared, with name: field)
 │   ├── commands/               # 24 /gse-<name>.md (Cursor)
 │   ├── agents/                 # 11 agents (shared)
-│   ├── templates/              # 29 templates (shared)
+│   ├── templates/              # 30 templates (shared)
 │   ├── tools/                  # Python tools (dashboard, etc.)
 │   ├── rules/                  # 1 .mdc (Cursor-only, ignored by Claude/opencode)
 │   ├── hooks/                  # 2 hooks files (Claude + Cursor)

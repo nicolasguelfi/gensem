@@ -75,7 +75,7 @@ CHANGELOG entries must stay scan-friendly. The commit message (`git log`) carrie
 
 ### Tool architecture — registry-based resolution, self-contained installs
 
-GSE-One skills shell out to Python tools (`dashboard.py`, `deploy.py`, `project-audit.py`, `coolify_client.py`), read templates (`templates/config.yaml`, `Dockerfile.*`, …) and reference docs (`references/hetzner-infrastructure.md`, `references/ssh-operations.md`), and read the plugin version from a unified `VERSION` file. Every such read is routed through a single indirection: the **registry file** `~/.gse-one` (a plain text file containing an absolute directory path).
+GSE-One skills shell out to Python tools (`dashboard.py`, `deploy.py`, `project-audit.py`, `coolify_client.py`, `counters.py`), read templates (`templates/config.yaml`, `Dockerfile.*`, …) and reference docs (`references/hetzner-infrastructure.md`, `references/ssh-operations.md`), and read the plugin version from a unified `VERSION` file. Every such read is routed through a single indirection: the **registry file** `~/.gse-one` (a plain text file containing an absolute directory path).
 
 **Registry invariant (since v0.61.0):** the registry always points to the install target — *not* to the gensem source repo. Skills use a single generic incantation across all install modes, and the gensem source repo can be deleted after install without breaking anything. The registry is `~/.gse-one` (machine mode) or `<project>/.gse/registry` (project mode — the default); the deployed incantation tries the project-local file first and falls back to the global one (see "Project mode" below).
 

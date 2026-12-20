@@ -22,12 +22,9 @@ These three dimensions are **entangled in practice** — complex code takes long
 As a ballpark calibration:
 
 - **1 point ≈ 1 pair-session hour** — one focused hour of AI generation + user review + decision-making for the AI + user team working together.
-- **Solo human equivalent (without AI): 1 point ≈ 0.5-1 working day.** Speedup ratio typically ~10×, with domain variance:
-  - CRUD / standard web work: ~15-20× faster with AI
-  - Unfamiliar-domain learning: ~5-10× faster
-  - Algorithmic, research, or novel-problem work: ~3-5× faster
+- **No solo-human equivalent is given.** The speed-up ratio has not been measured for this method, and published measurements of AI assistance range from a transient gain to a slowdown (spec Appendix D — Rationale and Evidence).
 
-A **10-point sprint** therefore takes ballpark **1-3 working days** of AI + user sessions (or ~1-2 weeks solo human without AI).
+A **10-point sprint** therefore takes ballpark **1-3 working days** of AI + user sessions.
 
 **This anchor is indicative, not prescriptive.** The methodology's *"Sprint = complexity-boxed, no fixed duration"* principle (spec §2) is preserved. The ballpark helps users sense the size of their commitments — it is not a deadline. Variance of ±50% is normal and expected.
 

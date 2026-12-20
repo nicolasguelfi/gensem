@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.93.13] - 2026-12-20
+
+### Fixed
+- Fixed the dating of the generative software engineering definition in spec §1.3: expansion since 0.85.1, definition since 0.93.10.
+- Fixed stale counts across spec, READMEs, generator docstring, marketplace description, opencode guide and CLAUDE.md: 30 templates, 24 activities, 5 plugin tools.
+
+### Removed
+- Removed the unsourced speed-up ratio from the temporal anchor (spec P10, §8.1, glossary, principle file, config template) and the "10×" figure in `/gse:preview`.
+
+### Added
+- Added to spec Appendix D the mechanisms specified but not yet enacted and the open guardrail contradictions, each with its issue (#17, #21, #22, #27, #30, #31, #32).
+
 ## [0.93.12] - 2026-12-16
 
 ### Changed

@@ -399,12 +399,15 @@ Read `.gse/config.yaml` → `git.strategy`.
 
 #### Step 1 — Pre-flight Check
 
-1. Verify all feature branches have been reviewed:
+1. Verify every sprint TASK is ready to merge:
    ```bash
-   # Check backlog.yaml — all sprint TASKs should have status: done
+   # Check backlog.yaml — every sprint TASK must be `reviewed` or `done`
    ```
-   If any are `active` or `paused` → **Hard guardrail**: "These branches
-   have not been reviewed: [list]. Review them first or exclude from delivery."
+   If any is `planned`, `in-progress`, `review` or `fixing` → **Hard guardrail**
+   with its exits — Gate: Wait / Deliver partial / Override — deliver anyway
+   (`review` or `fixing` only, reason recorded as a DEC-) / Discuss.
+   In Lightweight mode `review` is expected and is not gated (see deliver.md
+   Step 1 — Pre-flight Checks and Step 1.6 — Minimal Integrity Pass).
 
 2. Check for merge conflicts between feature branches and sprint branch:
    ```bash
@@ -414,7 +417,7 @@ Read `.gse/config.yaml` → `git.strategy`.
    If conflicts → **Gate**: present conflicts, options to resolve.
 
 3. Check for uncommitted changes in worktrees:
-   If any → **Hard guardrail**: "Commit or discard changes first."
+   If any → **Gate**: Commit / Stash / Discard / Discuss.
 
 #### Step 2 — Merge Feature Branches into Sprint Branch
 
@@ -489,12 +492,9 @@ If `git.cleanup_on_deliver` is true:
 
 #### Step 6 — Generate Release Notes
 
-Create `docs/sprints/sprint-<N>/release.md`:
-- Features delivered (from plan)
-- Review findings resolved
-- Decisions made (from journal)
-- Health score at delivery
-- Git tag and commit hash
+Create `docs/sprints/sprint-<N>/release.md`: instantiate the template
+`plugin/templates/sprint/release.md` (frontmatter and sections; no ad-hoc outline —
+see deliver.md Step 6 — Release Notes).
 
 Report:
 ```
@@ -2986,7 +2986,7 @@ docs/sprints/
 5. React by mode: Full → Inform; Lightweight → one-line Inform; Micro → silent.
 6. Update `status.yaml` cursor fields (`last_activity`, `last_activity_timestamp`, `current_phase`). Phase transitions are deterministic: LC00→LC01 on first `/gse:hug` or `/gse:go` closure; LC01→LC02 on first LC02 activity closure in the sprint (reqs/design/preview/tests/produce/review/fix/deliver); LC02→LC03 on `/gse:deliver` closure when `plan.yaml.status == completed` (both conditions set by deliver Step 9.2). See `plugin/agents/gse-orchestrator.md` Sprint Plan Maintenance Step 4 for the canonical rule. Activities do not write cursor fields directly (v0.53.0 protocol).
 
-**Archival** — At DELIVER Step 9, the orchestrator reads `.gse/plan.yaml`, generates `docs/sprints/sprint-{NN}/plan-summary.md` (using the `plan-summary.md` template), and sets `plan.yaml.status: completed`. The snapshot is read-only — never consumed by the orchestrator, only used for human reference and COMPOUND process-deviation analysis.
+**Archival** — At DELIVER Step 9, the orchestrator reads `.gse/plan.yaml`, generates `docs/sprints/sprint-{NN}/plan-summary.md` (using the `plan-summary.md` template), and sets `plan.yaml.status: completed`. The snapshot is read-only (mutated by no one); its consumers are `/gse:plan --strategic` (velocity calibration), `/gse:compound` Axe 2 (process-deviation analysis, calibration review), the coach trend axes and human sprint history.
 
 **Reset** — At the start of the next sprint, `/gse:plan --strategic` overwrites `.gse/plan.yaml` with a fresh plan for the new sprint and adopts the seeded `sprint-{NN+1}/` folder if one exists. The prior sprint's `plan-summary.md` remains in its sprint directory as the durable archive.
 
@@ -3107,7 +3107,7 @@ The generator's `--verify` flag asserts (a) `plugin/` structure completeness —
 | 1 | Should GSE-One principles be in `settings.json` agent key or separate skills? | Context efficiency | **RESOLVED** | Principles are embedded in the orchestrator agent body (`agents/gse-orchestrator.md`), which also generates the Cursor `.mdc` rule and the opencode `AGENTS.md` block. `settings.json` contains only the agent reference. |
 | 2 | Cursor marketplace or npm or both? | Reach | **OPEN** | Recommended: both. Status: Claude plugin marketplace entry exists (`gse-one/marketplace/.claude-plugin/marketplace.json`). Cursor marketplace submission and npm package publishing both remain TODO. |
 | 3 | How to handle `.gse/` version upgrades? | UX | **OPEN** | Recommended: `gse_version` field + migration logic in skills. Status: field declared in `status.yaml` template, writer activated in `/gse:hug` Step 4 (v0.59.0) — reads the active plugin manifest's `version` field; reader activated in `dashboard.py` (v0.59.0) — displays "init with GSE-One v{X.Y.Z}" in the dashboard header. Migration logic (skill-level detection + transforms when `gse_version < current_VERSION`) is not yet implemented — deferred until the first breaking schema change after public release. |
-| 4 | How to handle git conflicts during deliver? | User experience | **OPEN** | Recommended: Gate decision with 3 options — resolve manually, use theirs, use ours. Status: `/gse:deliver` Step 3 does a merge but has no documented conflict-resolution Gate. Conflicts currently abort the activity with a raw git error. |
+| 4 | How to handle git conflicts during deliver? | User experience | **OPEN** | Recommended: Gate decision with 3 options — resolve manually, use theirs, use ours. Status: feature-to-sprint conflicts are covered (pre-flight detection in §4.5 Step 1 — Pre-flight Check; Gate Resolve / Manual / Abort / Discuss in deliver.md Step 2 — Merge Features into Sprint Branch). Still open: a conflict during deliver.md Step 3 — Merge Sprint into Main has no Gate and aborts with the raw git error. |
 | 5 | Should worktrees be created eagerly (at plan time) or lazily (at produce time)? | Resource usage | **RESOLVED** | **Lazily.** `/gse:plan` Step 6 assigns branch names only; `/gse:produce` creates the worktree at task start. Confirmed in plan.md ("Branches are NOT created yet — only named"). |
 | 6 | How deep should git hygiene check go? | Scope | **RESOLVED** | Branch-level checks enforced by `guardrail-enforcer`; dependency vulnerability audit runs at `/gse:go` Step 1.6 — "Dependency vulnerability check" (defined in spec §14.3 Step 1.6 — "Dependency vulnerability check"). |
 | 7 | Should `.gse/` itself live on main or on each branch? | State consistency | **RESOLVED** | **Main only.** `.gse/` is a single shared directory at repo root; worktrees inherit it via filesystem (not duplicated per-branch). |

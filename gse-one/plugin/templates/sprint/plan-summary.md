@@ -68,4 +68,4 @@ _Generated from `plan.yaml.risks`._
 
 ## Notes
 
-This is a read-only archive artefact. The living sprint plan is `.gse/plan.yaml`. Use this summary for human reference, COMPOUND process deviation analysis, and sprint history.
+This is a read-only archive artefact. The living sprint plan is `.gse/plan.yaml`. Its consumers are `/gse:plan --strategic` (velocity calibration), `/gse:compound` Axe 2 (process-deviation analysis, calibration review), the coach trend axes and human sprint history.

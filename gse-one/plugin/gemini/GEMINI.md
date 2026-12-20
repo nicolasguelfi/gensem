@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.23 -->
+<!-- gse-one-version: 0.93.24 -->
 # GSE-One Methodology (Gemini edition)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers.
@@ -573,7 +573,7 @@ After each activity completes, the orchestrator performs these steps **before pr
 
 ### Step 2 — Evaluate coherence (non-blocking)
 
-1. **Budget check** — Read `backlog.yaml` for actual complexity consumed. Compare with `plan.yaml.budget.total`. If consumed > 80% of total with tasks remaining → alert `budget_pressure`.
+1. **Budget check** — Read `plan.yaml.budget.consumed` (sum of the complexity of sprint TASKs at `status: review` or later, kept by `/gse:produce` and `/gse:task`). Compare with `plan.yaml.budget.total`. If consumed > 80% of total with tasks remaining → alert `budget_pressure`.
 2. **Scope drift check** — Compare `plan.yaml.tasks` (original selection) with current sprint items in `backlog.yaml`. If tasks were added/removed/split since PLAN → log a `scope_changes` entry. If > 50% of original tasks changed → alert `significant_scope_drift`.
 3. **Velocity check (produce phase only)** — Compare elapsed tasks vs remaining tasks vs session count. If velocity suggests the sprint will not complete → alert `velocity_risk`.
 

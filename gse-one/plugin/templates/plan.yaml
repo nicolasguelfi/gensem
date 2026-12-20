@@ -19,7 +19,7 @@ tasks: []
 
 budget:
   total: 10                               # from config.yaml complexity.budget_per_sprint
-  consumed: 0                             # sum of completed task complexity
+  consumed: 0                             # sum of produced task complexity (status review or later)
   remaining: 10                           # total - consumed
 
 workflow:

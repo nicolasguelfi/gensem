@@ -26,7 +26,7 @@ _CRITICAL is reserved for the P15 "Verified but wrong" escalation at review merg
 
 ## Finding Format
 
-_Each finding in the sections below follows the canonical per-entry format emitted by the reviewer agents (see the Output Format in `plugin/agents/code-reviewer.md`):_
+_Each finding in the sections below follows the canonical per-entry format. The reviewer agent emits the first six lines (see the Output Format in `plugin/agents/code-reviewer.md`); the orchestrator adds the last four when it persists the finding (`/gse:review` Step 4 — Generate Review Report):_
 
 ```
 RVW-NNN [SEVERITY] — {title}
@@ -35,6 +35,10 @@ RVW-NNN [SEVERITY] — {title}
   Code: {offending snippet — when applicable}
   Detail: {what the problem is and why it matters}
   Suggestion: {proposed fix}
+  task: TASK-{ID}        # the TASK the finding belongs to (read by `/gse:fix --task`)
+  tags: []               # e.g., [AI-INTEGRITY] for a devil's advocate finding
+  status: open           # open | fixed — set to `fixed` by `/gse:fix` Step 5 — Update Findings
+  fixed_by_commit: ""    # written with `status: fixed` — the commit that fixes the finding
 ```
 
 ## Requirements Findings

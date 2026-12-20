@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.24] - 2026-12-20
+
+_Audit warnings, cluster "sprint life cycle" (10 confirmed findings)._
+
+### Changed
+- Changed `/gse:plan` Step 2 to estimate in spec §8.1 cost-table points and present estimates as Inform; S/M/L is a reading aid (one Gate removed).
+- Changed `/gse:produce` Step 5 to add task complexity to `budget.consumed` and recompute `budget.remaining`, as `/gse:task` does.
+- Changed `/gse:fix` Step 6 to recompute `review_findings_open` (open HIGH + MEDIUM) instead of decrementing it by every fixed finding.
+- Changed the sprint `review.md` template Finding Format to carry `task`, `tags`, `status` and `fixed_by_commit`.
+- Changed the orchestrator budget check to read `plan.yaml.budget.consumed`, the counter the activities keep.
+
+### Fixed
+- Fixed design §4.5 deliver pre-flight: ready statuses `reviewed`/`done`, Gate exits with Override, uncommitted-changes Gate, release notes from the template.
+- Fixed design §14 Open Question 4: feature-to-sprint conflicts are covered; only the sprint-to-main merge has no conflict Gate.
+- Fixed the `plan-summary.md` consumer list in design §10.1, the template note and the spec glossary.
+- Fixed spec Appendix B: an estimate is changed on request, no Gate, as §8.1 — Concept says.
+
+### Removed
+- Removed the unread TASK field `review_findings_fixed` from `/gse:fix` Step 6.
+
 ## [0.93.23] - 2026-12-20
 
 _Audit warnings, cluster "specification text" (9 confirmed findings)._

@@ -115,15 +115,14 @@ Backlog Pool — 8 items available
 
 #### Step 2 — Complexity Assessment
 
-For each candidate item, assess complexity on a 3-point scale:
+For each candidate item, estimate its complexity in points (the P10 unit: one point ≈ one pair-session hour, indicative):
 
-| Level | Points | Meaning |
-|-------|--------|---------|
-| **S** (Small) | 1 | < 2 hours, well-understood, minimal risk |
-| **M** (Medium) | 3 | 2-8 hours, some unknowns, moderate risk |
-| **L** (Large) | 5 | > 8 hours, significant unknowns, high risk — consider splitting |
+- **New work** — add the cost of each action the item involves, from the cost table of spec §8.1 — Concept (typically 1-6 points per item). Pick a value inside each range from the project context.
+- **Maintenance work** (refactoring, tests, docs, renaming, bug fixes) — use the Cost Assessment Grid for Maintenance Work (spec Appendix B): 0 (trivial) to 5 (structural impact).
 
-Present complexity estimates and ask for user validation (Gate).
+**S / M / L is a reading aid, not a second scale.** Show it next to the points when it helps the user: **S** = 0-1 point, **M** = 2-3 points, **L** = 4 points or more (consider splitting). The points are what is recorded and counted.
+
+**Present the estimates as Inform** (spec §8.1 — Concept: the agent "presents the estimate as an Inform-tier decision"). Show one line per item with its points and the cost lines behind them, end with *"Tell me if an estimate looks wrong and I will change it."*, then continue to Step 3 — Select Sprint Items without waiting for an answer. Do not open a Gate on the estimates. If the user corrects an estimate, now or later in the planning, apply the new value and recompute the totals.
 
 #### Step 3 — Select Sprint Items
 
@@ -162,7 +161,7 @@ Compute total complexity of selected items:
 For each selected item:
 1. Set `sprint: {next_sprint_number}`
 2. Set `status: planned`
-3. Set `complexity: <integer>` — complexity points from the P10 cost table (typically 1-6). For maintenance work (refactoring, tests, docs), use the Cost Assessment Grid for Maintenance Work (spec Appendix B) — values range from 0 (trivial) to 5 (structural impact). One point ≈ one pair-session hour (indicative anchor, see P10).
+3. Set `complexity: <integer>` — the points estimated in Step 2 — Complexity Assessment (P10 cost table, typically 1-6; Cost Assessment Grid for Maintenance Work of spec Appendix B for maintenance work, 0 to 5), with any correction the user gave.
 
 Increment sprint number in `status.yaml`.
 

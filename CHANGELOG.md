@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.32] - 2026-12-20
+
+_Adjusted audit correction, question "draft plan" of review board gse7 (1 finding)._
+
+### Removed
+- Removed the decision row "`plan.yaml` exists, `status: draft` → Resume PLAN" from `/gse:go`, spec §14.3, design §5.14 and the orchestrator: no activity writes that status.
+
 ## [0.93.31] - 2026-12-20
 
 _Adjusted audit correction, question "threshold" of review board gse7 (1 finding)._

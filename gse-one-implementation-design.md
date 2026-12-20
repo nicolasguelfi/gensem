@@ -1261,7 +1261,6 @@ Evaluate states in order — the first matching row wins.
 | Current state | Next action |
 |---------------|-------------|
 | No sprint exists | Sub-decision: greenfield + no `docs/intent.md` → Intent Capture (spec §14.3 Step 5 — Intent Capture); else Complexity Assessment (spec §14.3 Step 6 — Complexity Assessment) → mode-appropriate start (Micro → PRODUCE; Lightweight → PLAN; Full → LC01 `COLLECT` > `ASSESS` > `PLAN`) |
-| `plan.yaml` exists, `status: draft` | Resume PLAN — present plan summary, ask for approval Gate |
 | `plan.yaml.workflow.active == reqs` | Start REQS — test-driven requirements (Hard guardrail: PRODUCE blocked until REQS exist) |
 | `plan.yaml.workflow.active == design` | Start DESIGN (record `design` in `workflow.skipped` if not needed, then advance) |
 | `plan.yaml.workflow.active == preview` | Start PREVIEW (should already be in `workflow.skipped` for CLI/API/data/embedded domains) |

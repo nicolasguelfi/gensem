@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.31 -->
+<!-- gse-one-version: 0.93.32 -->
 # GSE-One Methodology (opencode edition)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers.
@@ -463,7 +463,6 @@ Evaluate states **in order** — the first matching row wins.
 |--------------|-------------|
 | No sprint + project is **greenfield** (no source files after standard exclusions) AND no `docs/intent.md` (`INT-001`) | Enter **Intent Capture** (`/gse:go` Step 7 — Intent Capture). After the intent artefact is written → proceed to **complexity assessment** to determine the mode. Applies to all expertise levels; tone and cadence are adapted via P9. |
 | No sprint (after Intent Capture if applicable) | **Complexity assessment** (see `/gse:go` Step 6): scan structural signals (dependencies, persistence, entry points, multi-component, CI/CD, git maturity, tests), recommend mode (Gate). Based on chosen mode: Micro → PRODUCE, Lightweight → PLAN, Full → LC01 (`COLLECT` > `ASSESS` > `PLAN`). |
-| `plan.yaml` exists, `status: draft` | Resume `PLAN` |
 | `plan.yaml.workflow.active == reqs` | Start `REQS` — begins with **conversational elicitation** (Step 0) to capture user intent in natural language, then a **search of existing REQs** of the same feature (add / modify / replace — folded into the approval Gate), then **test-driven requirements** with testable acceptance criteria (Given/When/Then), then **quality checklist** (ISO 25010 inspired) verifying NFR completeness. For beginners: "I'll first understand what you need, then write down what the app should do, and for each feature, how we'll know it works. You'll confirm before I build anything." **Hard guardrail: PRODUCE MUST NOT start until REQS exist.** |
 | `plan.yaml.workflow.active == design` | Start `DESIGN`. If no task involves a structural decision (a decision that several tasks depend on, or that is costly to reverse: architecture (components, interfaces), data (model, shared state), technologies and infrastructure, cross-cutting concerns (security, errors)), record `design` in `plan.yaml.workflow.skipped` and advance. |
 | `plan.yaml.workflow.active == preview` | Start `PREVIEW` — show mockup/prototype for user validation before coding. For beginners: "Before I build, let me show you what it will look like — tell me if it matches what you want." For CLI/API/data/embedded: should already be in `workflow.skipped`. |

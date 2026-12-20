@@ -795,7 +795,7 @@ Every planned task consumes points based on what it introduces (a new dependency
 **Role in the methodology:**
 - During **PLAN**, the agent evaluates whether planned tasks fit within the budget. If the total exceeds the budget, a Gate decision is presented (not Hard — complexity estimates are imprecise by nature): continue with overrun, reduce scope, defer to next sprint, or discuss. The budget is a directional tool, not a rigid constraint.
 - During **PRODUCE**, if ad-hoc additions push the sprint over budget, the agent warns (Soft at 80%, Gate at 100%) before proceeding.
-- During **HEALTH**, the budget consumption ratio is one of the 8 health sub-scores — a sprint at 90% budget is a risk signal.
+- During **HEALTH**, the risk of budget overrun is one of the 8 health sub-scores — it stays at 10 up to 80% consumed, and a sprint at 90% (score 5) is a risk signal.
 
 The budget size is calibrated by project size and team context (via HUG). A solo beginner gets a smaller budget (fewer moving parts to manage); an expert team gets a larger one.
 
@@ -1828,7 +1828,7 @@ Project Health: 6.7/10
   Test pass rate:          █████████░  94% passing              (9/10)
   Design debt:             ███░░░░░░░  3 known shortcuts        (3/10)
   Review findings:         ████████░░  2 open, 8 resolved       (8/10)
-  Complexity budget:       ██████░░░░  62% consumed             (6/10)
+  Complexity budget:       ██████░░░░  88% consumed             (6/10)
   Traceability:            █████████░  91% of artefacts linked  (9/10)
   Git hygiene:             █████░░░░░  3 branches, 1 stale      (5/10)
   AI integrity:            ██████░░░░  2 unverified assertions   (6/10)
@@ -1842,7 +1842,7 @@ Project Health: 6.7/10
 | test_pass_rate | (passing tests / total tests) × 10 |
 | design_debt | 10 − (HIGH findings × 2.0 + MEDIUM × 1.0 + LOW × 0.5), floor 0 |
 | review_findings | 10 − (open HIGH × 1.5 + MEDIUM × 0.8 + LOW × 0.3), floor 0 |
-| complexity_budget | (remaining budget / total budget) × 10 |
+| complexity_budget | 10 while consumed ≤ 80% of the total budget; above, ((total − consumed) / (0.2 × total)) × 10, floor 0 — 10 at 80%, 5 at 90%, 0 at 100% or more. It scores the risk of overrun, not the progress of the sprint |
 | traceability | (fully traced tasks / total tasks) × 10 |
 | git_hygiene | weighted score from 6 sub-factors (see Section 7.4) |
 | ai_integrity | weighted: unverified assertions 40%, hallucinations 30%, user engagement 30% |

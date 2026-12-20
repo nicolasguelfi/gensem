@@ -65,8 +65,10 @@ Calculate each active health dimension on a **0-10 scale** (spec §7.1).
 
 #### 5. complexity_budget (0-10)
 
-- Score = (remaining_budget / total_budget) * 10
-- Alert if below 2: "Sprint budget nearly exhausted"
+- Read `consumed` and `total` from `.gse/plan.yaml → budget`. The score measures the risk of overrun, not the progress of the sprint:
+  - `consumed / total` ≤ 0.8 → Score = 10 (a sprint that consumes its budget as planned is healthy)
+  - above 0.8 → Score = ((total − consumed) / (0.2 × total)) × 10, floor 0 — 10 at 80%, 5 at 90%, 0 at 100% or more
+- Alert below 7, like every dimension (more than 86% consumed): "Sprint budget nearly exhausted"
 
 #### 6. traceability (0-10)
 

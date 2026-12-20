@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.34] - 2026-12-20
+
+_Adjusted audit correction, question "health" of review board gse7 (1 finding)._
+
+### Changed
+- Changed the `complexity_budget` health dimension (spec §7.1, `/gse:health` Step 2, `status.yaml` comment): 10 up to 80% consumed, then linear to 0 at 100%.
+- Changed its alert in `/gse:health`: below 7 like every dimension (more than 86% consumed), no longer "below 2".
+
+### Fixed
+- Fixed the spec §7.1 example, whose budget line contradicted its own formula (88% consumed now gives the 6/10 shown).
+
 ## [0.93.33] - 2026-12-20
 
 _Adjusted audit correction, question "verbosity" of review board gse7 (1 finding)._

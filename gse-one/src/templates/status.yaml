@@ -19,7 +19,7 @@ health:
     test_pass_rate: 0                  # 0-10: % of tests passing
     design_debt: 0                     # 0-10: inverse of known shortcuts
     review_findings: 0                 # 0-10: ratio of resolved findings
-    complexity_budget: 0               # 0-10: budget consumption ratio
+    complexity_budget: 0               # 0-10: risk of overrun — 10 up to 80% of the budget consumed, then linear to 0 at 100%
     traceability: 0                    # 0-10: % of artefacts with traces
     git_hygiene: 0                     # 0-10: branch health
     ai_integrity: 0                    # 0-10: unverified assertions, engagement

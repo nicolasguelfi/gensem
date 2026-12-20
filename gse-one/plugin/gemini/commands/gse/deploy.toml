@@ -9,15 +9,15 @@ Arguments: $ARGUMENTS
 | Flag / Sub-command | Description |
 |--------------------|-------------|
 | (no args) | Deploy current project (detect situation, resume from last phase) |
-| --status | Show deployment status (server, app URL, health) |
-| --logs [--lines N] | Show the last N lines (default 100) of your deployed app's runtime logs — first thing to read when the app does not start or the health check fails |
-| --destroy | Tear down server and all data (Gate, confirm twice) |
-| --redeploy | Force rebuild and redeploy (skip infrastructure phases) |
-| --registrar `<name>` | Show DNS instructions for a specific registrar (`namecheap`, `gandi`, `ovh`, `cloudflare`) without re-running earlier phases |
-| --silent | Skip the Step -1 Orientation (for scripting/CI or experienced users) |
-| --training-init | (Instructor) Generate `.env.training` for distribution to learners |
-| --training-reap | (Instructor) Delete learner apps at end of course |
-| --help | Show this command's usage summary |
+| `--status` | Show deployment status (server, app URL, health) |
+| `--logs [--lines N]` | Show the last N lines (default 100) of your deployed app's runtime logs — first thing to read when the app does not start or the health check fails |
+| `--destroy` | Tear down server and all data (Gate, confirm twice) |
+| `--redeploy` | Force rebuild and redeploy (skip infrastructure phases) |
+| `--registrar <name>` | Show DNS instructions for a specific registrar (`namecheap`, `gandi`, `ovh`, `cloudflare`) without re-running earlier phases |
+| `--silent` | Skip the Step -1 Orientation (for scripting/CI or experienced users) |
+| `--training-init` | (Instructor) Generate `.env.training` for distribution to learners |
+| `--training-reap` | (Instructor) Delete learner apps at end of course |
+| `--help` | Show this command's usage summary |
 
 ## Prerequisites
 
@@ -43,7 +43,7 @@ Before executing, read:
 > - **Phase 1 through Phase 6** (Setup → Provision → Secure → Install Coolify → Configure DNS → Deploy Application) — the main deployment lifecycle. Each Phase corresponds to an idempotent milestone tracked in `.gse/deploy.json` under `phases_completed.<phase_name>`; a completed Phase is automatically skipped on re-run.
 > - **Step N inside a Phase** — sub-steps within a Phase (e.g., "Step 3 — Dockerfile template selection" inside Phase 6). This internal numbering resets for each Phase.
 >
-> This two-level hierarchy is specific to `/gse:deploy` — other GSE-One activities use a flat Step sequence. The distinction reflects the idempotent-milestone nature of deployment.
+> This two-level hierarchy is specific to `/gse:deploy` — most other GSE-One activities use a flat Step sequence, and four (backlog, plan, collect, learn) use disjoint modes with their own step numbering. The distinction reflects the idempotent-milestone nature of deployment.
 >
 > **Boundary note (per spec §1.4 — Design Philosophy).** DEPLOY is an opinionated operations module (Hetzner + Coolify + Docker), deliberately outside the technology-neutral methodological core — the stack is a supported choice, not a methodology requirement.
 
@@ -84,7 +84,7 @@ python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/de
 Say: *"I'll walk you through the full 6-phase setup (same as Solo mode), then help you generate a `.env.training` file with `--training-init` to distribute to your learners. Heads-up: the token in that file gives learners write access to ALL apps on the shared server — we'll use a course-dedicated token you revoke at the end. If a learner's app is damaged or deleted mid-course (the shared token makes that possible), recovery is built in: the learner just re-runs `/gse:deploy` — the app is recreated from their GitHub repo in ~5 minutes. At the end of the course, run `/gse:deploy --training-reap --all` to clean up all learner apps (then revoke the token). Ready to start the server setup?"*
 Wait for confirmation → proceed to Step 0.
 
-**(3) Learner** — Three precondition checks. Do NOT ask the learner — each one is deterministically verifiable in under a second; run the checks yourself and only surface the remediation message when a check fails (self-reported y/n answers are a classroom failure amplifier: a learner answers "yes" in good faith, is wrong, and fails 10 minutes later with a cryptic error):
+**(3) Learner** — Three precondition checks. Do NOT ask the learner — each one is deterministically verifiable in under a second; run the checks yourself and only surface the remediation message when a check fails (self-reported y/n answers are a classroom failure amplifier: a learner answers "yes" in good faith, is wrong, and fails 10 minutes later with a cryptic error). The same three checks run from Step 0 — Situation Detection whenever `detect` returns mode `training`: a learner who copied `.env.training` to `.env` before the first run skips this Step -1 (third skip rule above), so Step 0 is where the checks usually run.
 1. Check `.env` exists: `test -f .env`
    - If missing: *"I can't find a `.env` file. Copy the `.env.training` file your instructor sent you into your project directory as `.env` (`cp .env.training .env`). Then re-run `/gse:deploy`."* → Exit.
 2. Check `DEPLOY_USER` is set and is not the placeholder: `grep -E '^DEPLOY_USER=' .env` must match and must NOT be the `learnerXX` placeholder written by `--training-init`.
@@ -128,6 +128,11 @@ This returns a JSON object with `starting_phase`, `mode` (`full | partial | app-
 | `DEPLOY_USER` | User identity for subdomain prefix (training mode) | Identity |
 
 The detection logic (which variables map to which starting phase) is documented in `gse-one-implementation-design.md` §5.18 — /gse:deploy — Application Deployment Activity ("Situation detection" table) and authoritatively applied by the `detect` subcommand. Trust its output — do not re-derive the mapping from the table above.
+
+**Training mode — learner checks first.** When `detect` returns mode `training`, run the three learner checks of Step -1 — Orientation, option (3) Learner, before going further: `.env` present, `DEPLOY_USER` set and not the `learnerXX` placeholder, a GitHub `origin` remote. On failure, show the matching remediation message and exit. On success, state what was verified in one line. Skip the checks only if they already passed in Step -1 during this run. Then, if `.gse/deploy.json` does not exist or its `user_role` is empty, persist the role:
+```
+python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" record-role learner
+```
 
 **Display the detected situation to the user:**
 - Full mode: *"No deployment configuration found. I'll guide you through the complete setup."*
@@ -237,6 +242,8 @@ The detection logic (which variables map to which starting phase) is documented 
 **Purpose:** Harden the server — non-root user, SSH hardening, firewall, intrusion detection.
 
 > **Command-chain note.** Each step below is one `&&` chain: if any command fails, the rest is skipped *and the ssh exit status is non-zero*. Always check that status and the command output; on failure stop, show the error to the user, and do not mark the phase complete.
+>
+> **ssh shorthand.** `ssh root@<IP>` / `ssh deploy@<IP>` below stands for the canonical form of `plugin/references/ssh-operations.md`: `ssh -i "$SSH_KEY_PATH" -o ConnectTimeout=10 <user>@<IP>`, where the key path is `~/.ssh/gse-deploy` or the `SSH_KEY` value recorded in `.env` (Phase 2 Step 8 — Persist completion). Always run the full form.
 
 1. **Create deploy user**
    - ```
@@ -313,6 +320,8 @@ The detection logic (which variables map to which starting phase) is documented 
 ### Phase 4 — Install Coolify (skip if `COOLIFY_URL` in `.env` or `deploy.json` has `phases_completed.coolify`)
 
 **Purpose:** Install Coolify v4 (self-hosted PaaS with Traefik reverse proxy).
+
+> **ssh shorthand.** `ssh deploy@<IP>` below stands for `ssh -i "$SSH_KEY_PATH" -o ConnectTimeout=10 deploy@<IP>` — always run the full form (see the note at the top of Phase 3 — Secure).
 
 1. **Install Coolify**
    - `ssh deploy@<IP> "curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash"` (also installs Docker)
@@ -397,6 +406,8 @@ The detection logic (which variables map to which starting phase) is documented 
 ### Phase 5 — Configure DNS (skip if `deploy.json` has `phases_completed.dns`)
 
 **Purpose:** Point the domain to the server and enable SSL.
+
+> **ssh shorthand.** `ssh deploy@<IP>` below stands for `ssh -i "$SSH_KEY_PATH" -o ConnectTimeout=10 deploy@<IP>` — always run the full form (see the note at the top of Phase 3 — Secure).
 
 1. **Guide DNS configuration**
    - If `DEPLOY_DOMAIN` is not set yet (the domain was skipped in Phase 1 Step 3 — Domain name), ask for it now and persist it: `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" env-set DEPLOY_DOMAIN <domain>`.
@@ -559,8 +570,8 @@ The detection logic (which variables map to which starting phase) is documented 
    ```
    python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" subdomain \
      --project "$PWD" \
-     --user "$(python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" env-get DEPLOY_USER | python3 -c 'import json,sys; print(json.load(sys.stdin).get(\"value\") or \"\")')" \
-     --domain "$(python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" env-get DEPLOY_DOMAIN | python3 -c 'import json,sys; print(json.load(sys.stdin)[\"value\"])')"
+     --user "$(python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" env-get DEPLOY_USER | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value") or "")')" \
+     --domain "$(python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" env-get DEPLOY_DOMAIN | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])')"
    ```
    The tool applies the full P1 rule (sanitization, training vs solo pattern, RFC 1035 length checks). If it returns `{"status": "error", ...}`, abort and report the error to the user. On success (`"status": "ok"`), it returns `{project_name, deploy_user, label, subdomain, url}`.
 
@@ -568,6 +579,8 @@ The detection logic (which variables map to which starting phase) is documented 
    ```
    python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" preflight
    ```
+   If `config.yaml → deploy.app_type` is set to an explicit value (not `auto`), pass it as `--type <value>`: the tool then uses it instead of its own detection for the returned `type`, the default `port` and the type-specific checks.
+
    The tool detects the project type (`streamlit | python | node | static | custom`), derives the default port, and runs a structured list of checks: git state (repo, commits, remote, github.com hint, working tree), entry points per type (Streamlit/Python/Node), Streamlit reverse-proxy config (`enableCORS=false`, `enableXsrfProtection=false`), Node `start` script + Next.js build hint, static `index.html`, and `Dockerfile` `ARG SOURCE_COMMIT`. It returns JSON with `type`, `port`, `overall` (`ok | warnings | errors`), and the full `checks` list.
 
    Handle the result:
@@ -578,21 +591,22 @@ The detection logic (which variables map to which starting phase) is documented 
    Capture the returned `type` and `port` — used in Step 3 (Dockerfile template selection) and Step 4 (`deploy-app --type --port`).
 
 3. **Generate Dockerfile and .dockerignore** (if not present in project root)
-   - Use the `type` returned by the preflight tool in Step 2 (do **not** re-detect — the tool is authoritative). If `config.yaml → deploy.app_type` is set to an explicit value (not `auto`), that value **overrides** the detected type.
+   - Use the `type` returned by the preflight tool in Step 2 (do **not** re-detect — the tool is authoritative; an explicit `config.yaml → deploy.app_type` was already passed to it as `--type` in Step 2).
    - Map the type to a template:
      - `streamlit` → `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/templates/Dockerfile.streamlit`
      - `python`    → `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/templates/Dockerfile.python`
      - `node`      → `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/templates/Dockerfile.node`
      - `static`    → `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/templates/Dockerfile.static`
+     - `custom`    → no template: the project's own Dockerfile is used. Read the port from its `EXPOSE` line; if there is none, ask the user. Pass it as `--port` in Step 4.
    - Copy the selected template to `./Dockerfile` in the project, and copy `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/templates/.dockerignore` to `./.dockerignore` if absent.
-   - Show the generated Dockerfile to the user for approval (Inform tier), highlighting any CMD/ENTRYPOINT line the user may need to customize (notably for Python: FastAPI/Flask/script comment block; for Node: optional `RUN npm run build`).
+   - Show the generated Dockerfile to the user for approval (Inform tier), highlighting any CMD/ENTRYPOINT line the user may need to customize (notably for Streamlit: replace `app.py` in CMD with the entry point reported by the preflight check `streamlit_entry_point` when it is not `app.py`; for Python: FastAPI/Flask/script comment block; for Node: optional `RUN npm run build`).
    - Commit both files if the user approves.
 
 4. **Deploy the application (Coolify project → environment → app → build → health check → state)**
 
    This step consolidates what were previously five sub-steps (create project, create app, trigger build, health check, update state). The tool does all of it in one call:
 
-   **Concurrency note — run `deploy-app` calls sequentially, never in parallel.** When a user deploys multiple apps under the same `DEPLOY_USER` (e.g., a WEB and an API app for the same learner), each call invokes `ensure_project` on the shared Coolify project `gse-{DEPLOY_USER}`. The Coolify API exposes no atomic get-or-create for projects, so two concurrent `deploy-app` invocations can both observe "project does not exist" and both issue a `POST /projects` — producing two identically-named duplicate projects, both empty if subsequent app creation fails (e.g., the 422-private-repo branch documented below). Always instruct the user to wait for the first `deploy-app` to return (health check resolved, URL announced) before launching the next. If duplicates already exist, point the user to `docs/deploy/coolify-cli-cheatsheet.md` for the curl-based cleanup recipe.
+   **Concurrency note — run `deploy-app` calls sequentially, never in parallel.** When a user deploys multiple apps under the same `DEPLOY_USER` (e.g., a WEB and an API app for the same learner), each call invokes `ensure_project` on the shared Coolify project `gse-{DEPLOY_USER}`. The Coolify API exposes no atomic get-or-create for projects, so two concurrent `deploy-app` invocations can both observe "project does not exist" and both issue a `POST /projects` — producing two identically-named duplicate projects, both empty if subsequent app creation fails (e.g., the 422-private-repo branch documented below). Always instruct the user to wait for the first `deploy-app` to return (health check resolved, URL announced) before launching the next. If duplicates already exist, point the user to the curl-based cleanup recipe in `$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/references/hetzner-infrastructure.md` (§7 Coolify API Endpoints Reference — Duplicate-project cleanup).
 
    ```
    python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/deploy.py" deploy-app \

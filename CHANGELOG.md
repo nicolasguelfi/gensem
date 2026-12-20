@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.19] - 2026-12-20
+
+_Audit warnings, cluster "deploy" (14 confirmed findings of the 2026-12-04 audit)._
+
+### Changed
+- Changed `/gse:deploy` Step 0 to run the three learner checks in training mode and record the `learner` role when none is set.
+- Changed `deploy.py preflight` to accept `--type`, so an explicit `deploy.app_type` drives the returned type, port and checks.
+- Changed the `.env.training` warning: the course-dedicated Coolify token is mandatory, and must be revoked when the course ends.
+- Changed `/gse:deploy` Phase 6 Step 3 to cover the `custom` type (port from `EXPOSE`, else asked) and the Streamlit entry point in CMD.
+- Changed `hetzner-infrastructure.md` §5 marker to "in-house estimates", distinct from vendor freshness markers.
+- Changed design §5.18 to match: three learner preconditions, `preflight --type`, custom port, cleanup recipe location.
+
+### Fixed
+- Fixed the Phase 6 subdomain command: escaped quotes inside single-quoted Python raised a SyntaxError.
+- Fixed the duplicate-project cleanup pointer: the recipe now ships in `references/hetzner-infrastructure.md`.
+- Fixed bare `ssh` commands in Phases 3 to 5 with a shorthand note naming the full form (`-i`, `ConnectTimeout`).
+- Fixed the `/gse:deploy` Options table (flags in code spans) and the workflow structure note (four multi-mode activities).
+- Fixed `hetzner-infrastructure.md` §7: added the runtime-logs endpoint that `coolify_client.py` calls.
+- Fixed template counts in README, design and generator header: 28 templates, `MANIFEST.yaml` not counted.
+
+### Removed
+- Removed the orphan `templates/deploy.json` and its MANIFEST entry; `deploy.py` owns the state schema.
+
 ## [0.93.18] - 2026-12-20
 
 ### Added

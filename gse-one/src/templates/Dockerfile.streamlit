@@ -35,6 +35,7 @@ COPY . .
 
 EXPOSE 8501
 HEALTHCHECK CMD python -c "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:' + os.environ.get('PORT','8501') + '/_stcore/health').status == 200 else 1)"
+# Entry point: replace app.py below if your app starts from another file (main.py, streamlit_app.py, ...).
 CMD ["streamlit", "run", "app.py", \
      "--server.port=8501", "--server.address=0.0.0.0", \
      "--server.enableCORS=false", "--server.enableXsrfProtection=false"]

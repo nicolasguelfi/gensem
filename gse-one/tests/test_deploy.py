@@ -248,6 +248,39 @@ class PreflightAggregationTests(unittest.TestCase):
         r = deploy.preflight(str(d))
         self.assertEqual(r["overall"], "errors")
 
+    def test_type_override_sets_type_port_and_checks(self):
+        # Detected as python (port 8000); config.yaml app_type says streamlit.
+        d = self._mkproject(
+            {"requirements.txt": "requests\n", "app.py": "print('x')"}
+        )
+        self.assertEqual(deploy.preflight(str(d))["type"], "python")
+        r = deploy.preflight(str(d), "streamlit")
+        self.assertEqual(r["type"], "streamlit")
+        self.assertEqual(r["port"], 8501)
+        names = [c["name"] for c in r["checks"]]
+        self.assertIn("streamlit_entry_point", names)
+        self.assertNotIn("python_entry_point", names)
+
+    def test_type_override_lifts_custom_error(self):
+        # No detection signal -> custom (error); an explicit type lifts it.
+        d = self._mkproject({"README.md": "x", "main.py": "print('x')"})
+        self.assertEqual(deploy.preflight(str(d))["overall"], "errors")
+        r = deploy.preflight(str(d), "python")
+        self.assertEqual(r["type"], "python")
+        self.assertEqual(r["port"], 8000)
+        self.assertNotEqual(r["overall"], "errors")
+        dc = [c for c in r["checks"] if c["name"] == "deployable_content"][0]
+        self.assertTrue(dc["ok"])
+        self.assertIn("set by --type", dc["message"])
+
+    def test_type_override_invalid_rejected(self):
+        d = self._mkproject({"index.html": "<html/>"})
+        with self.assertRaises(ValueError):
+            deploy.preflight(str(d), "php")
+        with self.assertRaises(SystemExit):
+            with contextlib.redirect_stderr(io.StringIO()):
+                deploy.main(["preflight", "--path", str(d), "--type", "php"])
+
 
 # ---------------------------------------------------------------------------
 # .env parsing
@@ -633,6 +666,10 @@ class TrainingInitOptionalKeysTests(unittest.TestCase):
         text = Path(".env.training").read_text(encoding="utf-8")
         self.assertNotIn("SERVER_UUID", text)
         self.assertNotIn("COOLIFY_GITHUB_APP_UUID", text)
+        # The course-dedicated token is mandatory, not optional (deploy.md
+        # --training-init Option, "Mandatory token step").
+        self.assertIn("must be a token created for this course", text)
+        self.assertNotIn("If you don't trust participants", text)
 
     def test_handout_includes_optional_keys_when_present(self):
         Path(".env").write_text(

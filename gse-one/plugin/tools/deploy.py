@@ -436,7 +436,9 @@ def record_domain(base: str, registrar: str = "") -> dict:
 def record_role(role: str) -> dict:
     """Persist the user role in state (solo | instructor | learner).
 
-    Called by the skill's Step -1 Orientation once the user selects a role option.
+    Called by the skill's Step -1 Orientation once the user selects a role option,
+    and by Step 0 (role `learner`) when `detect` returns mode `training` and no
+    role is set yet.
     The Step -1 "Skip" menu option is a meta-action (bypass orientation, no role
     persisted); it does not call record-role. See deploy.md Step -1 option (4).
     The role is purely informational in v1 — no behavioral branching beyond Step -1.
@@ -1527,10 +1529,29 @@ def _dockerfile_check(project_dir: Path) -> list[dict]:
     ]
 
 
-def preflight(project_dir: Optional[str] = None) -> dict:
-    """Detect project type and run all Phase 6 preflight checks."""
+def preflight(
+    project_dir: Optional[str] = None, type_override: Optional[str] = None
+) -> dict:
+    """Detect project type and run all Phase 6 preflight checks.
+
+    ``type_override`` (CLI ``--type``) carries an explicit
+    ``config.yaml → deploy.app_type``: the tool never reads config.yaml, the
+    skill passes the value. When given, it replaces the detected type for the
+    returned ``type``, the default ``port`` and the type-specific checks.
+    """
     pd = Path(project_dir or ".").resolve()
-    type_, evidence = _detect_type(pd)
+    detected, evidence = _detect_type(pd)
+    if type_override:
+        if type_override not in _DEFAULT_PORTS:
+            raise ValueError(
+                f"invalid type '{type_override}'. Must be one of: "
+                f"{sorted(_DEFAULT_PORTS)}"
+            )
+        type_ = type_override
+        type_label = f"type set by --type: {type_} (detected: {detected})"
+    else:
+        type_ = detected
+        type_label = f"detected type: {type_} ({'; '.join(evidence)})"
     port = _DEFAULT_PORTS.get(type_)
 
     checks: list[dict] = []
@@ -1543,7 +1564,7 @@ def preflight(project_dir: Optional[str] = None) -> dict:
                 "deployable_content",
                 has_df,
                 "error",
-                f"detected type: custom ({'; '.join(evidence)})",
+                type_label,
                 "provide a Dockerfile or set deploy.app_type to a known "
                 "value (streamlit|python|node|static)",
             )
@@ -1554,7 +1575,7 @@ def preflight(project_dir: Optional[str] = None) -> dict:
                 "deployable_content",
                 True,
                 "info",
-                f"detected type: {type_} ({'; '.join(evidence)})",
+                type_label,
             )
         )
 
@@ -1754,9 +1775,9 @@ def training_init(output_path: str = ".env.training") -> dict:
         "# 'root'), otherwise /gse:deploy --logs answers 403.\n"
         "#\n"
         "# WARNING: COOLIFY_API_TOKEN grants full access to the Coolify\n"
-        "# instance. If you don't trust participants, generate a dedicated\n"
-        "# token in Coolify Keys & Tokens and replace it below. Revoke\n"
-        "# after the course ends.\n"
+        "# instance. It must be a token created for this course (never your\n"
+        "# personal one). Revoke it in Coolify Keys & Tokens when the course\n"
+        "# ends: --training-reap deletes apps, not the token.\n"
         "\n"
         f"COOLIFY_URL={env['COOLIFY_URL']}\n"
         f"COOLIFY_API_TOKEN={env['COOLIFY_API_TOKEN']}\n"
@@ -2135,7 +2156,7 @@ def _cmd_destroy(args: argparse.Namespace) -> None:
 
 
 def _cmd_preflight(args: argparse.Namespace) -> None:
-    result = preflight(args.path)
+    result = preflight(args.path, args.type)
     _json_out(result)
     if result["overall"] == "errors":
         sys.exit(5)
@@ -2308,6 +2329,15 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_pf.add_argument(
         "--path", default=".", help="Project directory (default: cwd)"
+    )
+    p_pf.add_argument(
+        "--type",
+        choices=sorted(_DEFAULT_PORTS),
+        default=None,
+        help=(
+            "Use this app type instead of detection (pass an explicit "
+            "config.yaml deploy.app_type; omit for 'auto')"
+        ),
     )
 
     p_ti = sub.add_parser(

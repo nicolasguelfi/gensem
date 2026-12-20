@@ -151,12 +151,6 @@ templates:
     description: Gitignore additions (.worktrees/, .gse/checkpoints/, etc.)
 
   # --- Deploy templates (scope: project — /gse:deploy production-ready since v0.42) ---
-  - source: deploy.json
-    target: .gse/deploy.json
-    created_by: /gse:deploy
-    scope: project
-    description: Deploy state — phases, server, coolify, domain, applications
-
   - source: Dockerfile.streamlit
     target: Dockerfile
     created_by: /gse:deploy (app_type=streamlit)

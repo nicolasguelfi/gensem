@@ -96,7 +96,7 @@ Default recommendation: **fsn1** for EU users, **ash** for US users.
 
 ## 5. Application Resource Profiles
 
-> Last verified: 2026-04-22
+> In-house estimates (not vendor data), last reviewed 2026-04-22
 
 Approximate resource consumption by application type. Use these figures to
 estimate server capacity and recommend sizing.
@@ -162,6 +162,7 @@ Credentials (tokens, SSH keys) never live in the state file; they live in
 | Stop | POST | `/api/v1/applications/{uuid}/stop` |
 | Get env vars | GET | `/api/v1/applications/{uuid}/envs` |
 | Set env var | POST | `/api/v1/applications/{uuid}/envs` |
+| Get runtime logs | GET | `/api/v1/applications/{uuid}/logs?lines={n}` (token needs `read:sensitive`) |
 | Deploy (webhook) | POST | `/api/v1/deploy?uuid={uuid}` (GET answers 405 since Coolify 4.7) |
 | List projects | GET | `/api/v1/projects` |
 | Create project | POST | `/api/v1/projects` |
@@ -182,6 +183,37 @@ webhook — `POST /api/v1/deploy?uuid={uuid}&force=true` (what
 `CoolifyClient.trigger_deploy` calls). `/start` is the underlying endpoint
 (full rebuild: pull git, rebuild Docker, install deps). `/restart` = reuse
 existing container (no code update) — never use it for code updates.
+
+### Duplicate-project cleanup
+
+Two `deploy-app` calls run in parallel for the same `DEPLOY_USER` can create
+two Coolify projects with the same name (`gse-{DEPLOY_USER}`): the API has no
+atomic get-or-create. To remove the extra one, run these commands in the
+project directory (`jq` formats the output):
+
+```bash
+# Export COOLIFY_URL and COOLIFY_API_TOKEN from .env without printing them
+set -a && . ./.env && set +a
+NAME="gse-<DEPLOY_USER>"
+
+# 1. List the projects that carry this name
+curl -s -H "Authorization: Bearer $COOLIFY_API_TOKEN" "$COOLIFY_URL/api/v1/projects" \
+  | jq --arg n "$NAME" '.[] | select(.name == $n) | {uuid, name, created_at}'
+
+# 2. Delete one duplicate (repeat per duplicate, one at a time)
+curl -s -X DELETE -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
+  "$COOLIFY_URL/api/v1/projects/<PROJECT-UUID>"
+
+# 3. Run command 1 again: exactly one project must remain
+```
+
+Which one to keep: the project whose UUID is recorded in `.gse/deploy.json`
+(`applications[].coolify.project_uuid`); if none is recorded, keep the oldest
+(`created_at`). Coolify refuses to delete a project that still contains
+applications: delete only empty duplicates. Do not pipe the UUIDs into a batch
+of DELETE calls — delete one, check the answer, then the next. If a value in
+`.env` contains spaces (e.g. an `SSH_KEY` path), the first command fails: set
+`COOLIFY_URL` and `COOLIFY_API_TOKEN` in your own terminal instead.
 
 ### Docker cache-bust (universal best practice)
 

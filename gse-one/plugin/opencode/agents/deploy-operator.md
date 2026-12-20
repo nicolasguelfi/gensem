@@ -107,7 +107,7 @@ Before entering the deployment phases, `/gse:deploy` presents a **Step -1 Orient
 - **Learner** — user deploys only the application to a pre-configured shared server (starts at Phase 6 — app-only mode).
 - **Skip** (meta-action) — experienced user bypasses orientation; no `user_role` persisted.
 
-The three role values persist via `deploy.py record-role` into `deploy.json → user_role` (enum: `solo | instructor | learner`). As the operator agent, adapt your communication tone and step guidance to the persisted role if present (e.g., Solo gets cost-context framing; Instructor gets classroom-context framing; Learner gets `.env.training` precondition reminders). The `user_role` is informational in v1 — no behavioral branching beyond Step -1. The `--silent` flag bypasses Step -1 entirely (for scripting, CI, or experienced users). See `plugin/skills/deploy/SKILL.md` Step -1 for the full routing logic.
+The three role values persist via `deploy.py record-role` into `deploy.json → user_role` (enum: `solo | instructor | learner`). As the operator agent, adapt your communication tone and step guidance to the persisted role if present (e.g., Solo gets cost-context framing; Instructor gets classroom-context framing; Learner gets `.env.training` precondition reminders). In training mode, Step 0 — Situation Detection runs the three learner checks of Step -1 and records `learner` when no role is set, because a learner who copied `.env.training` to `.env` before the first run skips Step -1. The `user_role` is informational in v1 — no behavioral branching beyond Step -1. The `--silent` flag bypasses Step -1 entirely (for scripting, CI, or experienced users). See `plugin/skills/deploy/SKILL.md` Step -1 for the full routing logic.
 
 ## CDN metadata (Phase 5 Step 7)
 

@@ -351,7 +351,7 @@ gse-one/
 │   ├── principles/                   # 16 principles (P1-P16)
 │   ├── activities/                   # 24 activity definitions → skills
 │   ├── agents/                       # 11 agents (10 specialized + orchestrator)
-│   └── templates/                    # 30 templates
+│   └── templates/                    # 28 templates
 │
 ├── plugin/                           # Deployable directory
 │   ├── .claude-plugin/plugin.json    # Claude Code manifest
@@ -359,7 +359,7 @@ gse-one/
 │   ├── skills/                       # 24 skills (shared, with name: field)
 │   ├── commands/                     # 24 /gse-<name>.md (Cursor)
 │   ├── agents/                       # 11 agents (shared)
-│   ├── templates/                    # 30 templates (shared)
+│   ├── templates/                    # 28 templates (shared)
 │   ├── tools/                        # Python tools (dashboard, etc.)
 │   ├── rules/gse-orchestrator.mdc    # Cursor only
 │   ├── hooks/                        # Platform-specific hooks
@@ -660,7 +660,7 @@ Each finding carries its own lifecycle in place (`verdict` → `status` → `res
 - `activities-structure-uniformity` — all 24 activity skills follow their documented structural patterns
 - `agents-structure-uniformity` — all 11 agents follow uniform skeleton
 - `tools-quality-uniformity` — all Python tools (5 plugin tools + audit engine + catalog loader) follow SE standards
-- `templates-completeness` — all 30 templates valid + in MANIFEST
+- `templates-completeness` — all 28 templates valid + in MANIFEST
 - `references-quality` — references/ docs fresh and self-contained
 
 **Category C — Layer pair** *(1 job, bidirectional)*

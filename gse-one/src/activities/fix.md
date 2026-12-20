@@ -53,8 +53,9 @@ Before applying any fix, verify the current sprint is writeable. This preflight 
 2. Filter by arguments (severity, task, specific finding)
 3. Sort by severity (HIGH first), then by task
 4. **Verify TASK status** — Each TASK with findings should have `status: fixing` (set by REVIEW). If a TASK still has `status: review` (REVIEW not yet run) or `status: reviewed` (clean first-pass but user invokes `/gse:fix --severity LOW` to address non-blocking findings), set it to `fixing` now.
-5. Present fix plan: list of findings to address with estimated effort
-6. Wait for user confirmation (Gate)
+5. **Deferred-decision sweep** — run the search and evaluation of `/gse:produce` Step 1.5 — Deferred-Decision Sweep for the TASKs concerned by the fixes. Items that are due are not asked separately: they are added to the fix plan of the next item, each with its source id and the options Decide now / Defer again (with a new explicit target) / Discuss.
+6. Present fix plan: list of findings to address with estimated effort, followed by the deferred decisions that are due, if any
+7. Wait for user confirmation (Gate)
 
 ### Step 2 — Git Setup (Per Task)
 

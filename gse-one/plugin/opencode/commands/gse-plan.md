@@ -166,6 +166,8 @@ For each selected item:
 
 Increment sprint number in `status.yaml`.
 
+Reset the three integrity counters for the new sprint (orchestrator — Gate Bookkeeping Invariant): run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" reset consecutive_acceptances`, then the same command with `pushback_dismissed`, then with `fix_attempts_on_current_symptom`.
+
 **Adopt the seeded folder.** If `docs/sprints/sprint-{NN}/` (the new sprint number) already exists with `gse.status: seeded` files, written by `/gse:compound` Step 4.5 — Sprint Consolidation, it IS this sprint's folder: keep it as-is (do not recreate or overwrite it). Each activity that opens one of its files sets that file's status to `draft`.
 
 > **Note (Meta-2):** sprint promotion is the one activity-local `current_sprint` write — the increment IS the promotion act (all other cursor fields remain orchestrator-maintained, see the v0.53.0 state transition note below).

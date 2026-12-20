@@ -59,6 +59,7 @@ Before reviewing any TASK, verify test execution:
    git diff gse/sprint-{NN}/integration...gse/sprint-{NN}/{type}/{name}
    ```
 4. The review operates on the **diff**, not the full file state. This ensures focus on what changed.
+5. **Recorded triggers** — read the DEC- entries of `.gse/decisions.md` that carry a `Review trigger`, and the open findings that announce a decision to take later. If a condition has become true, or a deferred decision's TASK has been produced, and no decision is recorded, raise a RVW- finding citing the source id (severity MEDIUM; HIGH when the pending decision concerns data loss or security). This is the second net behind `/gse:produce` Step 1.5 — Deferred-Decision Sweep.
 
 ### Step 2 — Parallel Review via Sub-agents
 
@@ -208,10 +209,10 @@ All devil's advocate findings are tagged with `[AI-INTEGRITY]`.
 #### 3f — Passive Acceptance Detection (P16)
 
 Track these 2 signals at the **root level** of `status.yaml` (per spec §12.4 — Status State File, flat fields, not nested):
-- `consecutive_acceptances` — count of review rounds where the user accepted all findings without discussion (primary trigger)
+- `consecutive_acceptances` — count of consecutive Gates, in any activity, that the user answered with the recommended option without change or question (primary trigger; spec §P16 — User Pushback Encouragement)
 - `pushback_dismissed` — number of times the user dismissed a pushback checkpoint with "Everything looks good" (governs per-sprint suppression)
 
-Both counters are written via `counters.py` (incr/reset — registry incantation; writer contract in spec §P16 — the orchestrator owns the writes, never hand-edits the YAML).
+Both counters are written via `counters.py` (incr/reset — registry incantation) by the main agent, right after each Gate is answered (orchestrator — Gate Bookkeeping Invariant); the YAML is never hand-edited. The Gates of this review (findings accepted, fix plan) count like any other.
 
 When `consecutive_acceptances` reaches threshold (beginner=3, intermediate=5, expert=8): trigger a pushback checkpoint — present the 3 most impactful recent decisions and ask: "I want to make sure we're aligned. Do these choices still look right?"
 

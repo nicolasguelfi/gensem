@@ -1949,7 +1949,9 @@ def verify() -> None:
         codex_md = (PLUGIN / "codex" / "AGENTS.md")
         lite_src = AGENTS_DIR / "gse-orchestrator-lite.md"
         if codex_md.exists() and lite_src.exists():
-            lite_body = extract_body(lite_src).strip()
+            # The generated copy has gone through _localize_registry_resolution():
+            # apply the same rewrite to the source body before comparing.
+            lite_body = extract_body(lite_src).strip().replace(REGISTRY_GLOBAL, REGISTRY_RESOLVED)
             cx_inside = codex_md.read_text(encoding="utf-8")
             if lite_body in cx_inside:
                 print(f"    Codex AGENTS.md vs lite:   IDENTICAL (condensed by design)")

@@ -98,6 +98,20 @@ If no tasks are pending:
 1. Report: "All tasks for sprint S{NN} are complete or in-progress."
 2. Propose `/gse:review` if unreviewed tasks exist, otherwise `/gse:deliver`
 
+### Step 1.5 — Deferred-Decision Sweep
+
+A decision that was postponed must come back on its own: the agent remembering a promise is not a mechanism. Once the TASK is selected, and before any file is written, sweep the records for what was deferred to this TASK or to a condition.
+
+1. **Search** (read-only):
+   - `docs/sprints/sprint-{NN}/review.md`, and the previous sprint's review file when it exists: findings still open whose text announces a decision to take later ("Gate", "to decide", "deferred", "at the start of TASK-");
+   - `.gse/decisions.md`: DEC- entries that carry a `Review trigger`;
+   - the notes of this TASK in `.gse/backlog.yaml` and of the sprint in `.gse/plan.yaml`.
+2. **Evaluate each match in one line.** For a deferred decision: is this the TASK, or the moment, it was deferred to? For a `Review trigger`: is the stated condition true now, given the project's state and what this TASK is about to change? When unsure, treat it as due.
+3. **Nothing due** — continue silently: no question, no Inform line.
+4. **One or more due** — present them before production in **one grouped Gate**. Each item shows its source id (RVW- or DEC-), the original sentence, and the options: **Decide now** (walk through the standard Gate of that decision), **Defer again** (only with a new explicit target — a TASK id or a condition — written back on the source record), **Discuss**. Record each outcome as a DEC-, or as an update of the original DEC-.
+
+Cost: no question when nothing is due; at most one grouped question per TASK otherwise. The search matches wording, so an unusual phrasing can escape it: `/gse:review` re-checks recorded triggers (Step 1 — Identify Review Scope).
+
 ### Step 2 — Git Setup (Before Production)
 
 **Precondition — git baseline:** If `git.strategy` is `worktree` or `branch-only`, verify `main` has at least one commit (`git rev-parse --verify main`). If not → **Hard guardrail**: "The repository has no foundational commit. Run `/gse:hug` or `/gse:go` to initialize it before producing."

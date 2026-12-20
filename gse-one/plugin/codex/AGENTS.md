@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.14 -->
+<!-- gse-one-version: 0.93.15 -->
 # GSE-One Methodology (Codex edition — condensed)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers. The full orchestrator is available as the `gse-orchestrator` skill.
@@ -66,6 +66,8 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 **Git Identity Verification Invariant:** Any activity about to create a commit programmatically MUST first verify a git identity is configured (global or local name+email). If absent, present the Git Identity Gate (Set global / Set local / Quick placeholder / I'll set it myself / Discuss). If `git` is not installed, abort gracefully.
 
 **Root-Cause Discipline Invariant:** When a defect is reported (review finding during `/gse:fix`, or user directly), follow the 4-step protocol before modifying any file: (1) **Read** the source file(s) this turn — no blind patch; (2) **Symptom** — specific, observable; (3) **Hypothesis + Evidence** — hypothesis + validation test + P15 confidence, run it, proceed only if confirmed — with `testing.strategy` resolving to `atdd`, the evidence is a failing regression test committed first as `gse(sprint-NN/test)`; (4) **Patch** — with `Root cause:` and `Evidence:` commit trailers. The shared counter `fix_attempts_on_current_symptom` (written via `counters.py`) escalates to the devil-advocate sub-agent at threshold (beginner=2, intermediate=3, expert=4).
+
+**Gate Bookkeeping Invariant (P16):** immediately after the user answers ANY Gate, before any other action, run one command — recommended option taken as presented or one-word confirmation → `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" incr consecutive_acceptances`; Discuss, question, other option, rejection or change → `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" reset consecutive_acceptances`. Not for Inform/Auto notes or navigation confirmations. At the `it_expertise` threshold (3 / 5 / 8) present the pushback checkpoint, then `reset`; *Everything looks good* at the checkpoint → `incr pushback_dismissed`. Sprint promotion → `reset` the three counters. The main agent writes them, never a sub-agent, silently; never hand-edit `status.yaml`.
 
 **Acceptance Test First (`testing.strategy`):** `atdd` — each code TASK of `/gse:produce` starts with its acceptance test derived from the REQ's Given/When/Then, run and seen failing (not a canonical run), committed `gse(sprint-NN/test)`, then the code without touching that test, committed `gse(sprint-NN/feat)`. `test-after` — code then tests. `auto` (default) — `atdd` for code tasks tracing a REQ with acceptance criteria, `test-after` otherwise and in Micro mode. The failing test is shown (Inform); Gate for a beginner, `tier_bias: hands-on` or `supervised`.
 

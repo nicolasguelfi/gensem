@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.14 -->
+<!-- gse-one-version: 0.93.15 -->
 # GSE-One Methodology (Gemini edition)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers.
@@ -102,6 +102,13 @@ Rationale: git identity is a pre-commit prerequisite the agent cannot assume is 
 4. **Patch** — applied only after evidence confirms. Commit trailer includes `Root cause:` and `Evidence:` lines.
 
 **Transversal counter:** the `fix_attempts_on_current_symptom` field in `.gse/status.yaml` is a **single shared counter** across all activities — not scoped per activity. It increments on each patch that does not resolve the symptom (user reports it again, or evidence re-run still fails). It resets to 0 on: user confirmation of resolution, explicit symptom change, or new sprint promotion. All writes go through `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" incr|reset` ; the `health` subcommand (run at /gse:go and /gse:resume) is the deterministic backstop flagging ≥ 5 activity transitions without any integrity-counter write.
+
+**Gate Bookkeeping Invariant (P16 integrity counters):** the pushback counters move only if the main agent moves them, at the moment a Gate is answered. Immediately after the user answers ANY Gate, in any activity, and before any other action, run exactly one command:
+
+- the user took the recommended option as presented, or confirmed with a single word (`1`, `ok`, `yes`), without change or question → `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" incr consecutive_acceptances`
+- the user chose **Discuss**, asked a question, picked another option, rejected or changed the proposal → `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" reset consecutive_acceptances`
+
+Inform-tier notes, Auto-tier decisions and plain navigation confirmations ("shall I continue?") are not Gates: no command. The command prints the new value. When it reaches the threshold of the user's `it_expertise` (beginner 3, intermediate 5, expert 8), present the pushback checkpoint (spec §P16 — User Pushback Encouragement), then run `reset consecutive_acceptances`; if the user answers the checkpoint with *Everything looks good*, also run `incr pushback_dismissed`. When `/gse:plan --strategic` promotes a new sprint, run `reset` on `consecutive_acceptances`, `pushback_dismissed` and `fix_attempts_on_current_symptom`. Sub-agents never write these counters: a Gate is answered in the main session, so the main agent does the write. If the tool fails, say so in one line and continue — never edit `status.yaml` by hand. Do it silently: no line to the user about the counter. Cost: one shell command per Gate; no question is added for the user.
 
 **Escalation thresholds** (by `profile.yaml → dimensions.it_expertise`): beginner=2, intermediate=3, expert=4. At threshold, the agent STOPS patching and spawns the **devil-advocate** sub-agent in `focused-review` mode with inputs: precise symptom, chain of failed hypotheses, patches applied, files under suspicion. The devil-advocate returns findings; at least one MUST be addressed before any further patch on the same symptom.
 

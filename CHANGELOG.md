@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.15] - 2026-12-20
+
+### Added
+- Added a deferred-decision sweep at the start of each TASK in `/gse:produce` (Step 1.5) and `/gse:fix`; `/gse:review` re-checks recorded triggers (#21).
+- Added the Gate Bookkeeping Invariant: the main agent runs `counters.py` right after each Gate is answered; counters reset at sprint promotion (#22).
+
+### Fixed
+- Fixed `/gse:review` Step 3f: `consecutive_acceptances` counts Gates, as spec P16 says, not review rounds.
+- Fixed the generator check of the Codex `AGENTS.md`: the lite source is compared after the registry rewrite.
+
 ## [0.93.14] - 2026-12-20
 
 ### Fixed

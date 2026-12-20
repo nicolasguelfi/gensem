@@ -43,12 +43,13 @@ items: []
   #   outcome: null                      # spike-specific: pending | yes | no | partial (after completion)
   #   # Test evidence — written by /gse:produce and /gse:tests --run,
   #   # read by /gse:review guardrail and /gse:deliver.
-  #   test_evidence:
+  #   test_evidence:                     # written by tools/evidence.py from the campaign report, never by hand
   #     status: absent                   # absent | pass | fail | skipped
   #     campaign_ref: null               # path to test-reports/campaign-*.md
   #     timestamp: null                  # ISO 8601 of last run
   #     pass_rate: null                  # % of tests passing (0-100)
   #     code_coverage: null              # % line coverage (0-100)
   #     summary: null                    # human-readable one-liner
+  #     written_by: null                 # evidence.py (absent = not computed from a report)
   #   created: ""                        # ISO 8601 timestamp
   #   updated: ""                        # ISO 8601 timestamp

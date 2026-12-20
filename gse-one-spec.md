@@ -1674,7 +1674,7 @@ A **canonical test run** is the single procedure executed identically whether in
    ├── login-flow.mp4            # Video (if enabled)
    ```
 4. **Allocate a TCP-NNN and create the campaign report** at `docs/sprints/sprint-NN/test-reports/campaign-{YYYY-MM-DD}-{TASK-ID}.md` using the `test-campaign.md` template. The report carries the frontmatter defined in §12.2 (prefix `TCP-`, type `test-campaign`) and traces to the TASK and the covered REQs.
-5. **Write `test_evidence` on each covered TASK** in `backlog.yaml` with the structured block: `status`, `campaign_ref`, `timestamp`, `pass_rate`, `code_coverage`, `summary` (see §12.3 backlog schema).
+5. **Write `test_evidence` on each covered TASK** in `backlog.yaml` with the structured block: `status`, `campaign_ref`, `timestamp`, `pass_rate`, `code_coverage`, `summary` (see §12.3 backlog schema). The block is computed from the campaign report by `tools/evidence.py test`, never typed by the agent; the tool refuses when the report is missing, incoherent or about another TASK. In the same way, `/gse:fix` marks a finding fixed with `tools/evidence.py fixed`, which refuses a commit unknown to git.
 6. **Display the inline summary** in chat (see "Inline summary" below). This step is not optional — it makes the test-driven approach visible at every run.
 7. **Update health and dashboard**: recompute `health.dimensions.test_pass_rate` in `status.yaml` using the formula in §7.1, then run `dashboard.py` to refresh `docs/dashboard.html`.
 
@@ -2417,9 +2417,10 @@ items:
       status: pass                   # absent | pass | fail | skipped
       campaign_ref: docs/sprints/sprint-03/test-reports/campaign-2026-04-10-TASK-038.md
       timestamp: 2026-04-10T14:30:00Z
-      pass_rate: 91.7                # % of tests passing (0-100)
+      pass_rate: 100                 # % of tests passing (0-100), rounded down to 0.1
       code_coverage: 78              # % line coverage (0-100), null if not measured
-      summary: "24 tests, 22 passed, 2 failed"
+      summary: "24/24 tests passed, coverage 78% (TCP-012)"
+      written_by: evidence.py        # computed from the report (§6.3 — Test Execution and Evidence)
     created: 2026-04-08
     updated: 2026-04-10
 
@@ -3269,7 +3270,7 @@ The audit does **not** replace any of the above — it catches what the others m
 
 ### 15.6 Pre-release scope (Phase 1)
 
-For the current pre-release, only the deterministic layer ships, with 16 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3 heading, RVW square brackets, health nested path), workflow coherence, git-state consistency, sprint-freeze, intent artefact, backlog traces, coach observations, open-questions resolution, and REQ↔TST traceability. Existence checks ignore seeded files and folders; the REQ checks skip retired REQs.
+For the current pre-release, only the deterministic layer ships, with 17 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3 heading, RVW square brackets, health nested path), workflow coherence, git-state consistency, sprint-freeze, intent artefact, backlog traces, coach observations, open-questions resolution, REQ↔TST traceability, and evidence references (campaign files and fix commits that exist). Existence checks ignore seeded files and folders; the REQ checks skip retired REQs.
 
 **Check 16 — `traceability`** reads every sprint, `docs/sprints/` and `docs/archive/` merged, against the latest `reqs.md` (seeded included). It also runs alone via `project-audit.py --check traceability`, which `/gse:compound` Step 4.5 — Sprint Consolidation calls every sprint:
 
@@ -3562,7 +3563,7 @@ This appendix states, for each of the 16 principles (Section 2 — Core Principl
 
 **Known objections, and where the method answers them.** Böckeler's assessment of spec-driven tools [D2] raises three criticisms that apply to any method of this kind: the workflow is too heavy for small tasks (answered by Micro and Lightweight modes — Section 13.2 — Lightweight Mode); it replaces code review by the review of long generated documents (partly answered by risk-based Gates — P7; the cost remains real in Full mode); and it may give a false sense of control (answered only by evidence that does not exist yet — see "What this appendix does not claim").
 
-**Specified but not yet enacted (state at release 0.93.15).** Some mechanisms described in this specification are not executed by the implementation. Each is tracked as an issue of the repository; until it is closed, read the corresponding text as intent, not as behaviour. *Not enacted:* `test_evidence` and `fixed_by_commit` are written by the agent by hand instead of being derived from the test report and from git (issue #27 — "Generate test_evidence and fixed_by_commit from the artefact, never by hand"); the rules stated only in the 16 principle files are not deployed, and their coverage by the deployed corpus is not measured (issue #17 — "Principles: audit the real coverage of the 16 principle files by the deployed corpus"). Three contradictions between statements about guardrails were resolved in release 0.93.14: the Emergency level is absolute for the agent, and the force-push switch belongs to the human (§9.1 — Purpose); a sprint planned over budget is stopped by a Gate, not by a Hard guardrail (P10 — Complexity Budget); no Hard override is approved in advance. Two mechanisms moved in release 0.93.15 from *not enacted* to *carried by instructions*: a decision deferred to a later task, and the review trigger of a decision record, are swept at the start of `/gse:produce` and `/gse:fix` (§11.1 — Purpose); the integrity counters of P16 — Adversarial Self-Review and User Pushback are written by the main agent right after each Gate is answered. Both were checked by a headless run of the agent on a throwaway project, not by a full sprint. What a program enforces outside the model is the set of three guardrail hooks of P13 — Event-Driven Behaviors (Hooks); every other rule has the reliability of an instruction.
+**Specified but not yet enacted (state at release 0.93.16).** Some mechanisms described in this specification are not executed by the implementation. Each is tracked as an issue of the repository; until it is closed, read the corresponding text as intent, not as behaviour. *Not enacted:* the rules stated only in the 16 principle files are not deployed, and their coverage by the deployed corpus is not measured (issue #17 — "Principles: audit the real coverage of the 16 principle files by the deployed corpus"). Three contradictions between statements about guardrails were resolved in release 0.93.14: the Emergency level is absolute for the agent, and the force-push switch belongs to the human (§9.1 — Purpose); a sprint planned over budget is stopped by a Gate, not by a Hard guardrail (P10 — Complexity Budget); no Hard override is approved in advance. Two mechanisms moved in release 0.93.15 from *not enacted* to *carried by instructions*: a decision deferred to a later task, and the review trigger of a decision record, are swept at the start of `/gse:produce` and `/gse:fix` (§11.1 — Purpose); the integrity counters of P16 — Adversarial Self-Review and User Pushback are written by the main agent right after each Gate is answered. Both were checked by a headless run of the agent on a throwaway project, not by a full sprint. Since release 0.93.16, `test_evidence` and `fixed_by_commit` are computed by a program from the campaign report and from git, and `/gse:audit` reports a reference that resolves to nothing; calling the program remains an instruction, and the figures of the campaign report itself are still copied by the agent from the test runner's output. What a program enforces outside the model is the set of three guardrail hooks of P13 — Event-Driven Behaviors (Hooks); every other rule has the reliability of an instruction.
 
 **Sources.**
 

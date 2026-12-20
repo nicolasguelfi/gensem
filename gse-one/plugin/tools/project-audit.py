@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @gse-tool project-audit 0.2.1
+# @gse-tool project-audit 0.3.0
 """
 GSE-One Project Methodology Audit — Deterministic audit of project state.
 
@@ -11,11 +11,11 @@ Usage (via registry):
     python3 "$(cat ~/.gse-one)/tools/project-audit.py" --help
 
 Detects methodology drift via deterministic checks. Outputs findings as
-AUD-NNN entries. Runs the full set of 16 checks (checks 1-16), or only the
+AUD-NNN entries. Runs the full set of 17 checks (checks 1-17), or only the
 checks named with --check (repeatable or comma-separated; see CHECKS).
 Semantic layer (project-reviewer agent) ships in Phase 2.
 
-See design §3.4 Dashboard parser format contracts and §5.Z /gse:audit
+See design §3.4 Dashboard parser format contracts and §5.19 — /gse:audit
 for the authoritative formats and activity workflow.
 
 Exit codes (severity-graded):
@@ -26,6 +26,7 @@ Exit codes (severity-graded):
 """
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -39,7 +40,7 @@ from typing import Optional
 # Constants
 # ---------------------------------------------------------------------------
 
-AUDIT_ENGINE_VERSION = "0.2.1"
+AUDIT_ENGINE_VERSION = "0.3.0"
 
 
 def find_project_root():
@@ -1138,6 +1139,48 @@ def check_traceability(id_counter):
 # Main audit runner
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Check 17 — Evidence references resolve (campaign file, fix commit)
+# ---------------------------------------------------------------------------
+
+def check_evidence_references(id_counter):
+    """Delegates to evidence.py `check` (same folder): a `campaign_ref` must be a
+    file, a `fixed_by_commit` must be a commit (spec §6.3 — Test Execution and Evidence)."""
+    findings = []
+    tool = Path(__file__).resolve().parent / "evidence.py"
+    if not tool.is_file():
+        return findings
+    spec = importlib.util.spec_from_file_location("gse_evidence", tool)
+    evidence = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(evidence)
+    result = evidence.check(ROOT)
+
+    def add(severity, title, detail, proof, recommendation):
+        findings.append(Finding(
+            id=next_id(id_counter), severity=severity, category="evidence-references",
+            title=title, detail=detail, evidence=proof, recommendation=recommendation,
+            auto_fixable=False, fix_command=None,
+        ))
+
+    for c in result["unresolved_campaigns"]:
+        add("HIGH", f"{c['task']} cites a test campaign that does not exist",
+            "test_evidence.campaign_ref names a file that is not in the project: the test result is not backed by a run.",
+            f"backlog.yaml {c['task']} campaign_ref={c['campaign_ref']}",
+            f"Run /gse:tests --run, then evidence.py test --task {c['task']}.")
+    for c in result["unresolved_commits"]:
+        add("HIGH", f"{c['finding']} is marked fixed by a commit that does not exist",
+            "fixed_by_commit does not resolve in this git repository: the fix cannot be traced.",
+            f"{c['file']} {c['finding']} fixed_by_commit={c['commit']}",
+            f"Find the fixing commit, then evidence.py fixed --finding {c['finding']} --commit <rev>.")
+    hand = result["evidence_not_written_by_tool"]
+    if hand:
+        add("LOW", f"{len(hand)} TASK(s) carry test evidence that evidence.py did not write",
+            "The block has no `written_by: evidence.py`: its values were not computed from a campaign report.",
+            "backlog.yaml " + ", ".join(hand),
+            "Rewrite each one with evidence.py test --task TASK-NNN.")
+    return findings
+
+
 # Ordered registry of checks: (selector name for --check, function).
 CHECKS = [
     ("dashboard-freshness", check_dashboard_freshness),      # 1
@@ -1156,6 +1199,7 @@ CHECKS = [
     ("coach-observations", check_coach_observations),        # 14
     ("open-questions", check_open_questions_resolution),     # 15
     ("traceability", check_traceability),                    # 16
+    ("evidence-references", check_evidence_references),      # 17
 ]
 
 
@@ -1235,7 +1279,7 @@ def main():
             "audit_version": AUDIT_ENGINE_VERSION,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "project_root": str(ROOT),
-            "phase": "Phase 1 deterministic (checks 1-16)",
+            "phase": "Phase 1 deterministic (checks 1-17)",
             "checks": [n for n, _ in CHECKS if not only or n in only],
             "findings": [asdict(f) for f in findings],
         }

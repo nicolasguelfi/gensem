@@ -2570,6 +2570,8 @@ The tools require only Python 3.9+ standard library (no external dependencies). 
 
 **Integrity-counter helper (`counters.py`, v0.66.0 — backlog M2+AI3).** Status-wrapped CLI (`get` / `incr` / `reset` / `health`) over the three P15/P16 scalar integrity counters of `.gse/status.yaml` (whitelist: `consecutive_acceptances`, `pushback_dismissed`, `fix_attempts_on_current_symptom`). Writes are line-based and comment-preserving (same approach as deploy.py `set_env`); every write stamps `counters_last_write`. The `health` subcommand is the deterministic backstop: it counts `activity_history` entries newer than `counters_last_write` and returns `stale: true` at ≥ 5 — surfaced as an Inform note by `/gse:go` and `/gse:resume`. Event detection deliberately remains conversational (best-effort, Meta-2): the tool makes the arithmetic, the persistence, and the staleness signal deterministic — not the recognition of Gate-acceptance events. `sessions_without_progress` is excluded from the whitelist: its per-session writes would blind the backstop.
 
+**Evidence helper (`evidence.py`, v0.93.16 — issue #27).** Status-wrapped CLI over the two fields that report work as done. `test --task` parses the summary of the last campaign report naming the TASK and writes its `test_evidence` block (line-based, comment-preserving, stamped `written_by: evidence.py`; the pass rate is rounded down, so one failure never reads 100 %). `fixed --finding` resolves the commit in git and writes `status: fixed` + `fixed_by_commit`. Both refuse, and write nothing, when the report or the commit does not exist. `check` lists what resolves to nothing; `/gse:review` runs it before reviewing, and Check 17 of `project-audit.py` delegates to it. Limit: the tool trusts the figures written in the campaign report; reading the test runner's machine-readable output would need one parser per framework.
+
 **Note on Coolify API versioning.** `coolify_client.py` is pinned to **Coolify v4, API `v1`** (last verified 2026-04-20). If Coolify introduces a breaking change, the client will fail visibly with an unexpected response shape or `404` on pinned endpoints. Users who hit a version-compatibility issue are encouraged to **submit a PR** at the upstream repository (https://github.com/nicolasguelfi/gensem): the fix is usually a local modification to `coolify_client.py` (new field name, new endpoint, etc.). See the README "Deployment → Coolify compatibility" section for the contribution workflow.
 
 **Preflight (Phase 6 Step 2).** `deploy.py preflight` returns a structured JSON with the detected project type, the default port, the resolved project directory, and a list of typed checks. Universal checks cover git state (repo, commits, remote, working tree cleanliness, `github.com` remote hint) and Dockerfile quality (`ARG SOURCE_COMMIT` cache-bust). Type-specific checks cover entry points (Streamlit / Python — the tool's candidate lists; Node is covered by the start-script check below, not an entry-point list), Streamlit Traefik config (`enableCORS=false`, `enableXsrfProtection=false` in `.streamlit/config.toml`), Node `start` script + Next.js build hint, and static `index.html` presence. Each check has `name`, `ok`, `level` (`info | warning | error`), `message`, and `fix_hint`. The overall status rolls up to `errors | warnings | ok` — the skill aborts on errors, Gate-decides on warnings, and proceeds silently on ok. The detected type propagates to Step 3 (Dockerfile template selection) and Step 4 (`deploy-app`), avoiding any re-detection in the skill.
@@ -2633,7 +2635,7 @@ Design pattern mirrors `plugin/tools/dashboard.py`:
 
 Each check is a pure function `check_<name>(id_counter) -> List[Finding]`. The `id_counter` is a mutable single-element list used as a counter box (ensures AUD-NNN allocation is monotonic across checks). IDs are allocation-time, not persistent across audits — stable within a single report, not between reports.
 
-Phase 1 ships 16 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3, RVW brackets, health nested), workflow coherence, git-state, sprint-freeze, intent, backlog-traces, coach-observations, open-questions, traceability. See `plugin/tools/project-audit.py` for the canonical list and implementation. Engine version `0.2.0` (v0.93.7). Check 2 skips retired REQs; existence checks (Check 3 required files, Check 9) ignore seeded files and folders.
+Phase 1 ships 17 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3, RVW brackets, health nested), workflow coherence, git-state, sprint-freeze, intent, backlog-traces, coach-observations, open-questions, traceability, evidence-references. See `plugin/tools/project-audit.py` for the canonical list and implementation. Engine version `0.3.0` (v0.93.16). Check 2 skips retired REQs; existence checks (Check 3 required files, Check 9) ignore seeded files and folders.
 
 **Check 16 — `traceability`** (category `traceability`). Helpers: `_all_sprint_dirs()` (`docs/sprints/sprint-*` and `docs/archive/sprint-*`, merged and sorted by number), `_parse_reqs(path)` → `{id: {status, priority, feature, since, changed, supersedes, superseded_by, tests_waived, waiver_dec}}`, `_parse_tsts(path)` → `{tst_id: [req ids]}` over the three link forms of §3.4. The latest `reqs.md` is the one in the highest-numbered sprint dir that holds one (seeded included). Findings:
 
@@ -2647,14 +2649,16 @@ Phase 1 ships 16 checks covering: dashboard-freshness, test-evidence, file-struc
 
 Performance target: < 2 s on 20 sprints × 50 REQs.
 
+**Check 17 — `evidence-references`** (category `evidence-references`, v0.93.16). Delegates to `evidence.py` `check(ROOT)`: a `campaign_ref` that names no file (neither in `docs/sprints/` nor in `docs/archive/`) and a `fixed_by_commit` unknown to git are HIGH; `pass`/`fail` evidence without `written_by: evidence.py` is one grouped LOW finding (TASKs of `/gse:task --quick` excepted). Outside a git repository the commits are not judged.
+
 #### Finding JSON schema
 
 ```json
 {
-  "audit_version": "0.2.0",
+  "audit_version": "0.3.0",
   "timestamp": "2026-04-22T14:30:00+00:00",
   "project_root": "/path/to/project",
-  "phase": "Phase 1 deterministic (checks 1-16)",
+  "phase": "Phase 1 deterministic (checks 1-17)",
   "findings": [
     {
       "id": "AUD-001",

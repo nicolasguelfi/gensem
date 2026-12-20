@@ -196,9 +196,13 @@ After applying a patch, if the symptom persists (user reports it again, or the e
 
 ### Step 5 — Update Findings
 
-Mark each fixed finding as resolved in `docs/sprints/sprint-{NN}/review.md`:
-- `status: fixed`
-- `fixed_by_commit: {hash}`
+Mark each fixed finding as resolved **with the tool, never by hand**, from the project root:
+
+```
+python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/evidence.py" fixed --finding RVW-{NNN} --commit {hash of the commit that fixes it}
+```
+
+It writes `status: fixed` and `fixed_by_commit` on the finding in `docs/sprints/sprint-{NN}/review.md`, and refuses a commit that git does not know. Add `--file PATH` when the same RVW id exists in several sprints.
 
 ### Step 6 — Finalize
 

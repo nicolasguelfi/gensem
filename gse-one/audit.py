@@ -1307,7 +1307,8 @@ def audit_plugin_personal() -> list:
 def audit_plugin_debug() -> list:
     """Scan plugin/ for debug residue (prints, dead branches, commented-out code)."""
     findings: list = []
-    cli_tools = {"dashboard.py", "deploy.py", "project-audit.py", "counters.py"}
+    cli_tools = {"dashboard.py", "deploy.py", "project-audit.py", "counters.py",
+                 "evidence.py"}
     hits: list = []
 
     for f in PLUGIN.rglob("*.py"):

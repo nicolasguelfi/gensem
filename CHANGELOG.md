@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.16] - 2026-12-20
+
+### Added
+- Added `tools/evidence.py`: computes `test_evidence` from the campaign report and `fixed_by_commit` from git; refuses when either is missing (#27).
+- Added Check 17 `evidence-references` to `project-audit.py` (engine 0.3.0): campaigns without file, fix commits unknown to git.
+
+### Changed
+- Changed `/gse:produce`, `/gse:tests` and `/gse:fix` to call the tool instead of writing the two fields by hand.
+- Changed `/gse:review` to treat evidence citing a missing report as absent.
+
+### Fixed
+- Fixed the spec §12.3 backlog example: evidence with two failed tests was marked `pass`.
+
 ## [0.93.15] - 2026-12-20
 
 ### Added

@@ -254,7 +254,7 @@ PRODUCE invokes the **canonical test run** defined in spec §6.3. The seven cano
 
 After generation (if any), proceed to the canonical run.
 
-**Run** — invoke the canonical test run (spec §6.3). All outputs (TCP-NNN campaign, test_evidence update, inline summary, health refresh) are produced by that procedure.
+**Run** — invoke the canonical test run (spec §6.3). All outputs (TCP-NNN campaign, test_evidence update, inline summary, health refresh) are produced by that procedure. Once the campaign report is written (its `Executed:` / `Passed:` / `Failed:` lines come from the test runner's output), write the evidence **with the tool, never by hand**: run `python3 "$(cat ~/.gse-one)/tools/evidence.py" test --task TASK-{ID}`. It computes `test_evidence` from the report and refuses when the report is missing, incoherent or about another TASK: then repair the report, not the backlog.
 
 **Post-condition — failure handling:** if the canonical run ends with `test_evidence.status: fail`, present a Gate decision:
 - **Fix** — attempt to fix the failing tests, then re-invoke the canonical run (default)

@@ -352,7 +352,7 @@ TESTS invokes the **canonical test run** defined in spec §6.3. Argument handlin
 
 Unlike PRODUCE, TESTS does **not** auto-generate missing tests — tests must already exist. If no tests exist for the requested scope, report and redirect to `--strategy` / Step 3.
 
-All outputs (TCP-NNN campaign, test_evidence update on every covered TASK, inline summary, health refresh) are produced by the canonical run — no capture logic is duplicated here.
+All outputs (TCP-NNN campaign, test_evidence update on every covered TASK, inline summary, health refresh) are produced by the canonical run — no capture logic is duplicated here. Once the campaign report is written (its `Executed:` / `Passed:` / `Failed:` lines come from the test runner's output), write the evidence **with the tool, never by hand**: run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/evidence.py" test --task TASK-{ID}`, once per covered TASK (`--campaign PATH` when the report covers several).
 
 ### Step 5 — Visual Testing (`--visual`)
 

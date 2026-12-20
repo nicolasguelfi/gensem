@@ -13,6 +13,9 @@ gse:
 # Test Campaign TCP-{NNN} — Sprint {sprint} / TASK-{id}
 
 ## Summary
+
+<!-- tools/evidence.py reads the Executed / Passed / Failed / Code coverage lines below: keep their wording. -->
+
 - Executed: 0 tests (0 unit, 0 integration, 0 E2E)
 - Passed: 0 (0%)
 - Failed: 0

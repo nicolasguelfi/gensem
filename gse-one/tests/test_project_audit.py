@@ -9,6 +9,7 @@ History:
   `--check` selector, retired REQs skipped by Check 2, seeded files ignored by existence checks.
 - 2026-12-04 v0.93.8 (engine 0.2.1): test waiver `**Tests:** waived — DEC-NNN (reason)` on a REQ —
   Check 16 no longer reports the waived Must REQ every sprint; an unknown DEC- id is LOW.
+- 2026-12-20 v0.93.16 (engine 0.3.0): Check 17 `evidence-references` (issue #27).
 """
 from __future__ import annotations
 
@@ -50,6 +51,22 @@ class ParseYamlSimpleInlineComments(unittest.TestCase):
         tpl = Path(__file__).resolve().parent.parent / "src" / "templates" / "status.yaml"
         r = project_audit.parse_yaml_simple(tpl)
         self.assertEqual(r["current_sprint"], 0)
+
+
+class EvidenceReferences(unittest.TestCase):
+    """2026-12-20 (#27): campaigns and fix commits that exist nowhere were recorded as facts."""
+
+    def test_missing_campaign_is_high(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / ".gse").mkdir()
+            (Path(d) / ".gse/backlog.yaml").write_text(
+                "items:\n  - id: TASK-001\n    test_evidence:\n      status: pass\n"
+                "      campaign_ref: docs/none.md\n", encoding="utf-8")
+            r = subprocess.run([sys.executable, "-B", str(TOOL), "--check", "evidence-references", "--json"],
+                               capture_output=True, text=True, cwd=d)
+            found = json.loads(r.stdout)["findings"]
+            self.assertEqual([f["severity"] for f in found], ["HIGH", "LOW"])
+            self.assertEqual(r.returncode, 2)
 
 
 class ActivityHistoryCoherenceIsFast(unittest.TestCase):
@@ -384,7 +401,7 @@ class CheckSelectorCli(unittest.TestCase):
             (sd / "test-strategy.md").write_text(_strategy_md(_tst("TST-009", "REQ-042")), encoding="utf-8")
             proc = self.run_tool(d, "--check", "traceability", "--json")
             out = json.loads(proc.stdout)
-            self.assertEqual(out["audit_version"], "0.2.1")
+            self.assertEqual(out["audit_version"], "0.3.0")
             self.assertEqual(out["checks"], ["traceability"])
             # no dashboard-freshness finding although docs/dashboard.html is missing
             self.assertEqual({f["category"] for f in out["findings"]}, {"traceability"})
@@ -403,9 +420,9 @@ class CheckSelectorCli(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
             self.assertIn("no-such-check", proc.stderr)
 
-    def test_sixteen_checks_registered(self):
-        self.assertEqual(len(project_audit.CHECKS), 16)
-        self.assertEqual(project_audit.CHECKS[-1][0], "traceability")
+    def test_seventeen_checks_registered(self):
+        self.assertEqual(len(project_audit.CHECKS), 17)
+        self.assertEqual(project_audit.CHECKS[-1][0], "evidence-references")
 
 
 

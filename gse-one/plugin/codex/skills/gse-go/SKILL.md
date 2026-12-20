@@ -77,7 +77,7 @@ If `config.yaml → testing.dependency_audit: true` (default for projects with p
 
 ### Step 2.6 — Dashboard Refresh
 
-1. **Validate tool registry** — Run `[ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one`. If the file is missing or the path it contains does not exist, warn the user: "GSE-One registry not found. Run `python3 install.py` to fix." and skip dashboard generation.
+1. **Validate tool registry** — Run `[ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one`. If the file is missing or the path it contains does not exist, warn the user: "GSE-One registry not found. Re-run the install command from inside this project folder (the README curl one-liner, or `python3 install.py` from a clone)." and skip dashboard generation.
 2. **Regenerate `docs/dashboard.html`** — Run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/dashboard.py"` to update the dashboard with current state.
 3. This runs silently — no message to the user unless it's the first generation (in which case, inform per HUG Step 5.5 — Dashboard Initialization rules).
 

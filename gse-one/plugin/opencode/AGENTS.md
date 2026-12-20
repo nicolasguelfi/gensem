@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.27 -->
+<!-- gse-one-version: 0.93.28 -->
 # GSE-One Methodology (opencode edition)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers.
@@ -220,7 +220,7 @@ Complete list of GSE-One commands. On Cursor, commands are prefixed `gse-` (e.g.
 | `deploy` | Deploy to Hetzner via Coolify | "I'll put the app online" | — | inline |
 | `task` | Create ad-hoc task or spike | "I'll set up a quick experiment" | — | inline |
 | `status` | Show project status overview | "I'll show you where we are" | — | inline |
-| `health` | Display 8-dimension health dashboard | "I'll check how the project is doing" | — | inline |
+| `health` | Display the health dashboard (up to 8 dimensions) | "I'll check how the project is doing" | — | inline |
 | `backlog` | View and manage unified backlog | "I'll show you the task list" | — | inline |
 | `learn` | Knowledge transfer session | "I'll explain a concept" | — | inline |
 | `pause` | Auto-commit all worktrees, save checkpoint | "I'll save everything so we can continue later" | — | inline |

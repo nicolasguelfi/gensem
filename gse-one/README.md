@@ -126,7 +126,7 @@ claude plugin install gse-one
 |----------|----------|-------------|
 | **Orchestration** | `/gse:go` | Detect project state, propose next activity. Entry point. |
 | | `/gse:status` | Show sprint state, artefact inventory, health, git state |
-| | `/gse:health` | Display the 8-dimension health dashboard (0-10 scale) |
+| | `/gse:health` | Display the health dashboard: up to 8 dimensions (3 in Lightweight, off in Micro), 0-10 scale |
 | **Session** | `/gse:pause` | Auto-commit work, save session checkpoint |
 | | `/gse:resume` | Reload checkpoint, verify worktrees, propose next action |
 | **Onboarding** | `/gse:hug` | Establish your profile (expertise, language, goals) |

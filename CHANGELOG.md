@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.28] - 2026-12-20
+
+_Audit warnings, cluster "project start and design staleness" (12 confirmed findings); last of ten clusters._
+
+### Changed
+- Changed the missing-registry message in `/gse:hug`, `/gse:go` and `/gse:audit`: it points to the install command (curl one-liner, or `install.py` from a clone).
+- Changed `/gse:hug` Step 3 — Team Mode: asks "Who are you?" when git `user.name` is empty; profile filenames match case-insensitively, spaces as hyphens.
+- Changed READMEs and orchestrator command tables: health is up to 8 dimensions (3 in Lightweight, off in Micro).
+
+### Fixed
+- Fixed `/gse:learn --notes`: added a read-only Consultation branch (list, show by topic, `--recent` for the current sprint).
+- Fixed spec §14.3 Step 2 and design §5.14 fallback: a `status: seeded` file is not done; REQS needs one active REQ.
+- Fixed design §5.14: "Sprint stale" row marked as an out-of-band check, as in the spec.
+- Fixed design §14 Open Question 3: the `gse_version` writer reads the unified `VERSION` file, not the plugin manifest.
+- Fixed design §6.3 and §6.5: retired "plugin mode" replaced by "machine mode".
+- Fixed design §5.12: documented the P16 Outcome Metrics calibration loop (data, writer, reader, what is not implemented).
+- Fixed design §4 note: removed the pointer to a §5 index that does not exist.
+
+### Removed
+- Removed from design §5.6 the team-mode trigger on the `team_context` answer and the move of `profile.yaml` into `profiles/`.
+
 ## [0.93.27] - 2026-12-20
 
 _Audit warnings, cluster "capitalization" (5 confirmed findings)._

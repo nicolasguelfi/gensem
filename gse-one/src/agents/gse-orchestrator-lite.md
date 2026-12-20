@@ -105,7 +105,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 | `deploy` | Deploy to Hetzner via Coolify | — | inline |
 | `task` | Create ad-hoc task or spike | — | inline |
 | `status` | Show project status overview | — | inline |
-| `health` | Display 8-dimension health dashboard | — | inline |
+| `health` | Display the health dashboard (up to 8 dimensions) | — | inline |
 | `backlog` | View and manage unified backlog | — | inline |
 | `learn` | Knowledge transfer session | — | inline |
 | `pause` | Auto-commit all worktrees, save checkpoint | — | inline |

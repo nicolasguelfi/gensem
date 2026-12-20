@@ -43,7 +43,17 @@ Three learning modes are available:
 
 Mode is determined by: explicit flag > user phrasing > default (quick).
 
-> **Workflow structure note.** `/gse:learn` exposes two disjoint workflows (Reactive — user-initiated; Proactive — agent-initiated via the coach pedagogy axis). Reactive defines `#### Step 1..5`; Proactive delegates triggering to the coach and defines the shared interaction pattern instead. Only one workflow runs per invocation. This **multi-mode `### Mode → #### Step N` structure** is shared with `/gse:backlog`, `/gse:plan`, `/gse:collect`; see CLAUDE.md — §Activity structural conventions for the full catalog.
+> **Workflow structure note.** `/gse:learn` exposes two disjoint workflows (Reactive — user-initiated; Proactive — agent-initiated via the coach pedagogy axis). Reactive defines `#### Step 1..5`; Proactive delegates triggering to the coach and defines the shared interaction pattern instead. Only one workflow runs per invocation. The `--notes` forms take a third, read-only branch (Consultation, below): it has no steps because it only reads and displays. This **multi-mode `### Mode → #### Step N` structure** is shared with `/gse:backlog`, `/gse:plan`, `/gse:collect`; see CLAUDE.md — §Activity structural conventions for the full catalog.
+
+### Consultation (`--notes`)
+
+Read and display only. This branch runs no learning session and writes nothing: no note is created or changed, and `competency_map` is not updated.
+
+- `--notes` — list the notes found in `docs/learning/LRN-*.md`, grouped by `topic:` (one line per note: id, title, sprint).
+- `--notes <topic>` — show the note whose `topic:` slug matches `<topic>`. If several notes match, list them. If none matches, say so.
+- `--notes --recent` — list only the notes whose `sprint:` equals the current sprint (`status.yaml → current_sprint`).
+
+If `docs/learning/` is absent or empty, say that no learning note exists yet.
 
 ### Reactive Workflow (User-Initiated)
 

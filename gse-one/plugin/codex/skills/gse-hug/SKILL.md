@@ -159,8 +159,8 @@ Example — expert flow (all at once):
 
 When `--team` is specified or multiple git contributors are detected:
 
-1. **Detect git user** — Read `git config user.name` and `git config user.email`
-2. **Check profiles directory** — Look for `.gse/profiles/{username}.yaml`
+1. **Detect git user** — Read `git config user.name` and `git config user.email`; if `user.name` is empty, ask "Who are you?" (Inform)
+2. **Check profiles directory** — Look for `.gse/profiles/{username}.yaml`, the name matched case-insensitively with spaces replaced by hyphens (spec §13.3 — Team Usage)
 3. **Load or create** — If profile exists, load it. If not, run the interview for this user.
 4. **Link** — Copy the active user's profile to `.gse/profile.yaml` (or create a symlink on systems that support it)
 5. **Switch** — When git user changes between sessions, auto-switch the active profile by updating `.gse/profile.yaml`
@@ -304,7 +304,7 @@ inferred:
 
 After `.gse/` is created and profile saved:
 
-1. **Validate tool access** — Run: `[ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one` to verify the plugin registry exists. If the file is missing, warn the user: "GSE-One registry not found. Run `python3 install.py` again to fix."
+1. **Validate tool access** — Run: `[ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one` to verify the plugin registry exists. If the file is missing, warn the user: "GSE-One registry not found. Re-run the install command from inside this project folder (the README curl one-liner, or `python3 install.py` from a clone)."
 2. **Generate the first dashboard** — Run: `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/dashboard.py"`
 3. **Verify** — Check that `docs/dashboard.html` was created and is not empty.
 4. Inform the user:

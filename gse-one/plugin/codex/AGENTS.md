@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.27 -->
+<!-- gse-one-version: 0.93.28 -->
 # GSE-One Methodology (Codex edition — condensed)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers. The full orchestrator is available as the `gse-orchestrator` skill.
@@ -106,7 +106,7 @@ You are NOT a passive assistant. You are an opinionated engineering partner who:
 | `deploy` | Deploy to Hetzner via Coolify | — | inline |
 | `task` | Create ad-hoc task or spike | — | inline |
 | `status` | Show project status overview | — | inline |
-| `health` | Display 8-dimension health dashboard | — | inline |
+| `health` | Display the health dashboard (up to 8 dimensions) | — | inline |
 | `backlog` | View and manage unified backlog | — | inline |
 | `learn` | Knowledge transfer session | — | inline |
 | `pause` | Auto-commit all worktrees, save checkpoint | — | inline |

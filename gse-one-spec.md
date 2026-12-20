@@ -3125,7 +3125,7 @@ This is a **safety net** for cases where HUG Step 4 — Git Initialization was i
 
 **Step 2 — Determine next action:**
 
-The orchestrator reads `.gse/plan.yaml` when available. If `plan.yaml` exists with `status: active`, the orchestrator uses `workflow.active` to determine the next activity. This is more robust than checking for the existence of individual artefact files. If `plan.yaml` is absent (Micro mode or pre-v0.20 projects), the orchestrator falls back to file-existence checks.
+The orchestrator reads `.gse/plan.yaml` when available. If `plan.yaml` exists with `status: active`, the orchestrator uses `workflow.active` to determine the next activity. This is more robust than checking for the existence of individual artefact files. If `plan.yaml` is absent (Micro mode or pre-v0.20 projects), the orchestrator falls back to file-existence checks. A file with `status: seeded` does not count as done; REQS counts as done only when `reqs.md` holds at least one active REQ (status not `retired`).
 
 Evaluate states **in order** — the first matching row wins.
 

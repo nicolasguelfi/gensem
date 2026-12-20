@@ -37,7 +37,7 @@ GSE-One (Generative Software Engineering One) is an AI engineering companion tha
 - **3 modes** — Micro, Lightweight, Full — auto-selected by complexity assessment, user-overridable
 - **Adaptive risk analysis** — 3-tier decision system (Auto / Inform / Gate) calibrated to user expertise, backed by 3-level guardrails (Soft / Hard / Emergency) for high-consequence actions
 - **Unified backlog** — single task tracking with git state per-task
-- **8-dimension health dashboard** — generated HTML with radar chart, kanban, lifecycle checklist
+- **Health dashboard, up to 8 dimensions (3 in Lightweight, off in Micro)** — generated HTML with radar chart, kanban, lifecycle checklist
 - **AI integrity guardrails** — confidence levels, verification gates, devil's advocate agent
 - **Cross-platform** — one plugin on Claude Code, Cursor, and opencode (plus experimental Codex CLI and Gemini CLI)
 
@@ -117,7 +117,7 @@ You only need four commands to start — the agent profiles you, proposes each n
 
 - `/gse-go` (`/gse:go` on Claude Code and Gemini) — the single entry point: onboarding on first run, then "what's next" forever after
 - `/gse-status` — where am I? (sprint, tasks, open items)
-- `/gse-health` — 8-dimension project health with a generated dashboard
+- `/gse-health` — up to 8-dimension project health (3 in Lightweight, off in Micro) with a generated dashboard
 - `/gse-pause` — checkpoint the session safely before stepping away
 
 The full quickstart lives in the spec: `gse-one-spec.md` §0 — Getting Started ("Your First 20 Minutes").

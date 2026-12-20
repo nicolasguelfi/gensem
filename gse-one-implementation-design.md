@@ -192,7 +192,7 @@ When any of these canonical formats changes, `dashboard.py` must be updated in t
 
 > **Terminology:** This document describes the design of **skills** — the technical artifacts (`SKILL.md` files in `plugin/skills/`) that deliver the **activities** defined in the specification. Each skill implements exactly one activity: the skill `plan/SKILL.md` delivers the activity `/gse:plan`. See the specification for the formal relationship between activities, skills, commands, and inclusion policies.
 
-> **Note:** This document details the skills that required specific design decisions (git integration, new mechanisms, complex workflows) — see §5 for the full index. The remaining activities are implemented directly from the spec without additional design and carry no dedicated §5.x subsection; their full definitions live in the specification.
+> **Note:** This document details the skills that required specific design decisions (git integration, new mechanisms, complex workflows) — they are the §4.x and §5.x subsections of this document. The remaining activities are implemented directly from the spec without additional design and carry no dedicated §5.x subsection; their full definitions live in the specification.
 
 > **Spec-driven enrichments:** The following features are implemented in skills and principles directly from the specification, without additional design. See the specification for details: three-level language management (chat/artifacts/overrides) in HUG and P9; output formatting rules and emoji control in P9; recovery check for unsaved work in `/gse:go`; intent-first mode for beginner users in `/gse:go`; progressive expertise tracking by domain in P9 and the user profile; Hetzner deployment skill (`/gse:deploy`) with flexible starting points (solo full-flow, pre-configured server, training mode with shared Coolify); conversational elicitation and ISO 25010 quality checklist in `/gse:reqs`.
 
@@ -908,17 +908,15 @@ User can upgrade Micro → Lightweight → Full anytime via `/gse:go`.
 
 At start of /gse:hug:
 
-1. Detect current git user: `git config user.name` + `git config user.email` (both, per hug.md)
+1. Detect current git user: `git config user.name` + `git config user.email` (both, per hug.md); if `user.name` is empty, ask "Who are you?" (Inform)
 2. Check if `.gse/profiles/` directory exists
-3. If team mode (multiple profiles):
-   - Look for `.gse/profiles/<username>.yaml`
+3. If team mode (`--team`, or several git contributors detected):
+   - Look for `.gse/profiles/<username>.yaml` (name matched case-insensitively, spaces replaced by hyphens — spec §13.3 — Team Usage)
    - If found: load and offer to update
    - If not found: create new profile via interview
    - Activate as `.gse/profile.yaml`: copy preferred (cross-platform); symlink optional where supported (per hug.md)
 4. If solo mode (no profiles/ directory):
    - Use `.gse/profile.yaml` directly (current behavior)
-   - If the `team_context` answer is `pair`, `small-team`, or `large-team` (enum: `solo | pair | small-team | large-team`) → create profiles/ directory
-     and move profile.yaml into it
 ```
 
 ### 5.7 Merge Strategy Expertise Adaptation (Deliver Skill Extension)
@@ -1177,6 +1175,14 @@ The agent tracks a `consecutive_acceptances` counter in `.gse/status.yaml`:
    - If user says "overwhelmed": switch to more Gate decisions, reduce pace
 ```
 
+**Calibration loop — Outcome Metrics (spec §P16 — Adversarial Self-Review and User Pushback).** The thresholds above (3 / 5 / 8) are meant to be checked against what sprints actually show. Three pieces carry this loop:
+
+- **Data** — the `## Outcome Metrics (calibration data)` section of `docs/sprints/sprint-{NN}/plan-summary.md` (template: `gse-one/src/templates/sprint/plan-summary.md`). It is a table of seven values: `velocity_points`, `findings_per_point`, `review_rounds`, `fix_rounds`, `pushback_dismissed_at_close`, `consecutive_acceptances_at_close`, `da_escalations`.
+- **Writer** — `/gse:deliver` Step 9 — Finalize, item 9.1 — Generate sprint plan snapshot. The agent fills the table from existing state files when it archives the plan. `da_escalations` is best-effort (session memory) and may be empty.
+- **Reader** — `/gse:compound` Step 2 — Axe 2: Methodology Capitalization, sub-step 2.1 — Gather observations from the sprint (paragraph "Calibration falsifiability review"). The agent reads the table from the last 3 archives at most and compares the pushback thresholds, the root-cause thresholds and the sprint complexity budget with the data. A contradiction becomes an observation with the theme "calibration" and follows the normal methodology-ticket flow. The review is skipped when fewer than 2 archives carry the table.
+
+**Not implemented:** no tool computes or checks these values (the agent writes and reads the table by following the two activities), the dashboard does not show them, and no threshold changes by itself — a recalibration is only a ticket proposal.
+
 ### 5.13 `/gse:assess` — Gap Analysis Skill
 
 ````markdown
@@ -1258,7 +1264,7 @@ The cross-reference convention "number + name" (CLAUDE.md) supports unambiguous 
 
 **Primary source — `.gse/plan.yaml`:** when `plan.yaml` exists with `status: active`, the orchestrator uses `workflow.active` and `workflow.pending` to decide the next activity. This is more robust than checking for individual artefact files because `plan.yaml` is the declarative source of truth for sprint progression.
 
-**Fallback:** if `plan.yaml` is absent (Micro mode or pre-v0.20 projects), fall back to file-existence checks against sprint artefacts (`reqs.md`, `design.md`, `test-strategy.md`, …) in `docs/sprints/sprint-{NN}/`.
+**Fallback:** if `plan.yaml` is absent (Micro mode or pre-v0.20 projects), fall back to file-existence checks against sprint artefacts (`reqs.md`, `design.md`, `test-strategy.md`, …) in `docs/sprints/sprint-{NN}/`. A file with `status: seeded` does not count as done; REQS counts as done only when `reqs.md` holds at least one active REQ (status not `retired`).
 
 Evaluate states in order — the first matching row wins.
 
@@ -1278,7 +1284,7 @@ Evaluate states in order — the first matching row wins.
 | `plan.yaml.status == completed`, no compound | Start LC03: COMPOUND (Full mode, no-argument run: ends with Step 4.5 — Sprint Consolidation, then Step 5 — Sprint Archival) |
 | Compound done, no integrate | Continue LC03: INTEGRATE |
 | Compound and integrate done | Propose next sprint via `/gse:plan --strategic` (promotion rule increments the sprint counter; adopts the seeded `sprint-{NN+1}/` folder and shows `alignment.md` at Step 0.7, Inform) → LC01 |
-| Sprint stale (> `lifecycle.stale_sprint_sessions` sessions without progress) | Step 3 stale detection |
+| Sprint stale (> `lifecycle.stale_sprint_sessions` sessions without progress) | Stale detection — *out-of-band check: evaluated on every invocation (per `/gse:go` Step 4 — Stale Sprint Detection), not as a row in the first-match-wins order above* |
 
 **Post-activity protocol:** after each activity completes, the orchestrator updates `.gse/plan.yaml` per the Sprint Plan Maintenance protocol (workflow transition, coherence evaluation, alerts by mode). See the orchestrator document for the full protocol.
 
@@ -2753,7 +2759,7 @@ The body following this frontmatter is identical to the body of `agents/gse-orch
 
 ### 6.3 opencode: AGENTS.md Embedding
 
-opencode loads the methodology from `AGENTS.md` at the worktree root (or `~/.config/opencode/AGENTS.md` in plugin mode). GSE-One delivers the orchestrator body wrapped between surgical merge markers so the installer can update methodology content without disturbing user content:
+opencode loads the methodology from `AGENTS.md` at the worktree root (or `~/.config/opencode/AGENTS.md` in machine mode). GSE-One delivers the orchestrator body wrapped between surgical merge markers so the installer can update methodology content without disturbing user content:
 
 ```markdown
 <!-- GSE-ONE START -->
@@ -2788,7 +2794,7 @@ Although the `plugin/` source directory contains `agents/gse-orchestrator.md`, `
 
 - **Claude Code:** Receives `agents/gse-orchestrator.md` (loaded via `settings.json → "agent"`). The `.mdc` file and the `opencode/` subtree are ignored by Claude.
 - **Cursor:** Receives `rules/gse-orchestrator.mdc` (loaded via `alwaysApply: true`). The installer **excludes** `agents/gse-orchestrator.md` from Cursor installations to prevent double-loading the orchestrator.
-- **opencode:** Receives `opencode/AGENTS.md` at the worktree root (or `~/.config/opencode/` in plugin mode). The installer merges surgically between `<!-- GSE-ONE START/END -->` markers, leaving any user content outside the markers untouched.
+- **opencode:** Receives `opencode/AGENTS.md` at the worktree root (or `~/.config/opencode/` in machine mode). The installer merges surgically between `<!-- GSE-ONE START/END -->` markers, leaving any user content outside the markers untouched.
 
 All three platforms still receive the 10 specialized agents (`code-reviewer.md`, `architect.md`, etc.) for sub-agent delegation during REVIEW and other activities. On Claude Code and Cursor they live in `agents/`; on opencode they live in `opencode/agents/` with `mode: subagent` frontmatter.
 
@@ -3107,7 +3113,7 @@ The generator's `--verify` flag asserts (a) `plugin/` structure completeness —
 |---|----------|--------|--------|------------------------------|
 | 1 | Should GSE-One principles be in `settings.json` agent key or separate skills? | Context efficiency | **RESOLVED** | Principles are embedded in the orchestrator agent body (`agents/gse-orchestrator.md`), which also generates the Cursor `.mdc` rule and the opencode `AGENTS.md` block. `settings.json` contains only the agent reference. |
 | 2 | Cursor marketplace or npm or both? | Reach | **OPEN** | Recommended: both. Status: Claude plugin marketplace entry exists (`gse-one/marketplace/.claude-plugin/marketplace.json`). Cursor marketplace submission and npm package publishing both remain TODO. |
-| 3 | How to handle `.gse/` version upgrades? | UX | **OPEN** | Recommended: `gse_version` field + migration logic in skills. Status: field declared in `status.yaml` template, writer activated in `/gse:hug` Step 4 (v0.59.0) — reads the active plugin manifest's `version` field; reader activated in `dashboard.py` (v0.59.0) — displays "init with GSE-One v{X.Y.Z}" in the dashboard header. Migration logic (skill-level detection + transforms when `gse_version < current_VERSION`) is not yet implemented — deferred until the first breaking schema change after public release. |
+| 3 | How to handle `.gse/` version upgrades? | UX | **OPEN** | Recommended: `gse_version` field + migration logic in skills. Status: field declared in `status.yaml` template, writer activated in `/gse:hug` Step 4 — Git Initialization (v0.59.0) — reads the unified version file `$(cat ~/.gse-one)/VERSION` (written by the generator, distributed by install.py); reader activated in `dashboard.py` (v0.59.0) — displays "init with GSE-One v{X.Y.Z}" in the dashboard header. Migration logic (skill-level detection + transforms when `gse_version < current_VERSION`) is not yet implemented — deferred until the first breaking schema change after public release. |
 | 4 | How to handle git conflicts during deliver? | User experience | **OPEN** | Recommended: Gate decision with 3 options — resolve manually, use theirs, use ours. Status: feature-to-sprint conflicts are covered (pre-flight detection in §4.5 Step 1 — Pre-flight Check; Gate Resolve / Manual / Abort / Discuss in deliver.md Step 2 — Merge Features into Sprint Branch). Still open: a conflict during deliver.md Step 3 — Merge Sprint into Main has no Gate and aborts with the raw git error. |
 | 5 | Should worktrees be created eagerly (at plan time) or lazily (at produce time)? | Resource usage | **RESOLVED** | **Lazily.** `/gse:plan` Step 6 assigns branch names only; `/gse:produce` creates the worktree at task start. Confirmed in plan.md ("Branches are NOT created yet — only named"). |
 | 6 | How deep should git hygiene check go? | Scope | **RESOLVED** | Branch-level checks enforced by `guardrail-enforcer`; dependency vulnerability audit runs at `/gse:go` Step 1.6 — "Dependency vulnerability check" (defined in spec §14.3 Step 1.6 — "Dependency vulnerability check"). |

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.33] - 2026-12-20
+
+_Adjusted audit correction, question "verbosity" of review board gse7 (1 finding)._
+
+### Removed
+- Removed the reader-less `interaction:` block (`verbosity`, `language.chat`, `language.artifacts`) from the config template and spec §13.1; the user profile is their single home.
+
+### Changed
+- Changed the config template to 15 sections (renumbered), with a note pointing to `.gse/profile.yaml` for language and verbosity.
+
 ## [0.93.32] - 2026-12-20
 
 _Adjusted audit correction, question "draft plan" of review board gse7 (1 finding)._

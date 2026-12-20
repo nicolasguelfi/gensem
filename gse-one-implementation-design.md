@@ -1974,7 +1974,7 @@ Not every config field triggers the Inform line — only those that cause a conc
 - Enforces a hard threshold (coverage minimum)
 - Changes delivery behavior (tag, cleanup)
 
-Fields that only affect internal agent behavior (e.g., `interaction.verbosity`, `decisions.tier_bias`) do NOT trigger the Inform — they are transparent by design.
+Fields that only affect internal agent behavior (e.g., `decisions.tier_bias`) do NOT trigger the Inform — they are transparent by design.
 
 **Failure modes:**
 
@@ -2129,7 +2129,7 @@ compound:
 
 Closes the loop between `/gse:integrate` Axe 1 and `/gse:review` (issue #33: until 0.93.17 the key `review.custom_checks` was written without a decision and read by no activity).
 
-- **Schema:** `.gse/config.yaml → review.custom_checks`, a list of `{check, since_sprint, decision}` (Section 16 of `gse-one/src/templates/config.yaml`; default `[]`). `check` is one sentence a reviewer can verify on a diff; `decision` is the DEC- that accepted it.
+- **Schema:** `.gse/config.yaml → review.custom_checks`, a list of `{check, since_sprint, decision}` (section "Review" of `gse-one/src/templates/config.yaml`; default `[]`). `check` is one sentence a reviewer can verify on a diff; `decision` is the DEC- that accepted it.
 - **Writer:** `/gse:integrate` Step 1 — Axe 1: Project Integration. It builds the list of proposed changes read-only, presents them in one grouped Gate (Apply all / Choose / Skip / Discuss), writes only what was accepted and records one DEC- (`Type: behavioral`), also on Skip. No question when there is nothing to route. When no answer can be obtained (a run without a user, a question cancelled by the runtime), nothing is written and the proposals are reported as pending: the recommended option is never taken by default. The `hooks:` section is out of scope (human-only switches). `--dry-run` shows the list and stops.
 - **Reader:** `/gse:review` Step 1 — Identify Review Scope, item 6. A non-empty list is handed to every reviewer and traced by a `Project checks applied: {N}` line at the top of `review.md`; a finding raised from a check carries `project check: DEC-NNN`.
 - **Reliability:** carried by instructions; no program verifies that a reviewer applied the checks.

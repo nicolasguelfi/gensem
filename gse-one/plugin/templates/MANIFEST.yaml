@@ -19,7 +19,7 @@ templates:
     target: .gse/config.yaml
     created_by: /gse:hug (or /gse:go Adopt Mode Step 4 — Initialize)
     scope: project
-    description: Project configuration (~60 keys across 16 sections)
+    description: Project configuration (~60 keys across 15 sections)
 
   - source: profile.yaml
     target: .gse/profile.yaml

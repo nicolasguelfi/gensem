@@ -2763,11 +2763,7 @@ lifecycle:
       # Custom activity ordering for LC02 (uncomment to override default):
       # order: [reqs, design, preview, tests, plan, produce, review, fix, deliver]
 
-interaction:
-  verbosity: standard                   # concise | standard | verbose
-  language:
-    chat: auto                          # auto (from HUG) | en | fr | de | ...
-    artifacts: en                       # default language for produced files
+# Language and verbosity are per-user settings: they live in .gse/profile.yaml, not here.
 
 decisions:
   tier_bias: balanced                  # hands-off | balanced | hands-on

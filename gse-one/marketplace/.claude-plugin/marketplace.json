@@ -2,7 +2,7 @@
   "name": "gse-one",
   "display_name": "GSE-One — AI Engineering Companion",
   "description": "Structured SDLC management with 24 commands. Adaptive risk analysis, unified backlog, knowledge transfer, worktree isolation, AI integrity safeguards.",
-  "version": "0.93.35",
+  "version": "0.93.36",
   "author": {
     "name": "GSE-One Project",
     "url": "https://github.com/nicolasguelfi/gensem"

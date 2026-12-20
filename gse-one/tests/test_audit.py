@@ -22,6 +22,7 @@ import re
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Make gse-one/ importable so we can import audit.py
@@ -429,6 +430,61 @@ class TestAgentActivation(unittest.TestCase):
     def test_live_corpus_has_no_error(self):
         errors = [f for f in audit.audit_agent_activation() if f.severity == "error"]
         self.assertEqual([], [f.title for f in errors])
+
+
+class TestFreshness(unittest.TestCase):
+    """freshness category: both marker forms count, each file is read once,
+    and the generated copies under gse-one/plugin/ are skipped (tools/ kept).
+    Runs against a temp repository tree. The dates are computed, so this file
+    carries no literal marker — the live audit scans it too."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self._saved = audit.REPO_ROOT
+        audit.REPO_ROOT = Path(self.tmp.name).resolve()
+        today = datetime.now(timezone.utc).date()
+        self.recent = (today - timedelta(days=10)).isoformat()
+        self.old = (today - timedelta(days=400)).isoformat()
+
+    def tearDown(self):
+        audit.REPO_ROOT = self._saved
+        self.tmp.cleanup()
+
+    def _write(self, rel, text):
+        path = audit.REPO_ROOT / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    @staticmethod
+    def _marker(date, colon):
+        return "Last verified" + (":" if colon else "") + " " + date
+
+    def test_both_forms_counted_and_each_file_read_once(self):
+        self._write("README.md", "pinned (" + self._marker(self.recent, False).lower() + ").\n")
+        self._write("gse-one/src/references/a.md", "> " + self._marker(self.recent, True) + "\n")
+        findings = audit.audit_freshness()
+        self.assertEqual([(f.category, f.severity) for f in findings], [("freshness", "info")])
+        self.assertEqual(findings[0].title, "2 'last verified' marker(s), all recent (< 180 days)")
+
+    def test_generated_copies_skipped_but_tools_kept(self):
+        self._write("gse-one/src/references/a.md", "> " + self._marker(self.old, True) + "\n")
+        self._write("gse-one/plugin/references/a.md", "> " + self._marker(self.old, True) + "\n")
+        self._write("gse-one/plugin/skills/x/SKILL.md", self._marker(self.old, False) + "\n")
+        self._write("gse-one/plugin/tools/t.py", "# " + self._marker(self.old, True) + "\n")
+        findings = audit.audit_freshness()
+        self.assertEqual([f.severity for f in findings], ["warning"])
+        self.assertEqual(findings[0].title, "2 'last verified' marker(s) older than 180 days")
+        detail = findings[0].detail
+        self.assertIn(str(Path("gse-one/src/references/a.md")), detail)
+        self.assertIn(str(Path("gse-one/plugin/tools/t.py")), detail)
+        self.assertNotIn(str(Path("plugin/references")), detail)
+        self.assertNotIn(str(Path("plugin/skills")), detail)
+
+    def test_other_wordings_are_not_markers(self):
+        self._write("a.md", "> In-house estimates, last reviewed " + self.old + "\n"
+                            "re-verified " + self.old + "\n")
+        findings = audit.audit_freshness()
+        self.assertEqual([f.title for f in findings], ["no 'last verified' markers found"])
 
 
 if __name__ == "__main__":

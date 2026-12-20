@@ -555,7 +555,7 @@ See `gse-one-implementation-design.md` §5.18 for the full design.
 
 Three areas drift upstream over time:
 
-1. **Coolify API** — `plugin/tools/coolify_client.py` is pinned to **Coolify v4, API `v1`** (last verified 2026-04-20). A new API version, renamed field, or new auth scheme will surface as a `404` or unexpected JSON.
+1. **Coolify API** — `plugin/tools/coolify_client.py` is pinned to **Coolify v4, API `v1`** (last verified 2026-12-20 — documentation check, Coolify 4.7.13; no live test). A new API version, renamed field, or new auth scheme will surface as a `404` or unexpected JSON.
 2. **DNS registrar UIs** — `src/activities/deploy.md` Phase 5 embeds step-by-step instructions for Namecheap, Gandi, OVH, and Cloudflare. UI labels and navigation paths may change.
 3. **hcloud CLI install paths** — `Phase 1` embeds download URLs; releases move.
 

@@ -6,7 +6,7 @@ Coolify API v1 HTTP client for GSE-One /gse:deploy.
 Uses only Python standard library (urllib). Designed to be imported by
 `deploy.py` and used as a Python library — not invoked directly as a CLI.
 
-Coolify API reference: https://coolify.io/docs/api-reference
+Coolify API reference: https://coolify.io/docs/api/overview
 """
 
 from __future__ import annotations
@@ -117,7 +117,8 @@ class CoolifyApplication:
 class CoolifyClient:
     """Thin wrapper around the Coolify REST API.
 
-    Pinned to Coolify v4 API v1 (last verified: 2026-04-20).
+    Pinned to Coolify v4 API v1 (last verified: 2026-12-20 — documentation
+    check, Coolify 4.7.13; no live test).
 
     If Coolify ships a breaking change (v2 API, renamed field, etc.), this
     client will fail visibly with a 404 or an unexpected response shape.

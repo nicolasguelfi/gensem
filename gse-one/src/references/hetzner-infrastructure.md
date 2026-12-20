@@ -6,7 +6,7 @@ advising users on server configuration.
 
 ## 1. Hetzner Cloud Server Types (EUR/month excl. VAT)
 
-> Last verified: 2026-11-21 for CAX and CX (hetzner.com/cloud/cost-optimized, prices **including** the primary IPv4; `hcloud server-type describe` shows the price without it, e.g. CAX31 20.99 + 0.50). CCX not re-verified since 2026-04-22.
+> Last verified: 2026-12-20 for CAX, CX and CCX (hetzner.com/cloud/cost-optimized and hetzner.com/cloud/general-purpose, prices **including** the primary IPv4; `hcloud server-type describe` shows the price without it, e.g. CAX31 20.99 + 0.50 — hcloud output last read 2026-11-21). On 2026-12-20 the Cost-Optimized page marked every CAX and CX type "not available" (availability changes — check the live state); CCX prices now differ by location.
 > These tables are indicative and go stale: the Phase 2 Gate of `/gse:deploy` always displays the **live** price from `hcloud server-type describe <type> -o json`.
 
 ### CAX Series — ARM (Ampere Altra) — Best value
@@ -31,33 +31,36 @@ advising users on server configuration.
 
 ### CCX Series — Dedicated vCPU (guaranteed performance)
 
-| Type   | vCPU (ded) | RAM     | SSD     | Price/mo   |
-|--------|-----------|---------|---------|------------|
-| CCX13  | 2         | 8 GB    | 80 GB   | ~12.49 €   |
-| CCX23  | 4         | 16 GB   | 160 GB  | ~24.49 €   |
-| CCX33  | 8         | 32 GB   | 240 GB  | ~48.49 €   |
-| CCX43  | 16        | 64 GB   | 360 GB  | ~96.49 €   |
-| CCX53  | 32        | 128 GB  | 600 GB  | ~191.99 €  |
+| Type   | vCPU (ded) | RAM     | SSD     | Price/mo HEL1 | Price/mo NBG1 |
+|--------|-----------|---------|---------|---------------|---------------|
+| CCX13  | 2         | 8 GB    | 80 GB   | ~36.99 €      | ~43.49 €      |
+| CCX23  | 4         | 16 GB   | 160 GB  | ~73.49 €      | ~86.49 €      |
+| CCX33  | 8         | 32 GB   | 240 GB  | ~117.99 €     | ~138.99 €     |
+| CCX43  | 16        | 64 GB   | 360 GB  | ~234.99 €     | ~276.49 €     |
+| CCX53  | 32        | 128 GB  | 600 GB  | ~453.49 €     | ~533.99 €     |
+
+(CCX prices differ by location: Helsinki is the lowest, the page lists no
+Falkenstein price for CCX, and the US and Singapore prices are higher.)
 
 ### Recommendation by use case
 
-| Use case                 | Server  | Why                                  |
-|--------------------------|---------|--------------------------------------|
-| Personal, testing        | CAX11   | Cheapest, enough for 3-5 light apps  |
-| Small group, training    | CAX31   | Best value for 15-30 projects        |
-| Class with 30+ students  | CAX41   | Many concurrent sessions             |
-| Production with SLA      | CCX33   | Dedicated CPU, no noisy neighbor     |
-| High load                | CCX43+  | 60+ projects, hundreds of users      |
+| Use case                 | Server                 | Why                                  |
+|--------------------------|------------------------|--------------------------------------|
+| Personal, testing        | CAX11                  | Cheapest, enough for 3-5 light apps  |
+| Small group, training    | CAX31                  | Best value for 15-30 projects        |
+| Class with 30+ students  | CAX41                  | Many concurrent sessions             |
+| Production with SLA      | CCX33 (~118–139 €/mo)  | Dedicated CPU, no noisy neighbor     |
+| High load                | CCX43+ (~235–276 €/mo) | 60+ projects, hundreds of users      |
 
 ## 2. Hetzner Load Balancers
 
-> Last verified: 2026-04-22
+> Last verified: 2026-12-20 (hetzner.com/cloud/load-balancer; connections from docs.hetzner.com/networking/load-balancers/faq; prices include the primary IPv4)
 
-| LB   | Services | Targets | SSL Certs | Connections | Traffic | Price/mo |
-|------|----------|---------|-----------|-------------|---------|----------|
-| LB11 | 5        | 25      | 10        | 10,000      | 1 TB    | ~6 €     |
-| LB21 | 15       | 75      | 25        | 20,000      | 2 TB    | ~40 €    |
-| LB31 | 30       | 150     | 50        | 40,000      | 3 TB    | ~91 €    |
+| LB   | Services | Targets | SSL Certs | Connections | Traffic (EU / US, SG) | Price/mo |
+|------|----------|---------|-----------|-------------|-----------------------|----------|
+| LB11 | 5        | 25      | 10        | 10,000      | 20 TB / 1 TB          | ~7.49 €  |
+| LB21 | 15       | 75      | 25        | 20,000      | 20 TB / 2 TB          | ~21.49 € |
+| LB31 | 30       | 150     | 50        | 40,000      | 20 TB / 3 TB          | ~42.99 € |
 
 **For apps that use persistent WebSocket connections** (Streamlit, live chat,
 realtime dashboards): sticky sessions MUST be enabled (cookie-based) on the
@@ -66,23 +69,23 @@ different servers mid-session, breaking the long-lived connection.
 
 ## 3. Other Hetzner Pricing
 
-> Last verified: 2026-04-22
+> Last verified: 2026-12-20
 
-| Resource              | Price                 |
-|-----------------------|-----------------------|
-| IPv4 (primary)        | Included (0.50 €/mo)  |
-| Floating IPv4         | 3 €/mo                |
-| Floating IPv6         | 1 €/mo                |
-| Block Storage         | 0.057 €/GB/mo         |
-| Snapshots             | 0.012 €/GB/mo         |
-| Backups               | +20% of server price  |
-| Extra traffic (>20TB) | 1 €/TB                |
-| Cloud Firewall        | Free                  |
-| Private Networks      | Free                  |
+| Resource                        | Price                                   |
+|---------------------------------|-----------------------------------------|
+| IPv4 (primary)                  | Included (0.50 €/mo)                    |
+| Floating IPv4                   | 3 €/mo                                  |
+| Floating IPv6                   | 1 €/mo                                  |
+| Block Storage                   | 0.0572 €/GB/mo                          |
+| Snapshots                       | 0.0143 €/GB/mo                          |
+| Backups                         | +20% of server price                    |
+| Extra traffic (beyond included) | 1 €/TB (EU, US); 7.40 €/TB (Singapore)  |
+| Cloud Firewall                  | Free                                    |
+| Private Networks                | Free                                    |
 
 ## 4. Datacenters
 
-> Last verified: 2026-04-22
+> Last verified: 2026-12-20 (docs.hetzner.com/cloud/general/locations; the latency columns are in-house estimates, not vendor data)
 
 | Location       | ID   | Region     | Latency EU | Latency US | ARM available |
 |----------------|------|------------|------------|------------|---------------|
@@ -91,6 +94,7 @@ different servers mid-session, breaking the long-lived connection.
 | Helsinki       | hel1 | Finland    | ~30-40 ms  | ~120 ms    | Yes           |
 | Ashburn        | ash  | USA (VA)   | ~80 ms     | ~10 ms     | No            |
 | Hillsboro      | hil  | USA (OR)   | ~120 ms    | ~20 ms     | No            |
+| Singapore      | sin  | Singapore  | —          | —          | No            |
 
 Default recommendation: **fsn1** for EU users, **ash** for US users.
 
@@ -146,7 +150,7 @@ Credentials (tokens, SSH keys) never live in the state file; they live in
 
 ## 7. Coolify API Endpoints Reference
 
-> Last verified: 2026-07-09 (documentation review; endpoints cross-checked against deploy.py / coolify_client.py usage — live Coolify behavior not re-tested)
+> Last verified: 2026-12-20 (documentation review against coolify.io/docs/api, Coolify 4.7.13; endpoints cross-checked against deploy.py / coolify_client.py usage — live Coolify behavior not re-tested)
 
 | Operation | Method | Endpoint |
 |-----------|--------|----------|
@@ -174,9 +178,12 @@ Credentials (tokens, SSH keys) never live in the state file; they live in
 
 **Prerequisites (self-hosted, verified 2026-11-21 on Coolify 4.7.6):** the API is
 **disabled by default** — enable it in Settings → Advanced → API Access. Token
-permissions: `root`, or `read` + `write` + `deploy` + `read:sensitive`
+permissions: `root`, or `read` + `write` + `delete` + `deploy` + `read:sensitive`
 (runtime logs `GET /applications/{uuid}/logs` require `read:sensitive`; server
-validation requires `write` + `deploy`).
+validation requires `write` + `deploy`; every `DELETE` call — `--destroy`,
+`--training-reap` — requires `delete` or `root` since Coolify 4.6.0, per
+coolify.io/docs/api/permissions read on 2026-12-20: documentation, not
+live-tested).
 
 **CRITICAL**: the canonical rebuild trigger for code updates is the deploy
 webhook — `POST /api/v1/deploy?uuid={uuid}&force=true` (what
@@ -233,13 +240,17 @@ reused.
 
 ## 8. GitHub Actions Integration
 
-> Last verified: 2026-07-09 (documentation review; endpoints cross-checked against deploy.py / coolify_client.py usage — live Coolify behavior not re-tested)
+> Last verified: 2026-12-20 (documentation review against coolify.io/docs/applications/deployments/manual-webhooks and coolify.io/docs/core/automation/deploy-webhooks — live Coolify behavior not re-tested)
 
 Coolify can redeploy applications via webhook on git push. Two patterns:
 
 1. **Auto-deploy in Coolify**: in the application settings, enable "Auto Deploy"
    and copy the webhook URL. In GitHub, add this URL as a webhook on push events.
-   No GitHub Actions workflow needed. Simplest setup.
+   Set a webhook secret first: on the application's **Webhooks** page in
+   Coolify, enter a long random value (at least 16 characters) in **Webhook
+   secret** (GitHub section), save, and give GitHub the same value as the
+   webhook's **Secret**. An application connected through a GitHub App needs
+   no manual webhook. No GitHub Actions workflow needed. Simplest setup.
 
 2. **Workflow-based**: a GitHub Actions workflow polls for a condition (e.g.,
    package published on PyPI or npm) before calling the Coolify deploy API.

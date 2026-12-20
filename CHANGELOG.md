@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.36] - 2026-12-20
+
+_Adjusted audit correction, question "dates" of review board gse7 (2 findings): provider data re-read at the source on 2026-12-20._
+
+### Changed
+- Changed Hetzner reference: CCX prices per location (HEL1/NBG1), load balancer prices and traffic, snapshot price, Singapore location, re-read 2026-12-20.
+- Changed Coolify pin markers (README, design, `coolify_client.py`, reference §7–§8) to a 2026-12-20 documentation check against Coolify 4.7.13.
+- Changed `deploy.py` CCX cost hints to the lowest EU price; legacy cx22–cx52 entries flagged as not verifiable.
+- Changed `/gse:deploy` token guidance: `delete` permission needed for `--destroy` and `--training-reap` (Coolify documentation, not live-tested); training risk sentence made exact.
+
+### Fixed
+- Fixed `audit_freshness`: colon form of the marker now counted, each file read once, generated `plugin/` copies skipped except `plugin/tools/`.
+
+### Added
+- Added webhook-secret step to the GitHub auto-deploy pattern of the Hetzner reference.
+- Added `TestFreshness` unit tests for the freshness audit category.
+
 ## [0.93.35] - 2026-12-20
 
 _Adjusted audit correction, question "delivery" of review board gse7 (1 finding)._

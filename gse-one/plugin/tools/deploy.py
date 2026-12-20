@@ -1173,15 +1173,18 @@ def validate_server(
 # ---------------------------------------------------------------------------
 
 
-# EUR/month excl. VAT incl. primary IPv4. CAX/CX23-53 re-verified 2026-11-21
-# (hetzner.com/cloud/cost-optimized); CX22-52 (legacy names) and CCX not
-# re-verified — the Phase 2 Gate shows the live hcloud price anyway.
+# EUR/month excl. VAT incl. primary IPv4. CAX/CX23-53 and CCX re-verified
+# 2026-12-20 (hetzner.com/cloud/cost-optimized, /general-purpose; CCX = lowest
+# EU price, HEL1 — NBG1 is higher). The Phase 2 Gate shows the live hcloud
+# price anyway.
 _COST_PER_TYPE_EUR = {
     "cax11": 6.49, "cax21": 10.99, "cax31": 21.49, "cax41": 41.49,
     "cx23": 5.99, "cx33": 8.99, "cx43": 16.49, "cx53": 29.99,
+    # Legacy names, not orderable since 2026-01-01; last known prices, not
+    # verifiable.
     "cx22": 5.09, "cx32": 9.09, "cx42": 21.49, "cx52": 42.49,
-    "ccx13": 12.49, "ccx23": 24.49, "ccx33": 48.49,
-    "ccx43": 96.49, "ccx53": 191.99,
+    "ccx13": 36.99, "ccx23": 73.49, "ccx33": 117.99,
+    "ccx43": 234.99, "ccx53": 453.49,
 }
 
 

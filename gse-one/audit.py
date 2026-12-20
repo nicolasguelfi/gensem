@@ -1012,33 +1012,41 @@ def audit_test_coverage() -> list:
 
 
 def audit_freshness() -> list:
-    """Check 'Last verified: YYYY-MM-DD' markers against a 180-day freshness budget (references/ volatile data)."""
+    """Check 'Last verified: YYYY-MM-DD' markers against a 180-day freshness budget (references/ volatile data).
+
+    Both written forms count: with and without the colon after "verified".
+    Each file is read once. The generated copies under gse-one/plugin/ are
+    skipped — their source carries the marker — except gse-one/plugin/tools/,
+    which is maintained by hand.
+    """
     findings: list = []
-    pattern = re.compile(r"last\s+verified\s+(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
+    pattern = re.compile(r"last\s+verified:?\s+(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
     today = datetime.now(timezone.utc).date()
     stale_days = 180
     hits = []
 
-    for base in [REPO_ROOT, GSE_ONE]:
-        for ext in ("*.md", "*.py"):
-            for f in base.rglob(ext):
-                if "_LOCAL" in f.parts or "_ARCHIVED" in f.parts:
-                    continue
-                text = _read_text(f)
-                for m in pattern.finditer(text):
-                    try:
-                        date_str = m.group(1)
-                        verified = datetime.strptime(date_str, "%Y-%m-%d").date()
-                        age = (today - verified).days
-                        hits.append(
-                            {
-                                "file": f.relative_to(REPO_ROOT),
-                                "date": date_str,
-                                "age": age,
-                            }
-                        )
-                    except ValueError:
-                        continue
+    files = sorted({f for ext in ("*.md", "*.py") for f in REPO_ROOT.rglob(ext)})
+    for f in files:
+        if "_LOCAL" in f.parts or "_ARCHIVED" in f.parts:
+            continue
+        rel = f.relative_to(REPO_ROOT)
+        if rel.parts[:2] == ("gse-one", "plugin") and rel.parts[2:3] != ("tools",):
+            continue
+        text = _read_text(f)
+        for m in pattern.finditer(text):
+            try:
+                date_str = m.group(1)
+                verified = datetime.strptime(date_str, "%Y-%m-%d").date()
+                age = (today - verified).days
+                hits.append(
+                    {
+                        "file": rel,
+                        "date": date_str,
+                        "age": age,
+                    }
+                )
+            except ValueError:
+                continue
 
     stale = [h for h in hits if h["age"] > stale_days]
     if stale:

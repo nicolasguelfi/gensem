@@ -2470,7 +2470,7 @@ items:
 To keep `backlog.yaml` within context limits (~200 lines), delivered TASKs are archived during COMPOUND:
 - TASKs with `status: delivered` are moved from `backlog.yaml` to `backlog-archive.yaml` (same YAML format, not auto-loaded)
 - Completed sprint artefact directories older than 2 sprints are moved: `docs/sprints/sprint-{NN}/` → `docs/archive/sprint-{NN}/` (`/gse:compound` Step 5 — Sprint Archival). Only completed sprints count; a seeded `sprint-{NN+1}/` folder is never moved. Archived sprints stay in scope of project-audit Check 16 and of the REQ/TST id allocation (P6)
-- Archived data remains accessible via `/gse:status --history`
+- Archived data remains accessible by reading `.gse/backlog-archive.yaml` and `docs/archive/` directly, or through the dashboard (sprint history)
 
 ```
 .gse/
@@ -2865,7 +2865,7 @@ lifecycle:
 *Reading the three modes against the "vibe coding" vocabulary.* The modes are steps on the path from unreviewed prompting to engineered work: **Micro** is guided vibe coding (stated intent, result checked by hand, Gates only on security or destructive actions); **Lightweight** is structured vibe coding (written requirements, an auto-generated test strategy, an integrity pass at delivery); **Full** is generative software engineering in the complete sense of §1.3 GSE-One Overview (requirements, design, test strategy, independent reviews, capitalization, all traced). Full sits one step above what practitioners call vibe engineering or agentic engineering — a professional applying planning, tests and review to each change, as the Compound Engineering loop does: it covers the whole lifecycle with traceability, governs decisions by risk, and does not presuppose a seasoned professional. Unreviewed prompting with no stated intent has no GSE-One mode.
 
 Complexity-to-mode mapping (first match wins):
-- **Micro** — Triviality pre-filter: no manifest, no git history, ≤ 2 source files. Scripts, one-off tasks.
+- **Micro** — Triviality pre-filter: no manifest, no git history other than GSE-One's own bootstrap commits (`chore: initialize repository`, `gse(intent): …`), ≤ 2 source files. Scripts, one-off tasks.
 - **Full** — Complex project: persistence, multi-component, CI/CD, >10 dependencies, or >10 entry points.
 - **Full** — Existing tests AND (dependencies > 3 OR entry points > 3).
 - **Lightweight** — Otherwise: few dependencies, single component, no persistence, no CI.
@@ -3209,10 +3209,10 @@ Triggered by Step 2's "No sprint" branches (greenfield after Intent Capture, or 
 | CI/CD | `.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile` | present / absent |
 | Git maturity | Commit count, branch count, co-author count | count |
 
-Source file count and manifest absence are **not** complexity signals — they serve only as the **Micro-mode triviality pre-filter** (no manifest AND no git history AND ≤ 2 source files → Micro, evaluated before the signals above).
+Source file count and manifest absence are **not** complexity signals — they serve only as the **Micro-mode triviality pre-filter** (no manifest AND no git history other than GSE-One's own bootstrap commits (`chore: initialize repository`, `gse(intent): …`) AND ≤ 2 source files → Micro, evaluated before the signals above).
 
 Mapping (first match wins; see §13.2 for the detailed Full / Lightweight / Micro matrix):
-- **Micro** — Triviality pre-filter matches (no manifest, no git history, ≤ 2 source files). Scripts, one-off tasks.
+- **Micro** — Triviality pre-filter matches (no manifest, no git history other than GSE-One's own bootstrap commits (`chore: initialize repository`, `gse(intent): …`), ≤ 2 source files). Scripts, one-off tasks.
 - **Full** — Persistence, multi-component, CI/CD, > 10 dependencies, or > 10 entry points.
 - **Full** — Existing tests AND (dependencies > 3 OR entry points > 3).
 - **Lightweight** — Otherwise (few dependencies, single component, no persistence, no CI).

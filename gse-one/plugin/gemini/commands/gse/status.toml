@@ -10,7 +10,7 @@ Arguments: $ARGUMENTS
 |--------------------|-------------|
 | (no args)          | Show full project status overview |
 | `--branches`       | Show detailed git branch information |
-| `--decisions`      | Show recent Gate decisions and their rationale |
+| `--decisions`      | Show recent Gate decisions and the Auto-tier log |
 | `--worktrees`      | Show detailed worktree status |
 | `--compact`        | Show minimal one-line status |
 | `--help`           | Show this command's usage summary |
@@ -186,6 +186,8 @@ DECISIONS (last 10)
 ```
 
 *(columns mirror the authoritative DEC- fields of `gse-one/src/templates/decisions.md`)*
+
+Then, when `.gse/decisions-auto.log` exists, show its last 10 lines as they are, under the heading `AUTO-TIER (last 10)` (the compact log of the decisions the agent took alone — spec §11.3 — Auto Decisions). When the file does not exist, show nothing more.
 
 ### Step 6.5 — Open Items (pedagogical visibility)
 

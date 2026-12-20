@@ -206,7 +206,7 @@ Apply these rules (first match wins). The first rule uses source file count as a
 
 | Condition | Recommended mode |
 |-----------|-----------------|
-| No manifest AND no git history AND ≤ 2 source files (excluding deps/generated/IDE per Step 1 rules) | **Micro** |
+| No manifest AND no git history other than GSE-One's own bootstrap commits (`chore: initialize repository`, `gse(intent): …`) AND ≤ 2 source files (excluding deps/generated/IDE per Step 1 rules) | **Micro** |
 | Persistence OR multi-component OR CI/CD OR dependencies > 10 OR entry points > 10 | **Full** |
 | Existing tests AND (dependencies > 3 OR entry points > 3) | **Full** |
 | Otherwise | **Lightweight** |

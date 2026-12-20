@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.30] - 2026-12-20
+
+_Adjusted audit corrections, question "behaviour" of review board gse7 (2 findings)._
+
+### Changed
+- Changed the Micro-mode pre-filter (`/gse:go` Step 6.2, spec §13.2 and §14.3): GSE-One's own bootstrap commits no longer count as git history.
+- Changed `/gse:status --decisions` to also show the last 10 lines of `.gse/decisions-auto.log`, as spec §11.3 — Auto Decisions announces.
+
+### Removed
+- Removed `/gse:status --history` from spec §12.3: archived data is read directly or through the dashboard; the option never existed.
+
 ## [0.93.29] - 2026-12-20
 
 _Audit warnings with an adjusted correction, question "texts" of review board gse7 (12 findings)._

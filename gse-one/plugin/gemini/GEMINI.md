@@ -1,5 +1,5 @@
 <!-- GSE-ONE START -->
-<!-- gse-one-version: 0.93.29 -->
+<!-- gse-one-version: 0.93.30 -->
 # GSE-One Methodology (Gemini edition)
 
 This section is managed by GSE-One. Edit `gse-one/src/` and regenerate — do not hand-edit between the START/END markers.
@@ -255,7 +255,7 @@ The user's entry point is `/gse:go`: the orchestrator chooses each command **and
 - **`/gse:reqs`**: `--elicit` — Run only the conversational elicitation phase (Step 0) · `--fr` — Focus on functional requirements · `--nfr` — Focus on non-functional requirements · `--show` — Display current requirements without modification · `--validate` — Check requirements for completeness and consistency
 - **`/gse:resume`**: `--checkpoint FILE` — Resume from a specific checkpoint file · `--list` — List all available checkpoints
 - **`/gse:review`**: `--task TASK-ID` — Review a specific task · `--devil-only` — Run only the devil's advocate pass (skip standard review) · `--standard-only` — Run only the standard review (skip devil's advocate) · `--severity HIGH` — Filter findings by minimum severity
-- **`/gse:status`**: `--branches` — Show detailed git branch information · `--decisions` — Show recent Gate decisions and their rationale · `--worktrees` — Show detailed worktree status · `--compact` — Show minimal one-line status
+- **`/gse:status`**: `--branches` — Show detailed git branch information · `--decisions` — Show recent Gate decisions and the Auto-tier log · `--worktrees` — Show detailed worktree status · `--compact` — Show minimal one-line status
 - **`/gse:task`**: `<description>` — Free-text description of the task to execute · `--type TYPE` — Force artefact type (canonical enum per spec §P6 — Artefact ID allocation): `code` \ · `--complexity N` — Override complexity estimate (1-5) · `--no-review` — Mark task as not requiring review (for trivial tasks) · `--quick` — Quick path for a small change (at most 1 point, nothing security-sensitive): short branch from `main`, the change, tests re-run and green, one merge question. Allowed even when the sprint is frozen — see Quick path below · `--spike` — Create a spike (exploratory experiment). Complexity-boxed (max 3 points), non-deliverable, bypasses REQS/TESTS guardrails, must produce a DEC-
 - **`/gse:tests`**: `--strategy` — Define or update the test strategy for the project · `--setup` — Set up test environment and framework · `--run` — Execute the full test suite · `--run <test-id>` — Execute a specific test (e.g., `TST-005`) · `--run --level <level>` — Execute only tests at a specific level (`unit` \ · `--visual` — Run visual/screenshot tests (web/mobile projects) · `--coverage` — Generate and display code coverage report · `--evidence` — Produce test evidence package for the current sprint · `--review-strategy` — Run the strategy review pass manually (tag `[STRATEGY]`, see spec §6.5) · `--review-specs` — Run the TST- specifications review pass manually (tag `[TST-SPEC]`, see spec §6.5) · `--deep-review` — Run both strategy and TST-spec review passes, regardless of auto-triggers
 

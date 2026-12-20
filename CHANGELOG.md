@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.29] - 2026-12-20
+
+_Audit warnings with an adjusted correction, question "texts" of review board gse7 (12 findings)._
+
+### Changed
+- Changed spec §12.2 type and status enums to include the template types and `done` for the plan summary.
+- Changed the orchestrator frontmatter block: nested form only, `learning` removed, `compound` added, pointer to spec §12.2 — Artefact Metadata.
+- Changed "Hook suppression" (spec glossary, hooks principle) to cover agent behaviors only; system hooks are never suppressed at Inform tier.
+- Changed design Sprint Freeze mechanics: `/gse:task --quick` carve-out and Gate option 4 (Quick fix) documented, no Override.
+- Changed the Git Identity preflight wording (orchestrator, spec §P12 rule 6, design): detailed text lives in `/gse:hug` and `/gse:go`.
+
+### Fixed
+- Fixed the guardrail-enforcer HARD legend: names the Override exit, its DEC- record and the Sprint Freeze exception.
+- Fixed coach axes 7 and 8 wording in design §5.17, config template, orchestrator, spec and `/gse:pause` to match spec §P14.
+- Fixed `/gse:hug` Step 4 cross-references and hooks principle rule 5 required fields, now given by frontmatter form.
+- Fixed the step-numbering notes (spec §14.3, go.md, orchestrator): complete spec-to-go.md mapping.
+- Fixed design §4.6: stale `git:` checkpoint sketch replaced by a pointer to `git_state` in design §5.16.
+- Fixed install docs and the install smoke test: removed mode names and `--scope` replaced by `project` / `machine`; every command runs.
+- Fixed `/gse:task` Step 3: one note explains why an ad-hoc TASK does not enter `plan.yaml.tasks`.
+
 ## [0.93.28] - 2026-12-20
 
 _Audit warnings, cluster "project start and design staleness" (12 confirmed findings); last of ten clusters._

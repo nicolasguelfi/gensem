@@ -56,7 +56,7 @@ Hooks are not optional conveniences; they are the enforcement mechanism for the 
 
 5. **Frontmatter validation** (agent behavior, detail):
    - Trigger: Saving any `.md` file in `docs/` or creating a new artefact
-   - Required fields: `id`, `artefact_type`, `title`, `sprint`, `status`, `created`, `author`
+   - Required fields, by form (spec §12.2 — Artefact Metadata): section-level documents (nested `gse:`) — `type`, `sprint`, `status`, `traces`, `created`; document-level artefacts (flat) — `id`, `artefact_type`, `title`, `sprint`, `status`, `created`, `author`
    - On missing field: Soft guardrail warning with auto-fix suggestion
    - The agent can auto-fix missing fields if the information is inferrable (e.g., `sprint` from current sprint, `created` from today's date)
 
@@ -85,11 +85,12 @@ Hooks are not optional conveniences; they are the enforcement mechanism for the 
    ```
    Agent behaviors are calibrated through their owning activities and the user profile — they have no dedicated toggle file.
 
-8. **Hook suppression** — Individual hooks can be temporarily suppressed with documented rationale. Suppression is an Inform-tier decision logged in the sprint activity:
+8. **Hook suppression** — An individual agent behavior (rule 3) can be temporarily set aside with documented rationale. Suppression is an Inform-tier decision logged in the sprint activity:
    ```
    Agent: [Inform] Suppressing frontmatter validation for imported files
    (IMP-003..IMP-007) — will add frontmatter in TASK-045.
    ```
+   Despite its name, suppression never applies to a system hook (rule 2). The agent does not switch a system hook off on its own: the human edits `.gse/config.yaml` → `hooks` (rule 7), or chooses an Override recorded as a DEC- (`protect_main` only; `block_force_push` is a human-only switch).
 
 9. **Hook failures** — If a hook fails (e.g., cannot validate frontmatter due to malformed YAML), the agent reports the failure without blocking the user's work. Hook failures are logged and added to the next sprint's backlog as maintenance tasks.
 

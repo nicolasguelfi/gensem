@@ -88,7 +88,7 @@ Rationale: once a sprint has been delivered, its scope, budget, and traceability
 
 **Failure mode:** if `git` itself is not installed (exit code non-zero on `git --version`), the activity aborts gracefully with *"git is not installed — GSE-One requires git, please install it first"*. No Gate is shown.
 
-As of v0.25.0, only `/gse:hug` Step 4 — Git Initialization and `/gse:go` Step 2.7 — Git Baseline Verification implement the preflight — other activities (pause, deliver, task, produce, fix) will follow in subsequent releases (tracked as ENH follow-ups).
+The detailed preflight lives in `/gse:hug` Step 4 — Git Initialization and `/gse:go` Step 2.7 — Git Baseline Verification (run at every session start); the other committing activities apply this invariant from the orchestrator and do not repeat the Gate text.
 
 Rationale: git identity is a pre-commit prerequisite the agent cannot assume is set, especially on fresh machines, classroom laptops, or CI containers. Letting the commit fail silently leaves the user with an opaque git error and a broken foundational setup. A single-Gate resolution is educational, non-destructive, and reversible.
 
@@ -186,7 +186,7 @@ Each runtime exposes its own interactive-question tool — `AskUserQuestion` on 
 
 - **Pedagogy axis** (activity-start) — at the beginning of any activity (`/gse:collect`, `/gse:assess`, `/gse:plan`, `/gse:reqs`, `/gse:design`, `/gse:preview`, `/gse:tests`, `/gse:produce`, `/gse:review`, `/gse:fix`, `/gse:deliver`, `/gse:compound`, `/gse:integrate`, `/gse:task`, `/gse:deploy`), if `profile.yaml → dimensions.learning_goals` is non-empty AND `config.yaml → coach.enabled: true` AND `coach.axes.pedagogy: true` AND the sprint's preamble cap (`coach.max_preambles_per_sprint`, default 3) is not exhausted, the orchestrator invokes the coach for a **contextual pedagogical evaluation**. The coach returns either *"skip"* (silent) or *"propose"* with a precise topic formulation and 5-option P14 preamble content. On *"propose"*, the orchestrator presents the standard P14 Gate (Quick overview / Deep session / Not now / Not interested / Discuss); the response is persisted in `status.yaml → learning_preambles[]`. The coach also handles **inferred gap detection** (repeated questions, hesitations, explicit confusion) when `coach.proactive_gap_detection: true`, feeding `status.yaml → detected_gaps[]`.
 
-- **Workflow axes** (7 axes — profile calibration, sprint velocity, workflow health, quality trends, engagement pattern, process deviation, sustainability) — invoked at specific moments depending on the axis: profile drift at `/gse:compound` Axe 3 and on recurring deviation; velocity/health/quality at sprint close (`/gse:compound` Axe 2) and mid-sprint if `sessions_without_progress ≥ 2`; engagement after Gate sequences (P16 `consecutive_acceptances` near threshold or `pushback_dismissed`); process deviation whenever an activity is skipped or bypassed; sustainability when session length or cadence deviates from profile. Each axis produces at most one `advise` output respecting `coach.max_advice_per_check` (default 3 across all axes per invocation). Observations accumulate in `status.yaml → workflow_observations[]` (persistent cross-sprint ledger — summarized, not purged, at sprint close by `/gse:compound` Axe 2, to support trend-based axes like `quality_trends`, `sprint_velocity`, `sustainability` that require ≥ 3 sprints of history) and drift signals in `status.yaml → profile_drift_signals{}` (persistent, feeds `/gse:hug --update` proposals).
+- **Workflow axes** (7 axes — profile calibration, sprint velocity, workflow health, quality trends, engagement pattern, process deviation, sustainability) — invoked at specific moments depending on the axis: profile drift at `/gse:compound` Axe 3 and on recurring deviation; velocity/health/quality at sprint close (`/gse:compound` Axe 2) and mid-sprint if `sessions_without_progress ≥ 2`; engagement after Gate sequences (P16 `consecutive_acceptances` near threshold or `pushback_dismissed`); process deviation whenever an activity is skipped or bypassed; sustainability at session boundaries (session cadence, sprint point totals vs spec §8 — Complexity Budget guidance, long absence). Each axis produces at most one `advise` output respecting `coach.max_advice_per_check` (default 3 across all axes per invocation). Observations accumulate in `status.yaml → workflow_observations[]` (persistent cross-sprint ledger — summarized, not purged, at sprint close by `/gse:compound` Axe 2, to support trend-based axes like `quality_trends`, `sprint_velocity`, `sustainability` that require ≥ 3 sprints of history) and drift signals in `status.yaml → profile_drift_signals{}` (persistent, feeds `/gse:hug --update` proposals).
 
 **Invocation contract:** the orchestrator passes the moment tag (e.g., `activity_start:/gse:produce`, `sprint_close`, `gate_sequence_end`) and relevant state fragments; the coach returns zero or more YAML blocks (`skip` | `propose` | `advise`) that the orchestrator materializes as P14 Gates (pedagogy) or Inform-tier lines (workflow). Individual axes can be disabled via `config.yaml → coach.axes.<axis>: false`.
 
@@ -373,13 +373,13 @@ project-root/
 └── src/ or frontend/ or app/          — actual project code
 ```
 
-**YAML frontmatter** (all structured artefacts):
+**YAML frontmatter** (section-level artefacts — nested `gse:` form; `intent`, `learning` and `external-source` use the flat form: `id` + `artefact_type`):
 ```yaml
 gse:
-  type: plan-summary | requirement | design | test | review | decision | learning
+  type: plan-summary | requirement | design | test | review | decision | compound   # … (full list: spec §12.2 — Artefact Metadata)
   sprint: 1
   branch: gse/sprint-01/feat/name
-  status: draft | reviewed | approved | seeded | done   # seeded = next-sprint file written by COMPOUND (+ carried_from: NN)
+  status: draft | reviewed | approved | seeded | done   # seeded = next-sprint file written by COMPOUND (+ carried_from: NN); done = plan-summary only
   created: "YYYY-MM-DD"
   updated: "YYYY-MM-DD"
   traces:
@@ -404,7 +404,7 @@ Traces: <artefact IDs>
 
 The decision tree reads `.gse/plan.yaml` as its **primary source** for determining the next activity. When `plan.yaml` exists with `status: active`, the orchestrator uses `workflow.active` to drive the next step — this is more robust than file-existence checks. If `plan.yaml` is absent (Micro mode or pre-v0.20 projects), the orchestrator falls back to file-existence checks against sprint artefacts.
 
-> **Numbering note (Meta-2):** this tree follows spec §14.3 numbering; `go.md` runtime numbering diverges — spec Step 1.6 = go.md Step 2.5, spec Step 1.7 = go.md Step 2.7, spec Step 5 = go.md Step 7; go.md adds runtime-only Steps 2.6, 2.8, and 8. Spec Step 1.7 — Git baseline verification and Step 3 — Stale sprint detection are detailed in go.md (Step 2.7 — Git Baseline Verification and Step 4 — Stale Sprint Detection); here stale detection is a Step 2 row.
+> **Numbering note (Meta-2):** this tree follows spec §14.3 numbering; `go.md` runtime numbering diverges — spec Step 1.5 = go.md Step 2; 1.6 = 2.5; 1.7 = 2.7; 2 = 3; 3 = 4; 4 = 5; 5 = 7; Steps 1 and 6 are the same in both; go.md adds runtime-only Steps 2.6, 2.8, and 8. Spec Step 1.7 — Git baseline verification and Step 3 — Stale sprint detection are detailed in go.md (Step 2.7 — Git Baseline Verification and Step 4 — Stale Sprint Detection); here stale detection is a Step 2 row.
 
 ### Step 1 — Detect project state
 

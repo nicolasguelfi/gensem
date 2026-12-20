@@ -193,7 +193,7 @@ prepare() {
         ""|/*) ;;
         *)
             mkdir -p -- "$project_dir" || fail "cannot create project dir: $project_dir"
-            project_dir=$(CDPATH= cd -- "$project_dir" && pwd)
+            project_dir=$(CDPATH='' cd -- "$project_dir" && pwd)
             ;;
     esac
 

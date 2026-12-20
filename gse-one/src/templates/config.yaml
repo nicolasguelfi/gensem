@@ -147,8 +147,8 @@ coach:
     workflow_health: true              # 4. Broken flow sequences, uncompleted transitions
     quality_trends: true               # 5. Test pass-rate, review findings, design debt trends
     engagement_pattern: true           # 6. P16 acceptance-streak / pushback_dismissed observation
-    process_deviation: true            # 7. Sanctioned activities bypassed (e.g., produce without preview)
-    sustainability: true               # 8. Session length / cadence drift from profile
+    process_deviation: true            # 7. Recurring methodology-deviation decisions (e.g., produce without preview)
+    sustainability: true               # 8. Session cadence, sprint point totals vs complexity-budget guidance
 
 # --- Section 16: Review (project checks learned from past sprints) ---
 review:

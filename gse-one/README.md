@@ -69,19 +69,19 @@ The installer detects your OS (macOS, Linux, Windows), available platforms (Clau
 For non-interactive installation, use CLI flags:
 
 ```bash
-# Claude Code — plugin, project scope (recommended)
+# Claude Code — project mode (recommended)
 python3 install.py --platform claude --mode project
 
-# Cursor — plugin, global
+# Cursor — machine mode (local plugin, ~/.cursor/plugins/local/gse-one/)
 python3 install.py --platform cursor --mode machine
 
-# opencode — plugin (global, ~/.config/opencode/)
+# opencode — machine mode (~/.config/opencode/)
 python3 install.py --platform opencode --mode machine
 
-# opencode — non-plugin (project .opencode/)
+# opencode — project mode (<project>/.opencode/)
 python3 install.py --platform opencode --mode project --project-dir /path/to/project
 
-# Codex CLI — plugin (global) / Gemini CLI — plugin (global extension)
+# Codex CLI — machine mode / Gemini CLI — machine mode (global extension)
 python3 install.py --platform codex --mode machine
 python3 install.py --platform gemini --mode machine
 
@@ -90,14 +90,14 @@ python3 install.py --platform codex --mode sandbox --project-dir /path/to/projec
 # then, any day:  sh .gse-sandbox/run
 #   add --auto (autonomous) or --bypass (unprotected) — translated to the agent's native flag
 
-# Both Claude + Cursor
-python3 install.py --platform both --mode plugin --scope user
+# Both Claude + Cursor (machine mode)
+python3 install.py --platform both --mode machine
 
-# All detected platforms at once
-python3 install.py --platform all --mode plugin --scope user
+# All detected platforms at once (machine mode)
+python3 install.py --platform all --mode machine
 
 # Uninstall
-python3 install.py --uninstall --platform claude --mode plugin
+python3 install.py --uninstall --platform claude --mode machine
 ```
 
 For the fastest opencode onboarding (install + create project + start), see [INSTALL-OPENCODE.md](../INSTALL-OPENCODE.md) at the repo root.
@@ -106,7 +106,7 @@ Run `python3 install.py --help` for all options.
 
 ### Verify
 
-Type `/gse:go` in Claude Code (plugin mode) or `/gse-go` in Cursor, opencode, or Claude Code (no-plugin mode). The agent should respond and detect your project state.
+Type `/gse:go` in Claude Code or Gemini CLI, `/gse-go` in Cursor or opencode, or `$gse-go` in Codex CLI — the same in project and machine mode. The agent should respond and detect your project state.
 
 ### Marketplace (when available)
 

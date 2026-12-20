@@ -232,7 +232,7 @@ grep -nE 'GSE_(PLATFORM|MODE|SCOPE|VERSION|PROJECT_DIR|LOCAL_TARBALL)|command -v
 section "Sandboxed install"
 
 if [ "$HAS_LOCAL_HOOK" = "1" ] && [ -f "$TARBALL" ]; then
-    # Default to claude plugin user-scope install — the simplest mode for
+    # Default to a claude machine-mode install — the simplest mode for
     # sandbox testing. The sandbox HOME is fresh, so ~/.gse-one.d/ and
     # ~/.gse-one won't exist yet. Set GSE_PLATFORM=claude to avoid depending
     # on which platform binaries are on the maintainer's PATH.
@@ -241,8 +241,7 @@ if [ "$HAS_LOCAL_HOOK" = "1" ] && [ -f "$TARBALL" ]; then
     HOME="$SANDBOX_HOME" \
         GSE_LOCAL_TARBALL="$TARBALL" \
         GSE_PLATFORM="claude" \
-        GSE_MODE="plugin" \
-        GSE_SCOPE="user" \
+        GSE_MODE="machine" \
         sh "$INSTALL_SH" >"$install_log" 2>&1
     install_rc=$?
     set -e
@@ -295,8 +294,7 @@ if [ "$HAS_LOCAL_HOOK" = "1" ] && [ -f "$TARBALL" ]; then
     HOME="$SANDBOX_HOME" \
         GSE_LOCAL_TARBALL="$TARBALL" \
         GSE_PLATFORM="claude" \
-        GSE_MODE="plugin" \
-        GSE_SCOPE="user" \
+        GSE_MODE="machine" \
         sh "$INSTALL_SH" uninstall >"$uninstall_log" 2>&1
     uninstall_rc=$?
     set -e

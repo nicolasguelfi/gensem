@@ -528,17 +528,7 @@ If true:
 
 2. Update each TASK in backlog: set `git.uncommitted_changes: 0`.
 
-3. Include worktree state in checkpoint:
-   ```yaml
-   # checkpoint-YYYY-MM-DD-HHMM.yaml
-   ...
-   git:
-     current_branch: gse/sprint-03/feat/user-auth
-     worktrees: <extracted from backlog.yaml TASK git states>
-     last_commit_per_worktree:
-       sprint-03-feat-user-auth: <commit-hash>
-       sprint-03-feat-dashboard: <commit-hash>
-   ```
+3. Include the git state in the checkpoint — `git_state` (`current_branch`, `head`, `clean`, `worktrees[]` with `last_commit` as a commit hash). See §5.16 — State Schemas & Design Mechanics, Checkpoint schema.
 ````
 
 ### 4.7 `/gse:resume` — Git Integration
@@ -1472,7 +1462,7 @@ The spec-level *Sprint Freeze* guardrail materializes as follows:
 
 **Activities that MUST consult `.gse/plan.yaml.status` before creating a sprint-assigned TASK or transitioning a TASK:**
 
-- `/gse:task` (creates a new TASK)
+- `/gse:task` (creates a new TASK — except `--quick`, which records a pool TASK (`sprint: null`) delivered on its own and never writes into the frozen sprint)
 - `/gse:produce` (transitions TASK `planned` → `in-progress` → `review`)
 - `/gse:review` (transitions TASK `review` → `reviewed` if no HIGH/MEDIUM findings, else `review` → `fixing`; in Lightweight mode, which has no REVIEW, `/gse:deliver` Step 1.6 — Minimal Integrity Pass performs `review` → `reviewed`)
 - `/gse:fix` (transitions TASK `fixing` → `done` once no HIGH finding is left open without an acceptance DEC; otherwise the TASK stays `fixing`)
@@ -1492,6 +1482,8 @@ The spec-level *Sprint Freeze* guardrail materializes as follows:
    - **Full mode:** `/gse:collect` > `/gse:assess` > `/gse:plan --strategic`
 2. `/gse:plan --strategic` increments `.gse/status.yaml → current_sprint` from N to N+1 and creates a fresh `.gse/plan.yaml` with `status: active` and a clean `workflow` array.
 3. Once the new sprint is active, the originally-invoked activity (`/gse:task`, `/gse:produce`, `/gse:fix`, `/gse:review`, `/gse:reqs`, `/gse:design`, `/gse:preview`, or `/gse:tests`) resumes its normal Step 1 in the new sprint context.
+
+**Option 4 of the Sprint Freeze Gate — Quick fix:** offered only by `/gse:task` and `/gse:produce`, and only when the requested work is a small change (at most 1 point, nothing security-sensitive). It hands over to `/gse:task --quick`; no sprint is opened and `plan.yaml.status` is left unchanged. The Gate has no Override option (spec §14.3 — lifecycle guardrail 3 "Sprint Freeze"): its exits are the successor sprint (option 1) and this quick path.
 
 **Persistence:** no new field is added to `.gse/status.yaml`. The source of truth for sprint freeze is `.gse/plan.yaml.status`. `current_sprint` in `.gse/status.yaml` continues to hold the number of the sprint in progress, whether frozen or active.
 
@@ -1560,16 +1552,16 @@ The *Git Identity Verification* invariant declared in the spec materializes as a
 
 **Placeholder reminder (option 3):** the reminder fires once, immediately after the placeholder is set. It is NOT repeated on subsequent activities — we rely on the user's awareness. This reflects the "cheap escape hatch for quick tests" intent of option 3; making it noisy would defeat its purpose.
 
-**Activities that MUST invoke the preflight:**
-- `/gse:hug` Step 4 — foundational commit
-- `/gse:go` Step 2.7 — auto-fix commit when baseline is missing
+**Activities that carry the detailed preflight (detection + Gate text):**
+- `/gse:hug` Step 4 — Git Initialization (foundational commit)
+- `/gse:go` Step 2.7 — Git Baseline Verification (auto-fix commit when baseline is missing; run at every session start)
 
-Additional activities that SHOULD invoke the preflight in future releases (tracked as AMÉL follow-ups):
+The other committing activities apply the invariant from the orchestrator (always loaded) and do not repeat the Gate text:
 - `/gse:pause` — auto-commits of uncommitted work
 - `/gse:deliver` — merge commits on `main`
 - `/gse:task`, `/gse:produce`, `/gse:fix` — feature branch commits
 
-**Implementation pattern:** the preflight is NOT extracted into a separate shared file. Each concerned activity SKILL.md inlines the detection + Gate sequence in its Step 4 / Step 2.7 / Step 0 block. Rationale: inlining avoids indirection when the agent reads a skill and removes dependency on loading additional context. The orchestrator documents the canonical invariant (single source of truth for the Gate shape and options).
+**Implementation pattern:** the preflight is NOT extracted into a separate shared file. `/gse:hug` Step 4 — Git Initialization inlines the detection + Gate sequence, and `/gse:go` Step 2.7 — Git Baseline Verification applies it by reference. Rationale: inlining avoids indirection when the agent reads a skill and removes dependency on loading additional context. The orchestrator documents the canonical invariant (single source of truth for the Gate shape and options).
 
 **Exempt activities:** read-only and planning activities that do not create commits (`/gse:status`, `/gse:health`, `/gse:backlog`, `/gse:learn`, `/gse:resume`, `/gse:collect`, `/gse:assess`, `/gse:plan`, `/gse:reqs`, `/gse:design`, `/gse:preview`, `/gse:tests`, `/gse:review`, `/gse:compound`, `/gse:integrate`, `/gse:deploy`).
 
@@ -2350,8 +2342,8 @@ The coach is a dedicated specialized sub-agent responsible for **observing the A
 | 4 | Workflow health | Workflow | Uncompleted transitions, activity skips, broken flow sequences |
 | 5 | Quality trends | Workflow | Trend in test pass-rate, review findings, design debt across recent sprints |
 | 6 | Engagement pattern | Workflow | P16 `consecutive_acceptances` near threshold; `pushback_dismissed` abuse |
-| 7 | Process deviation | Workflow | Sanctioned activities bypassed (e.g., produce without preview, fix without review) |
-| 8 | Sustainability | Workflow | Session length / cadence drift from profile; fatigue signals |
+| 7 | Process deviation | Workflow | Recurring deviations from the sanctioned workflow, read from DEC- entries of type `methodology-deviation` (e.g., produce without preview, fix without review) |
+| 8 | Sustainability | Workflow | Session cadence and sprint point totals vs spec §8 — Complexity Budget guidance; long-absence detection |
 
 **Invocation contract:**
 

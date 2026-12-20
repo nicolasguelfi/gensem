@@ -24,28 +24,28 @@ For most users, the curl one-liner sets up GSE-One for opencode (and any other c
 curl -fsSL https://raw.githubusercontent.com/nicolasguelfi/gensem/main/install.sh | sh
 ```
 
-By default this is no-plugin mode into the current directory (Mode A below). To use the global plugin mode (Mode B below), set `GSE_MODE=plugin` before piping into `sh`. To restrict to opencode only, set `GSE_PLATFORM=opencode`. Full env-var reference: [root README](README.md#environment-variables).
+By default this is project mode into the current directory (Mode A below). To install once for the whole machine (machine mode — Mode B below), set `GSE_MODE=machine` before piping into `sh`. To restrict to opencode only, set `GSE_PLATFORM=opencode`. Full env-var reference: [root README](README.md#environment-variables).
 
 ### Manual install (clone + install.py)
 
 For maintainers, forks, or environments without `curl`/`tar`/`python3 ≥ 3.8` on PATH, pick one mode below. **Mode A** is simplest for a single project; **Mode B** gives every project access to GSE-One.
 
-### Mode A — Non-plugin (per-project)
+### Mode A — Project mode (per-project, the default)
 
 ```bash
 git clone https://github.com/nicolasguelfi/gensem.git
 cd gensem
-python3 install.py --platform opencode --mode no-plugin --project-dir /path/to/your-project
+python3 install.py --platform opencode --mode project --project-dir /path/to/your-project
 ```
 
-Writes `<project>/.opencode/` + `AGENTS.md` + `opencode.json` at the project root. The only file outside the project is a 1-line `~/.gse-one` registry.
+Writes `<project>/.opencode/` + `AGENTS.md` + `opencode.json` at the project root, and a 1-line registry at `<project>/.gse/registry`. Nothing is written under `$HOME`.
 
-### Mode B — Plugin (global, `~/.config/opencode/`)
+### Mode B — Machine mode (global, `~/.config/opencode/`)
 
 ```bash
 git clone https://github.com/nicolasguelfi/gensem.git
 cd gensem
-python3 install.py --platform opencode --mode plugin
+python3 install.py --platform opencode --mode machine
 ```
 
 ### Interactive (auto-detects everything)
@@ -68,7 +68,8 @@ After install, launch `opencode` in your project and type `/gse-go`.
 | `~/.config/opencode/{skills,commands,agents,plugins}/` | — | ✓ |
 | `~/.config/opencode/AGENTS.md` | — | ✓ |
 | `~/.config/opencode/opencode.json` (deep-merged) | — | ✓ |
-| `~/.gse-one` (1-line path registry) | ✓ | ✓ |
+| `<project>/.gse/registry` (1-line path registry) | ✓ | — |
+| `~/.gse-one` (1-line path registry) | — | ✓ |
 
 User content outside the GSE-ONE markers is preserved on reinstall and fully restored on uninstall. `opencode.json` deep-merge never overwrites your keys.
 
@@ -79,7 +80,10 @@ User content outside the GSE-ONE markers is preserved on reinstall and fully res
 ```bash
 cd /path/to/gensem && git pull
 cd gse-one && python3 gse_generate.py --verify
-cd .. && python3 install.py --platform opencode --mode <your-mode> [--project-dir /path/to/your-project]
+# Mode A (project mode):
+cd .. && python3 install.py --platform opencode --mode project --project-dir /path/to/your-project
+# Mode B (machine mode) — use this line instead:
+# cd .. && python3 install.py --platform opencode --mode machine
 ```
 
 Reinstall is idempotent (surgical block replace + deep merge).
@@ -89,10 +93,13 @@ Reinstall is idempotent (surgical block replace + deep merge).
 ## 5. Uninstall
 
 ```bash
-python3 install.py --uninstall --platform opencode --mode <your-mode> [--project-dir /path/to/your-project]
+# Mode A (project mode):
+python3 install.py --uninstall --platform opencode --mode project --project-dir /path/to/your-project
+# Mode B (machine mode) — use this line instead:
+# python3 install.py --uninstall --platform opencode --mode machine
 ```
 
-`AGENTS.md` loses its GSE block (file deleted if empty); `opencode.json` loses the GSE-added keys (file deleted if only `$schema` remains); `~/.gse-one` is removed.
+`AGENTS.md` loses its GSE block (file deleted if empty); `opencode.json` loses the GSE-added keys (file deleted if only `$schema` remains); the registry is removed (`<project>/.gse/registry` in Mode A, `~/.gse-one` in Mode B).
 
 ---
 

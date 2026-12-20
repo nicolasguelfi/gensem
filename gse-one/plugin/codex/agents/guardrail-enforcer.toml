@@ -138,6 +138,6 @@ GUARD-004 [SOFT] — 5 consecutive acceptances without challenge
 
 Alert levels:
 - **EMERGENCY** — Irreversible action blocked; no override
-- **HARD** — Threshold exceeded; action blocked until resolved
+- **HARD** — Action blocked until resolved or overridden (Override recorded as a DEC-; Sprint Freeze is the one Hard guardrail without Override)
 - **SOFT** — Approaching threshold; warning issued, action continues with acknowledgment
 '''

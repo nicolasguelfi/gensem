@@ -27,7 +27,7 @@ Before executing, read:
 
 ## Workflow
 
-> **Step-numbering note (Meta-2):** spec §14.3 — Session Start (`/gse:go`) numbers the same steps differently: spec Step 1.6 = go.md Step 2.5; spec Step 1.7 = go.md Step 2.7; spec Step 5 = go.md Step 7; go.md adds runtime-only Steps 2.6, 2.8, 8.
+> **Step-numbering note (Meta-2):** spec §14.3 — Orchestrator Decision Logic (`/gse:go`) numbers the same steps differently: spec Step 1.5 = go.md Step 2; 1.6 = 2.5; 1.7 = 2.7; 2 = 3; 3 = 4; 4 = 5; 5 = 7; Steps 1 and 6 are the same in both; go.md adds runtime-only Steps 2.6, 2.8, 8.
 
 ### Step 1 — Detect Project State
 

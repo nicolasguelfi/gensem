@@ -114,6 +114,8 @@ Before any other work, verify the current sprint is writeable. This preflight im
 
 Create a new TASK entry in `backlog.yaml`:
 
+> **Note (Meta-2):** the ad-hoc TASK is deliberately not added to `plan.yaml.tasks` (the planned selection): the orchestrator logs it in `plan.yaml → coherence.scope_changes` and `/gse:backlog` Step 4 — Plan Sync Check shows it until `/gse:plan --tactical` syncs.
+
 ```yaml
 - id: TASK-{next_id}
   title: "{description}"

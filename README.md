@@ -309,15 +309,15 @@ sh .gse-sandbox/run                # plain — per-action approvals
 >
 > **⚠️ Never `rm -rf .gse`** (no suffix): that deletes project methodology state (backlog, plan, status). Only `.gse-sandbox/` is install scratch that is safe to wipe between reinstalls.
 
-### Plugin mode (alternative)
+### Machine mode (alternative)
 
-To install via the platform's plugin system (prefixed commands `/gse:*` on Claude/Gemini, `/gse-*` on Cursor/opencode; contextual skills on Codex):
+To install once for the whole machine, under `$HOME` (prefixed commands `/gse:*` on Claude/Gemini, `/gse-*` on Cursor/opencode; contextual skills on Codex):
 
 ```bash
 # Cursor (local plugin)
 python3 install.py --platform cursor --mode machine
 
-# Claude Code (user-scoped plugin)
+# Claude Code (machine-wide — ~/.claude/skills/gse/ + ~/.gse-one.d/)
 python3 install.py --platform claude --mode machine
 
 # opencode (global — ~/.config/opencode/)
@@ -332,7 +332,7 @@ python3 install.py --platform codex --mode machine
 # Gemini CLI (global extension — ~/.gemini/extensions/gse-one/)
 python3 install.py --platform gemini --mode machine
 
-# All detected platforms at once (user/global scope)
+# All detected platforms at once (machine mode)
 python3 install.py --platform all --mode machine
 
 # Interactive (the installer guides you)
@@ -436,23 +436,23 @@ python3 install.py
 #### Examples
 
 ```bash
-# Claude Code — plugin, project scope
+# Claude Code — project mode
 # (copies the plugin to <project>/.claude/skills/gse/ — a "skills-directory
-#  plugin", auto-loaded as gse@skills-dir; user scope uses ~/.claude/skills/gse/.
-#  Project scope loads only in trusted workspaces: accept the trust dialog,
+#  plugin", auto-loaded as gse@skills-dir; machine mode uses ~/.claude/skills/gse/.
+#  A project install loads only in trusted workspaces: accept the trust dialog,
 #  then run /reload-plugins.)
 python3 install.py --platform claude --mode project
 
-# Cursor — plugin (global)
+# Cursor — machine mode (local plugin, ~/.cursor/plugins/local/gse-one/)
 python3 install.py --platform cursor --mode machine
 
-# opencode — plugin (global, ~/.config/opencode/)
+# opencode — machine mode (~/.config/opencode/)
 python3 install.py --platform opencode --mode machine
 
-# opencode — non-plugin (project .opencode/)
+# opencode — project mode (<project>/.opencode/)
 python3 install.py --platform opencode --mode project --project-dir /path/to/myproject
 
-# Codex CLI — plugin (global) / Gemini CLI — plugin (global extension)
+# Codex CLI — machine mode / Gemini CLI — machine mode (global extension)
 python3 install.py --platform codex --mode machine
 python3 install.py --platform gemini --mode machine
 

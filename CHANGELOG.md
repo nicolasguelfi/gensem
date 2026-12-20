@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.31] - 2026-12-20
+
+_Adjusted audit correction, question "threshold" of review board gse7 (1 finding)._
+
+### Fixed
+- Fixed `/gse:go` Step 4 — Stale Sprint Detection: fires when the count exceeds `lifecycle.stale_sprint_sessions`, as the spec, design, orchestrators and `/gse:status` say.
+- Fixed the `stale_sprint_sessions` comment in the config template and the spec: sessions tolerated, detection above that count.
+
 ## [0.93.30] - 2026-12-20
 
 _Adjusted audit corrections, question "behaviour" of review board gse7 (2 findings)._

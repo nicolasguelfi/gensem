@@ -164,7 +164,7 @@ Track the number of sessions (invocations of `/gse:go` or `/gse:resume`) where n
 4. The coach `mid_sprint_stall` event trigger (feeds axes 3-4 — sprint velocity, workflow health; per `plugin/agents/coach.md` Invocation contract + `plugin/agents/gse-orchestrator.md` — section "Coach delegation") reads this counter and activates when `sessions_without_progress >= 2`.
 5. **Integrity-counter backstop:** run `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/counters.py" health`. If it returns `"stale": true` (≥ 5 activity transitions without any P16 integrity-counter write), emit an Inform note: *"P16 integrity counters have not moved for N activities — re-check the counting obligations (spec §P16) before proceeding."* Informational only — no Gate.
 
-If the session-without-progress count reaches the configured threshold:
+If the session-without-progress count exceeds the configured threshold:
 
 1. Report: "Sprint {NN} has had {N} sessions without progress."
 2. Present Gate decision:

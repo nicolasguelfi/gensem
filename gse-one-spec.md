@@ -2754,7 +2754,7 @@ project:
 
 lifecycle:
   mode: full                           # full | lightweight | micro
-  stale_sprint_sessions: 3              # sessions without progress before stale detection (/gse:go)
+  stale_sprint_sessions: 3              # sessions without progress tolerated; stale detection fires above this count (/gse:go)
   phases:
     LC02:
       deliver: true
@@ -3237,7 +3237,7 @@ The chosen mode is written to `config.yaml` → `lifecycle.mode` for subsequent 
 
 ```yaml
 # In config.yaml → lifecycle:
-  stale_sprint_sessions: 3            # sessions without progress before stale detection
+  stale_sprint_sessions: 3            # sessions without progress tolerated; stale detection fires above this count
 ```
 
 ---

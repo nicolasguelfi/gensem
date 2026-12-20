@@ -60,6 +60,7 @@ Before reviewing any TASK, verify test execution:
    ```
 4. The review operates on the **diff**, not the full file state. This ensures focus on what changed.
 5. **Recorded triggers** — read the DEC- entries of `.gse/decisions.md` that carry a `Review trigger`, and the open findings that announce a decision to take later. If a condition has become true, or a deferred decision's TASK has been produced, and no decision is recorded, raise a RVW- finding citing the source id (severity MEDIUM; HIGH when the pending decision concerns data loss or security). This is the second net behind `/gse:produce` Step 1.5 — Deferred-Decision Sweep.
+6. **Project checks** — read `review.custom_checks` in `.gse/config.yaml` (the checks this project added to its own reviews through `/gse:integrate` Step 1 — Axe 1: Project Integration). When the list is not empty, it is part of the review scope: hand it to every reviewer (Step 2 — Parallel Review via Sub-agents) and write `Project checks applied: {N}` at the top of `review.md`, under the `Review execution:` line. An empty or absent list changes nothing and is not mentioned.
 
 ### Step 2 — Parallel Review via Sub-agents
 
@@ -84,6 +85,7 @@ Before reviewing any TASK, verify test execution:
 - The diff to review (from Step 1)
 - Relevant sprint artefacts (reqs.md, design.md, test-strategy.md)
 - `profile.yaml` (for P9 adaptation)
+- The project checks of `review.custom_checks`, when the list is not empty (Step 1 — Identify Review Scope, item 6): each reviewer applies the ones that belong to its perspective, in addition to its own checklist; a finding raised from one of them names it (`project check: DEC-NNN`)
 - Instructions to return findings in the RVW-NNN format
 
 **After all N sub-agents have reported**, the orchestrator merges all findings into a single `review.md`, deduplicates, and proceeds to Step 3 (Devil's Advocate).

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.18] - 2026-12-20
+
+### Added
+- Added `review.custom_checks` to the configuration template (Section 16): the checks a project adds to its own reviews.
+- Added spec §3.9 paragraph "The project's feedback loop (Axe 1)" and a design note: what is written, who decides, what reads it.
+
+### Changed
+- Changed `/gse:integrate` Step 1: configuration changes are proposed in one grouped Gate, written only once accepted, recorded as one DEC- (#33).
+- Changed `/gse:review` Step 1: loads `review.custom_checks`, hands them to every reviewer, traces `Project checks applied` in `review.md` (#33).
+
+### Fixed
+- Fixed spec Appendix D: two hooks refuse an action and the third only warns; the text said three rules were enforced.
+
 ## [0.93.17] - 2026-12-20
 
 ### Changed

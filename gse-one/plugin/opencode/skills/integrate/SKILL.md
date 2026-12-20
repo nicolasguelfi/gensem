@@ -35,22 +35,28 @@ Before executing, read:
 
 ### Step 1 — Axe 1: Project Integration
 
-Route project-level learnings into operational configuration:
+Route project-level learnings into the project's own configuration. This is the feedback loop of the project: what a sprint taught changes the rules the next sprint runs under. A change of rules is a decision of the user (spec P7 — Risk-Based Decision Classification), so this step **proposes first and writes only what was accepted**.
 
-1. **Patterns** — If patterns were identified, consider:
-   - Adding them as coding conventions in project config (`.gse/config.yaml` or project linter rules)
-   - Creating template snippets in project templates
-   - Updating project documentation
+1. **Build the proposal list (read-only).** From `docs/sprints/sprint-{NN}/compound.md`, derive at most one proposed change per learning:
+   - **Lessons learned** with a prevention strategy → a new entry of `review.custom_checks` in `.gse/config.yaml`: one sentence a reviewer can verify on a diff. `/gse:review` reads this list at each run (Step 1 — Identify Review Scope), so the lesson is checked from the next sprint on.
+   - **Patterns** worth enforcing → a rule of the project's linter or formatter when one is configured; otherwise a `review.custom_checks` entry. A pattern that is only worth knowing goes to the project documentation, not to the configuration.
+   - **Constraints** → a change of an existing key of `.gse/config.yaml` (for example `decisions.always_gate`, `guardrails.sensitivity`, `testing.*`), shown as `key: before → after`.
+   - Never propose a change under `hooks:` — these switches belong to the human.
+   - Skip a learning already covered by an existing entry (same intent): do not add a duplicate.
 
-2. **Lessons learned** — If prevention strategies were defined:
-   - Add as review checklist items in `.gse/config.yaml` under `review.custom_checks`
-   - Update `.gse/config.yaml` constraints or guardrails
+2. **Nothing to change** — say so in one line (Inform) and go to item 4: no question.
 
-3. **Technical debt** — If debt items were flagged:
-   - Create backlog entries in `.gse/backlog.yaml` (pool, not assigned to a sprint)
-   - Set appropriate priority based on impact assessment
+3. **One or more changes** — present them in **one grouped Gate** before writing anything. For each change: the file and key, the exact text to add (or `before → after`), and the learning it comes from. Options: **Apply all** / **Choose** (the user names the changes to keep) / **Skip** (nothing is written; the learnings stay in `compound.md`) / **Discuss**. Then:
+   - write only the accepted changes; a `review.custom_checks` entry carries `check`, `since_sprint` (the next sprint number) and `decision` (the DEC- id below);
+   - record the outcome as **one** DEC- in `.gse/decisions.md` (Tier: Gate, Type: behavioral, Activity: /gse:integrate) listing what was proposed, accepted and refused — also when the answer is Skip;
+   - with `--dry-run`, show the list and stop: no Gate, no write.
+   - **no answer can be obtained** (a run without a user, or a question that the runtime cancels): write nothing and record no decision. List the proposals in the summary as *pending — not applied*; they are proposed again at the next `/gse:integrate`. The recommended option is never taken by default: a rule of the project changes only on the user's answer.
 
-4. Report changes made to project configuration files.
+4. **Technical debt** — if debt items were flagged, create backlog entries in `.gse/backlog.yaml` (pool, not assigned to a sprint), with a priority based on the impact assessment. These are not rule changes: no Gate, reported in the summary.
+
+5. Report what was written: each accepted configuration change with its DEC- id, and the backlog entries created.
+
+Cost: no question when the sprint taught nothing to route into the configuration; one grouped question per sprint otherwise. Its exit is **Skip**.
 
 ### Step 2 — Axe 2: Methodology Integration
 
@@ -100,7 +106,7 @@ Route competency learnings into persistent storage:
 
 1. *(Cursor fields `last_activity`, `last_activity_timestamp` are maintained centrally by the orchestrator after the activity closes — see `plugin/agents/gse-orchestrator.md` — section "Sprint Plan Maintenance", and `gse-one-implementation-design.md` §10.1 — Sprint Plan Lifecycle (v0.53.0). INTEGRATE writes no cursor fields directly.)*
 2. Report integration summary:
-   - Project config changes: {count}
+   - Project config changes: {accepted} accepted of {proposed} proposed (DEC-{NNN})
    - Issues created: {count} (with URLs)
    - Learning notes updated: {count}
    - Competency map changes: {count}

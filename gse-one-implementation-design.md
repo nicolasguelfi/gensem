@@ -2127,6 +2127,15 @@ compound:
 - `plugin.json` has no `repository` field → options 2/3 are disabled; only local export is offered. Inform note displayed.
 - `gh` command not installed or not authenticated → options 2/3 can still be proposed, but ticket creation in `/gse:integrate` will fail at runtime. The agent warns the user before proposing.
 
+**Project Feedback Loop — Design Mechanics (v0.93.18; spec §3.9 — Capitalization, "The project's feedback loop (Axe 1)"):**
+
+Closes the loop between `/gse:integrate` Axe 1 and `/gse:review` (issue #33: until 0.93.17 the key `review.custom_checks` was written without a decision and read by no activity).
+
+- **Schema:** `.gse/config.yaml → review.custom_checks`, a list of `{check, since_sprint, decision}` (Section 16 of `gse-one/src/templates/config.yaml`; default `[]`). `check` is one sentence a reviewer can verify on a diff; `decision` is the DEC- that accepted it.
+- **Writer:** `/gse:integrate` Step 1 — Axe 1: Project Integration. It builds the list of proposed changes read-only, presents them in one grouped Gate (Apply all / Choose / Skip / Discuss), writes only what was accepted and records one DEC- (`Type: behavioral`), also on Skip. No question when there is nothing to route. When no answer can be obtained (a run without a user, a question cancelled by the runtime), nothing is written and the proposals are reported as pending: the recommended option is never taken by default. The `hooks:` section is out of scope (human-only switches). `--dry-run` shows the list and stops.
+- **Reader:** `/gse:review` Step 1 — Identify Review Scope, item 6. A non-empty list is handed to every reviewer and traced by a `Project checks applied: {N}` line at the top of `review.md`; a finding raised from a check carries `project check: DEC-NNN`.
+- **Reliability:** carried by instructions; no program verifies that a reviewer applied the checks.
+
 **Shared State — Design Mechanics (spec §3 `/gse:design` + design template section):**
 
 Prevents the silent-duplication failure mode: a state that is logically single but implemented as N independent instances across components (e.g., a month filter that must be consistent across 3 pages but lives as 3 independent `st.selectbox` widgets — observed in training feedback).

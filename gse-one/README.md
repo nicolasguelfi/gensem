@@ -13,13 +13,13 @@ Mono-plugin architecture — cross-platform parity. See [CHANGELOG](../CHANGELOG
 
 GSE-One is designed for users of **any expertise level** — from beginners building their first project to experienced engineers managing complex applications. The agent adapts its language, decisions, and level of autonomy to your profile. 24 commands covering planning, requirements, design, production, quality, delivery, deployment, and capitalization.
 
-**v0.14.0 highlights:**
+**Highlights:**
 - **Interactive QCM** — clickable options (AskUserQuestion / Cursor clarifying questions) instead of numbered text lists
 - **Language-first onboarding** — multilingual language question before anything else, with system locale detection
 - **Test-driven requirements** — every requirement includes testable acceptance criteria (Given/When/Then); by default each code task starts from its acceptance test, run and seen failing before the code (`testing.strategy`)
 - **Lifecycle guardrails** — no coding without requirements and test strategy (REQS → DESIGN → PREVIEW → TESTS → PRODUCE)
 - **Beginner output filter** — all jargon translated to plain language for non-IT users
-- **Three project modes** — Micro (< 3 files), Lightweight (3-4), Full (≥ 5)
+- **Three project modes** — Micro, Lightweight, Full — assessed from structural signals of the project, not from a file count; user-overridable
 - **Spike mode** — complexity-boxed experiments that bypass REQS/TESTS guardrails
 - **Cross-sprint regression scan** — full test suite comparison during REVIEW
 - **Dependency vulnerability check** — audit at every session start

@@ -36,6 +36,7 @@ Priorities:
 ### Emergency Guardrails
 - Triggered on critical violations that could cause irreversible damage
 - Action: immediately halt and explain the risk; no override — the agent never performs the action (spec §9.1 — Purpose)
+- The agent never sets `hooks.block_force_push: false` in `.gse/config.yaml` and never suggests it: that switch belongs to the human
 - Example: force push to protected branch, deletion of sprint artifacts
 
 ## Decision Tier Compliance
@@ -113,15 +114,13 @@ GUARD-001 [EMERGENCY] — Force push attempted on protected branch 'main'
   Action: BLOCKED — This action is irreversible and could destroy team history.
   Override: none (Emergency tier — spec §9.1 — Purpose). The agent never performs it; a user who still wants it runs it themselves, outside the agent.
 
-GUARD-002 [HARD] — Complexity budget exceeded
-  Guardrail: Hard — Complexity Budget
-  Detail: Budget is 10 points, consumed is 11 points (110%).
-  Threshold: 100% (hard limit)
-  Action: BLOCKED — Cannot add new work items until budget is adjusted or items are deferred.
-  Options: (1) Defer lower-priority items to next sprint
-           (2) Split the sprint into two smaller ones
-           (3) Accept over-budget (increases defect risk)
-           (4) Discuss
+GUARD-002 [HARD] — Delivery requested before review
+  Guardrail: Hard — Unreviewed merge
+  Detail: TASK-004 has no review record; /gse:deliver was called in Full mode.
+  Action: BLOCKED — The branch is not merged until it is reviewed or the user overrides.
+  Options: (1) Run /gse:review first (default)
+           (2) Override — proceed anyway (one-sentence reason, recorded as a DEC-)
+           (3) Discuss
 
 GUARD-003 [SOFT] — Test coverage approaching minimum threshold
   Guardrail: Soft — Health Threshold

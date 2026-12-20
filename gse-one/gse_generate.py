@@ -5,7 +5,8 @@ GSE-One Generator — Builds plugin/ from src/
 Usage:
     python gse_generate.py [--clean] [--verify]
 
-Mono-plugin architecture: ONE directory deployable on Claude Code, Cursor and opencode.
+Mono-plugin architecture: ONE directory deployable on Claude Code, Cursor and opencode
+(primary targets), plus Codex CLI and Gemini CLI (experimental targets).
 
 Source layout:
     src/principles/    → 16 principle definitions (P1-P16)
@@ -450,6 +451,16 @@ def generate(clean: bool = False) -> None:
     }
     write_file(PLUGIN / ".cursor-plugin" / "plugin.json",
                json.dumps(cursor_manifest, indent=2) + "\n")
+
+    # Marketplace entry: hand-maintained metadata, outside plugin/. Only its
+    # "version" follows VERSION (it stayed at 0.8.0 for 85 releases).
+    marketplace_file = ROOT / "marketplace" / ".claude-plugin" / "marketplace.json"
+    if marketplace_file.exists():
+        text = marketplace_file.read_text(encoding="utf-8")
+        synced = re.sub(r'("version":\s*")[^"]*(")', lambda m: m.group(1) + VERSION + m.group(2), text, count=1)
+        if synced != text:
+            marketplace_file.write_text(synced, encoding="utf-8")
+            print(f"  marketplace.json version -> {VERSION}")
     print()
 
     # 6. Settings (Claude-specific)

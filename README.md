@@ -782,6 +782,10 @@ No Codex installation or cloud account is needed. See
 
 Measured on 2026-11-09: OpenCode 2.2.6 still loads the V1 adapter (its compatibility layer), and the native V2 adapter blocks a direct commit to `main` in a live session. The installer prefers the native adapter so GSE does not depend on that compatibility layer.
 
+## License
+
+GSE-One is **source-available** under the Business Source License 1.1 — see [LICENSE](LICENSE). It is not an open-source licence: it restricts offering the work as a hosted service, and it converts to the Apache License 2.0 on its change date (2030-11-29).
+
 ## Versioning
 
 See [CHANGELOG.md](CHANGELOG.md) for version history.

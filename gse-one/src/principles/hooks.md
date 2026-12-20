@@ -80,7 +80,7 @@ Hooks are not optional conveniences; they are the enforcement mechanism for the 
    ```yaml
    hooks:
      protect_main: true                   # block direct commits to main branch (Hard guardrail)
-     block_force_push: true               # block git push --force (Emergency guardrail)
+     block_force_push: true               # block git push --force (Emergency guardrail; a human-only switch — the agent never edits it)
      review_findings_on_push: true        # warn if open review findings before push
    ```
    Agent behaviors are calibrated through their owning activities and the user profile — they have no dedicated toggle file.

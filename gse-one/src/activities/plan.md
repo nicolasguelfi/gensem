@@ -139,13 +139,13 @@ Based on user's decision involvement preference:
 
 The note carries no PLN-NNN ID, blocks nothing, and does not force a reordering decision. It is purely an early-warning signal: integrate-time conflicts on shared files are predictable at PLAN-time, but only when the reader is prompted to look. The user remains free to ignore. If the scan returns no overlap, the step is silent.
 
-#### Step 4 — Complexity Budget Check (Hard Guardrail)
+#### Step 4 — Complexity Budget Check (Gate)
 
 Read `config.yaml` → `complexity.budget_per_sprint` (default: 10 points).
 
 Compute total complexity of selected items:
 - If total <= budget: proceed
-- If total > budget: **Hard guardrail** —
+- If total > budget: **Gate** (a decision, not a Hard guardrail: complexity estimates are imprecise by nature — spec P10 — Complexity Budget) —
   ```
   Sprint is over budget ({total}/{budget} points).
   1. Defer lower-priority items to next sprint (recommended)
@@ -274,7 +274,7 @@ scope_changes:
     budget_impact: "{+/- N pts}"
 ```
 
-Re-run the complexity budget check after any additions. If over budget, apply the Hard guardrail from Strategic Step 4.
+Re-run the complexity budget check after any additions. If over budget, present the Gate of Strategic Step 4 — Complexity Budget Check (Gate).
 
 ### Notes
 

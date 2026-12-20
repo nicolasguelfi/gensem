@@ -312,7 +312,7 @@ Replace the model ID with whatever LM Studio reports for your loaded model (see 
 
 ## 8. References
 
-- [README.md](README.md) — what GSE-One is, all three platforms, quickstart
+- [README.md](README.md) — what GSE-One is, all five platforms, quickstart
 - [gse-one-spec.md](gse-one-spec.md) — full methodology & 23-command reference
 - [CHANGELOG.md](CHANGELOG.md)
 

@@ -3,7 +3,21 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
+
+## [0.93.14] - 2026-12-20
+
+### Fixed
+- Fixed the Emergency guardrail contract (#30): absolute for the agent; the force-push switch of `config.yaml` belongs to the human (spec §9.1, design §7, guardrail-enforcer).
+- Fixed the over-budget stop of `/gse:plan` (#31): a Gate, as spec P10 says, no longer a Hard guardrail.
+- Fixed two broken cross-references in the spec (hooks table, sub-agent parallelism) and the platform wording: three primary targets, two experimental.
+- Fixed stale texts: `gse-one/README.md` highlights and mode description, CHANGELOG versioning statement, marketplace version (now synced by the generator).
+
+### Removed
+- Removed the sentence letting an expert pre-approve Hard overrides from the guardrails principle file (#32): no mechanism existed and the spec forbids it.
+
+### Added
+- Added a License section to the root README: source-available, Business Source License 1.1, Apache 2.0 on 2030-11-29.
 
 ## [0.93.13] - 2026-12-20
 

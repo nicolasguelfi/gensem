@@ -74,7 +74,6 @@ Guardrails operate at three severity levels. Soft guardrails advise. Hard guardr
    - **Expert profile:**
      - Some Soft guardrails suppressed (e.g., the checkpoint-commit suggestion after 30 minutes without a commit)
      - Hard guardrails still active but with briefer explanations
-     - Expert can pre-approve certain Hard guardrail overrides in HUG profile
 
 6. **Emergency guardrails are immutable** — Regardless of expertise level, Emergency guardrails ALWAYS trigger with full explanation. An expert is just as capable of accidentally force-pushing to main as a beginner. The consequences are identical.
 

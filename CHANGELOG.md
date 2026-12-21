@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.38] - 2026-12-21
+
+### Changed
+- Changed the definition of spec §1.3 — GSE-One Overview and its glossary row: the process is enacted by an "agent system", defined there.
+
+### Added
+- Added the glossary entry "Agent system" to the specification.
+
 ## [0.93.37] - 2026-12-21
 
 _Issue #37: a Gate without an answer stays pending, and the user may delegate Gates to the agent by level (review boards t37a–t37c)._

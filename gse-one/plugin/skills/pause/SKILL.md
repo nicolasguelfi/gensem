@@ -110,6 +110,8 @@ SESSION PAUSED
     They stay in your working tree and will be surfaced again by /gse:resume.
   Sprint: S{NN} ({current_phase})
   Active tasks: {count}
+  {if .gse/decisions.md holds entries with `Status: pending`}:
+  Waiting for you: {N} decision(s) — {DEC-ids} (asked again by /gse:resume)
   
   Resume with: /gse:resume
 ```

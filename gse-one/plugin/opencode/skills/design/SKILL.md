@@ -205,8 +205,8 @@ Each decision is appended to `.gse/decisions.md` (the decision journal — autho
   - derives_from: [{REQ-NNN, DES-NNN, OQ-NNN}]
   - impacts: [{DES-NNN, TASK-NNN}]
   - supersedes: []
-- **Status:** draft | accepted | superseded
-- **Decided by:** user | agent
+- **Status:** draft | pending | accepted | superseded
+- **Decided by:** user | agent | agent (delegated)
 ```
 
 ### Step 5 — Design Validation (`--validate`)

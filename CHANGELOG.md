@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.37] - 2026-12-21
+
+_Issue #37: a Gate without an answer stays pending, and the user may delegate Gates to the agent by level (review boards t37a–t37c)._
+
+### Added
+- Added `decisions.delegate_gates` (`none` default, `reversible`, `all`): the agent answers delegated Gates, recorded with every option as `agent (delegated)`.
+- Added `/gse:deliver` Step 1.7 — Delegated Decisions Review: one grouped question before any merge (Keep all / Reopen some / Discuss).
+- Added spec §P7 subsection "Level of automation": how many Gates are raised, who answers them, the never-delegated list, what each level means.
+- Added `project-audit.py` Check 18 — `decision-authorship` (engine 0.4.0) with unit tests: Gate answered by the agent without delegation is HIGH.
+- Added `/gse:status --decisions` lists of pending Gates and delegated decisions; same two sections under Open Items.
+
+### Changed
+- Changed the no-answer rule: a cancelled or dismissed Gate is recorded `Status: pending`, no option applied, asked again first at session start.
+- Changed advance answers: only words naming the decision and the option count; "go ahead" or "use the defaults" answer no Gate.
+- Changed `decisions.md` template: `Status: pending`, `Decided by: agent (delegated)`, `Reviewed:` line.
+- Changed `tier_bias` documentation: "borderline" defined as the exact threshold of the composite rule.
+- Changed `/gse:integrate` no-answer case to record one pending DEC-; it never proposes a higher delegation level.
+
+### Fixed
+- Fixed the agent answering a cancelled question itself and recording the decision as its own (issue #37).
+- Fixed design document: three passages named a per-sprint decision journal instead of `.gse/decisions.md`.
+
 ## [0.93.36] - 2026-12-20
 
 _Adjusted audit correction, question "dates" of review board gse7 (2 findings): provider data re-read at the source on 2026-12-20._

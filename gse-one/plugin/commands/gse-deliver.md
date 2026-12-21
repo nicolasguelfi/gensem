@@ -35,6 +35,7 @@ Before any check or Gate, display once a short map of what `/gse:deliver` will d
 DELIVERY MAP
   Step 1 — Pre-flight (review status, conflicts, uncommitted, REQ→TST coverage, open HIGH findings)
   Step 1.5 — Test evidence per TASK + declared test levels (spec §9.3.1)
+  Step 1.7 — Review of the decisions the agent took under delegation (only if there are any)
   Step 2 — Merge features into integration branch — default: {merge_strategy_default}
   Step 3 — Merge integration into main — default: merge --no-ff
   Step 4 — Tag release — default: {tag_on_deliver}
@@ -182,6 +183,20 @@ Steps:
 5. Record `DA execution: isolated | inline-degraded` alongside the findings.
 6. **Close the review status.** Once no HIGH finding is left undecided (none found, each fixed, or each accepted as a recorded DEC-), set every sprint TASK at `status: review` to `status: reviewed` with `completed_at: {timestamp}` in `backlog.yaml`, and commit. This is the Lightweight equivalent of the `review → reviewed` transition that `/gse:review` performs in Full mode; a TASK is never left at `review` when Step 2 — Merge Features into Sprint Branch starts.
 
+### Step 1.7 — Delegated Decisions Review
+
+A Gate that the agent answered under a delegation (`decisions.delegate_gates`, or a "you decide" of the user at that Gate — orchestrator — Gate Answer Invariant) returns to the user here, once per sprint, before any merge.
+
+1. **Search** — in `.gse/decisions.md`, the DEC- entries with `Decided by: agent (delegated)` and no `Reviewed:` line — those of this sprint, and those of earlier sprints left unreviewed (`grep -n 'agent (delegated)' .gse/decisions.md`).
+2. **None** — continue silently: no question, no Inform line.
+3. **One or more** — list them (id, title, the option chosen, the options set aside in a few words), then **one grouped Gate**: **Keep all** (default) / **Reopen some** (the user names the ids) / **Discuss**. This Gate is never delegated.
+4. **Record** —
+   - a kept entry gets `- **Reviewed:** {date} — kept`;
+   - a reopened entry gets `- **Reviewed:** {date} — reopened (DEC-MMM)`, and DEC-MMM is created with the same question and options, `Status: pending`, `Review trigger: opening of sprint {NN+1}` and `Traces: derives_from: [DEC-NNN]`. Nothing is undone in the sprint being delivered: `/gse:plan --strategic` Step 0.5 — Previous Sprint Analysis presents the reopened decision, and a change of option becomes work of the next sprint;
+   - **no answer** — mark nothing. The review stays due: the list is shown again at the next `/gse:deliver` and under *Open Items* of `/gse:status`. It does not block the delivery by itself; the Gates that follow still apply.
+
+Cost: no question when the sprint has no delegated decision; one grouped question per sprint otherwise. Its exit is **Keep all**.
+
 ### Step 2 — Merge Features into Sprint Branch
 
 For each feature branch (in dependency order):
@@ -282,7 +297,7 @@ Generate release notes at `docs/sprints/sprint-{NN}/release.md` using the **auth
 - **Overview** — one-paragraph summary of the sprint delivery
 - **What's New** — delivered TASKs distributed across the template's Features / Improvements / Bug Fixes bullet subsections, each bullet citing the TASK/REQ ids it implements
 - **Quality Summary** — fill the template table rows: test coverage, tests passed, review findings open, health score (from `status.yaml → health`), security findings
-- **Known Issues** — unresolved findings or accepted risks (with their DEC- reference) and workarounds, and TASKs delivered unreviewed through the Step 1 — Pre-flight Checks Override (with their DEC- reference)
+- **Known Issues** — unresolved findings or accepted risks (with their DEC- reference) and workarounds, TASKs delivered unreviewed through the Step 1 — Pre-flight Checks Override (with their DEC- reference), and the delegated decisions reopened at Step 1.7 — Delegated Decisions Review (with their DEC- reference)
 - **Sprint History** — append the current sprint's goal and completed item count
 
 Do not invent an ad-hoc skeleton — the template is the single authority for structure.

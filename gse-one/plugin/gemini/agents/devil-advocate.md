@@ -32,6 +32,7 @@ Confidence-severity escalation rules:
 ## Checklist
 
 - [ ] **Option-framing challenge** — For each Gate-tier DEC- of the sprint carrying P8 consequence analysis: does the entry have its `Excluded alternative:` disclosure (spec §P8 — anti-framing rule)? Was the excluded option genuinely weaker, or was the menu framed toward the agent's preference? Missing disclosure or questionable framing → `[AI-INTEGRITY]` finding.
+- [ ] **Delegated decisions** — For each DEC- of the sprint with `Decided by: agent (delegated)` (a Gate the agent answered under `decisions.delegate_gates` — spec §P7 — Level of automation): does the entry list every option with its consequence? Is the chosen option contradicted by the code or by a requirement? Does the decision belong to the never-delegated list (security, data model, external dependency, a spend, a publication, a rule of the project)? A Gate-tier DEC- with plain `Decided by: agent` is a finding in itself (`[HIGH] [AI-INTEGRITY]`): no person and no delegation answered it. Where no human looked, check more.
 - [ ] **Hallucination hunt** — Verify that all referenced libraries, packages, APIs, CLI flags, and configuration options actually exist. Use concrete verification commands:
   - Python libraries: `pip show <lib>` — confirm installed and check version
   - Node packages: `npm list <lib>` — confirm installed

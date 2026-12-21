@@ -35,7 +35,7 @@ Before executing, read:
 
 1. **Validate tool registry** — `[ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one` must exist and point to a valid plugin path. If not, abort with: *"GSE-One registry not found. Re-run the install command from inside this project folder (the README curl one-liner, or `python3 install.py` from a clone)."*
 2. **Execute** `python3 "$([ -s .gse/registry ] && cat .gse/registry || cat ~/.gse-one)/tools/project-audit.py" --json` — the deterministic audit engine produces a machine-readable list of findings on `stdout`.
-3. **Parse findings** — each finding carries: `id` (`AUD-NNN`), `severity` (`HIGH` | `MEDIUM` | `LOW`; `CRITICAL` reserved for P15 escalation), `category` (dashboard, test-evidence, format, git-state, workflow, coach, intent, backlog, open-questions, sprint-freeze, file-structure, traceability, evidence-references, etc.), `title`, `detail`, `evidence`, `recommendation`, `auto_fixable` (bool), `fix_command` (optional shell command).
+3. **Parse findings** — each finding carries: `id` (`AUD-NNN`), `severity` (`HIGH` | `MEDIUM` | `LOW`; `CRITICAL` reserved for P15 escalation), `category` (dashboard, test-evidence, format, git-state, workflow, coach, intent, backlog, open-questions, sprint-freeze, file-structure, traceability, evidence-references, decision-authorship, etc.), `title`, `detail`, `evidence`, `recommendation`, `auto_fixable` (bool), `fix_command` (optional shell command).
 
 **Category `traceability` (Check 16 — requirements ↔ tests across all sprints).** It reads the latest `reqs.md` (the complete current state of the requirements) and the tests of every sprint, archive included. The same check also runs at the end of every Full-mode sprint inside `/gse:compound` Step 4.5 — Sprint Consolidation (`--check traceability` runs it alone). When presenting its findings, use these plain-language messages (beginners get the message only; others get the message, then the ids):
 
@@ -46,6 +46,17 @@ Before executing, read:
 | TST → unknown REQ | MEDIUM | *"A test points to a requirement that does not exist anywhere (TST-008 → REQ-042)."* |
 | TST of retired REQ | LOW | *"A test still checks a requirement that was retired (TST-007 → REQ-003, replaced by REQ-012). Retarget or remove it."* |
 | Test waiver cites unknown decision | LOW | *"A requirement is excused from testing by a decision that is not in the decision journal (REQ-104 → DEC-004). Record the decision or fix its number."* |
+
+**Category `decision-authorship` (Check 18 — who answered the Gates).** It reads `.gse/decisions.md`: a Gate is answered by the user, or by the agent under a delegation that the user set (orchestrator — Gate Answer Invariant). When presenting its findings, use these plain-language messages:
+
+| Finding | Severity | Plain-language message |
+|---|---|---|
+| Gate decided by the agent without delegation | HIGH | *"An important decision was recorded as taken by me alone, although you had not left it to me (DEC-012). Here it is again, with its options."* |
+| Decisions without a readable author | MEDIUM | *"For 3 decisions the journal does not say who decided (DEC-004, DEC-007, DEC-009)."* |
+| Delegated decisions never reviewed | MEDIUM | *"2 decisions that you had left to me were delivered without your review (DEC-015, DEC-016). Keep them or reopen them."* |
+| Gate pending since an earlier sprint | LOW | *"1 decision is still waiting for your answer since the previous sprint (DEC-011)."* |
+
+A HIGH finding of this category is never auto-fixed: the correction is the user's answer to the Gate.
 
 ### Step 2 — (Phase 2 placeholder) Invoke project-reviewer sub-agent
 

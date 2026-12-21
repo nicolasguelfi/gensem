@@ -111,6 +111,8 @@ Read `status.yaml` fields: `current_sprint`, `current_phase`, `last_activity`, `
 
 **Fallback:** If `plan.yaml` is absent (Micro mode or pre-v0.20 projects), fall back to file-existence checks against sprint artefacts (`reqs.md`, `design.md`, `test-strategy.md`, …) in `docs/sprints/sprint-{NN}/`. A file whose frontmatter says `status: seeded` does not count as done: it was prepared for this sprint by the end-of-sprint consolidation of the previous one (`/gse:compound` Step 4.5 — Sprint Consolidation) and nobody has worked on it yet. Likewise, REQS counts as done only when `reqs.md` holds at least one active REQ (status not `retired`).
 
+**Pending Gates first.** Before the table, apply the orchestrator's Gate Answer Invariant: search `.gse/decisions.md` for entries with `Status: pending` (`grep -n '\*\*Status:\*\* pending' .gse/decisions.md`). Present those that are due (no `Review trigger`, or a trigger that is true now) in one grouped Gate before any other work; nothing found → no line, no question.
+
 Evaluate states **in order** — the first matching row wins.
 
 | Current State | Proposed Action |

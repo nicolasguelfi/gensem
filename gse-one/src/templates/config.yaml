@@ -24,12 +24,18 @@ lifecycle:
 
 # --- Section 3: Decisions ---
 decisions:
-  tier_bias: balanced                  # hands-off | balanced | hands-on
-  always_gate:
+  tier_bias: balanced                  # hands-off | balanced | hands-on — how many Gates are raised (borderline decisions one tier lower / as scored / one tier higher)
+  always_gate:                         # categories that are always a Gate, and that are never delegated
     - security
     - data-model
     - external-dependency
     - merge-strategy                   # merges are always Gate
+  delegate_gates: none                 # none | reversible | all — who answers the Gates that are raised (spec §P7 — Level of automation).
+                                       # none: the user answers every Gate. reversible: the agent answers a Gate whose recommended option
+                                       # is High neither on Reversibility nor on Security. all: every Gate except the never-delegated list —
+                                       # the agent then also decides alone choices that are costly to reverse: the method no longer governs them.
+                                       # A delegated decision is provisional until you review it at delivery. Revocable at any time.
+                                       # A human-only setting: the agent writes it only when the user asks for a level in words.
 
 # --- Section 4: Guardrails ---
 guardrails:

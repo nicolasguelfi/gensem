@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @gse-tool project-audit 0.3.0
+# @gse-tool project-audit 0.4.0
 """
 GSE-One Project Methodology Audit — Deterministic audit of project state.
 
@@ -11,7 +11,7 @@ Usage (via registry):
     python3 "$(cat ~/.gse-one)/tools/project-audit.py" --help
 
 Detects methodology drift via deterministic checks. Outputs findings as
-AUD-NNN entries. Runs the full set of 17 checks (checks 1-17), or only the
+AUD-NNN entries. Runs the full set of 18 checks (checks 1-18), or only the
 checks named with --check (repeatable or comma-separated; see CHECKS).
 Semantic layer (project-reviewer agent) ships in Phase 2.
 
@@ -40,7 +40,7 @@ from typing import Optional
 # Constants
 # ---------------------------------------------------------------------------
 
-AUDIT_ENGINE_VERSION = "0.3.0"
+AUDIT_ENGINE_VERSION = "0.4.0"
 
 
 def find_project_root():
@@ -1181,6 +1181,118 @@ def check_evidence_references(id_counter):
     return findings
 
 
+# ---------------------------------------------------------------------------
+# Check 18 — Who answered the Gates (decision journal: author, delegation, review, pending)
+# ---------------------------------------------------------------------------
+
+_DEC_HEADING = re.compile(r'(?m)^#{2,4}\s+\**(DEC-\d+)\b[^\n]*$')
+_DEC_FIELD = re.compile(
+    r'(?im)^\s*[-*]?\s*\**\s*(tier|status|sprint|decided by|reviewed)\s*:?\**\s*:?\s*(.*)$')
+_AUTHORS = ("user", "agent", "agent (delegated)")
+
+
+def _parse_decisions():
+    """One record per `DEC-NNN` heading of .gse/decisions.md (canonical format:
+    templates/decisions.md): {id, tier, status, sprint, decided_by, reviewed}.
+    HTML comments are dropped; bold markers and case are ignored; a missing field is ''.
+    The template's own `DEC-NNN` placeholder has no digits and is not matched."""
+    try:
+        text = (GSE_DIR / "decisions.md").read_text(encoding="utf-8")
+    except OSError:
+        return []
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
+    heads = list(_DEC_HEADING.finditer(text))
+    records = []
+    for i, h in enumerate(heads):
+        body = text[h.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        rec = {"id": h.group(1), "tier": "", "status": "", "sprint": None, "decided_by": "", "reviewed": ""}
+        for name, value in _DEC_FIELD.findall(body):
+            key = name.lower().replace(" ", "_")
+            value = re.sub(r'\s+', ' ', value.replace("*", "").replace("`", "")).strip()
+            if key == "sprint":
+                m = re.search(r'\d+', value)
+                rec["sprint"] = int(m.group(0)) if m else None
+            elif not rec[key]:
+                rec[key] = value if key == "reviewed" else value.lower()
+        if rec["decided_by"] in ("agent-delegated", "agent delegated", "agent(delegated)"):
+            rec["decided_by"] = "agent (delegated)"
+        records.append(rec)
+    return records
+
+
+def check_decision_authorship(id_counter):
+    """A Gate is answered by the user, or by the agent under a delegation the user set
+    (spec §P7 — Level of automation). Reads what the decision journal records:
+      - HIGH    a Gate-tier entry, not pending, decided by plain `agent`;
+      - MEDIUM  entries (not pending, not draft) without a readable author;
+      - MEDIUM  delegated entries of a delivered sprint that were never reviewed;
+      - LOW     entries still pending from an earlier sprint.
+    A decision that was never recorded is out of reach of this check."""
+    findings = []
+    records = _parse_decisions()
+    if not records:
+        return findings
+
+    def add(severity, title, detail, proof, recommendation):
+        findings.append(Finding(
+            id=next_id(id_counter), severity=severity, category="decision-authorship",
+            title=title, detail=detail, evidence=proof, recommendation=recommendation,
+            auto_fixable=False, fix_command=None,
+        ))
+
+    def ids(recs):
+        names = [r["id"] for r in recs]
+        return ", ".join(names[:10]) + (f" (+{len(names) - 10} more)" if len(names) > 10 else "")
+
+    status = parse_yaml_simple(GSE_DIR / "status.yaml")
+    try:
+        current = int(status.get("current_sprint") or 0)
+    except (TypeError, ValueError):
+        current = 0
+    plan = parse_yaml_simple(GSE_DIR / "plan.yaml") if (GSE_DIR / "plan.yaml").exists() else {}
+    current_delivered = plan.get("status") == "completed"
+
+    def delivered(rec):
+        s = rec["sprint"]
+        return s is not None and (s < current or (s == current and current_delivered))
+
+    for r in records:
+        if r["tier"] == "gate" and r["status"] != "pending" and r["decided_by"] == "agent":
+            add("HIGH", f"{r['id']}: a Gate decided by the agent without delegation",
+                "The entry is Gate tier and names the plain `agent` as the one who decided: neither the user "
+                "nor a delegation (`agent (delegated)`) answered it (spec §P4 — No implicit consent).",
+                f".gse/decisions.md {r['id']} Tier=Gate, Decided by=agent",
+                "Present this decision to the user now; record the answer (`Decided by: user`), "
+                "or `agent (delegated)` if the user leaves it to the agent.")
+
+    unreadable = [r for r in records if r["status"] not in ("pending", "draft")
+                  and r["decided_by"] not in _AUTHORS]
+    if unreadable:
+        add("MEDIUM", f"{len(unreadable)} decision(s) without a readable author",
+            "`Decided by` is missing or is not one of `user`, `agent`, `agent (delegated)`: "
+            "the journal does not say who decided.",
+            ".gse/decisions.md " + ids(unreadable),
+            "Fill `Decided by` on each entry (format: templates/decisions.md).")
+
+    unreviewed = [r for r in records if r["decided_by"] == "agent (delegated)"
+                  and not r["reviewed"] and delivered(r)]
+    if unreviewed:
+        add("MEDIUM", f"{len(unreviewed)} delegated decision(s) of a delivered sprint never reviewed",
+            "These Gates were answered by the agent under a delegation and the sprint was delivered "
+            "without the user's review (/gse:deliver Step 1.7 — Delegated Decisions Review).",
+            ".gse/decisions.md " + ids(unreviewed),
+            "Run /gse:status --decisions and keep or reopen each one; the review writes the `Reviewed:` line.")
+
+    stale = [r for r in records if r["status"] == "pending" and r["sprint"] is not None
+             and current and r["sprint"] < current]
+    if stale:
+        add("LOW", f"{len(stale)} Gate(s) pending since an earlier sprint",
+            "A Gate without an answer comes back at each session start; these are still waiting.",
+            ".gse/decisions.md " + ids(stale),
+            "Answer them at the next /gse:go, or run /gse:status --decisions.")
+    return findings
+
+
 # Ordered registry of checks: (selector name for --check, function).
 CHECKS = [
     ("dashboard-freshness", check_dashboard_freshness),      # 1
@@ -1200,6 +1312,7 @@ CHECKS = [
     ("open-questions", check_open_questions_resolution),     # 15
     ("traceability", check_traceability),                    # 16
     ("evidence-references", check_evidence_references),      # 17
+    ("decision-authorship", check_decision_authorship),      # 18
 ]
 
 
@@ -1279,7 +1392,7 @@ def main():
             "audit_version": AUDIT_ENGINE_VERSION,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "project_root": str(ROOT),
-            "phase": "Phase 1 deterministic (checks 1-17)",
+            "phase": "Phase 1 deterministic (checks 1-18)",
             "checks": [n for n, _ in CHECKS if not only or n in only],
             "findings": [asdict(f) for f in findings],
         }

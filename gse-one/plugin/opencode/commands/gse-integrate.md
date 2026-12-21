@@ -42,7 +42,7 @@ Route project-level learnings into the project's own configuration. This is the 
    - **Lessons learned** with a prevention strategy → a new entry of `review.custom_checks` in `.gse/config.yaml`: one sentence a reviewer can verify on a diff. `/gse:review` reads this list at each run (Step 1 — Identify Review Scope), so the lesson is checked from the next sprint on.
    - **Patterns** worth enforcing → a rule of the project's linter or formatter when one is configured; otherwise a `review.custom_checks` entry. A pattern that is only worth knowing goes to the project documentation, not to the configuration.
    - **Constraints** → a change of an existing key of `.gse/config.yaml` (for example `decisions.always_gate`, `guardrails.sensitivity`, `testing.*`), shown as `key: before → after`.
-   - Never propose a change under `hooks:` — these switches belong to the human.
+   - Never propose a change under `hooks:`, nor a higher `decisions.delegate_gates` level — these settings belong to the human.
    - Skip a learning already covered by an existing entry (same intent): do not add a duplicate.
 
 2. **Nothing to change** — say so in one line (Inform) and go to item 4: no question.
@@ -51,7 +51,7 @@ Route project-level learnings into the project's own configuration. This is the 
    - write only the accepted changes; a `review.custom_checks` entry carries `check`, `since_sprint` (the next sprint number) and `decision` (the DEC- id below);
    - record the outcome as **one** DEC- in `.gse/decisions.md` (Tier: Gate, Type: behavioral, Activity: /gse:integrate) listing what was proposed, accepted and refused — also when the answer is Skip;
    - with `--dry-run`, show the list and stop: no Gate, no write.
-   - **no answer can be obtained** (a run without a user, or a question that the runtime cancels): write nothing and record no decision. List the proposals in the summary as *pending — not applied*; they are proposed again at the next `/gse:integrate`. The recommended option is never taken by default: a rule of the project changes only on the user's answer.
+   - **no answer can be obtained** (a run without a user, or a question that the runtime cancels): write nothing to the configuration and apply the orchestrator's Gate Answer Invariant — record this Gate as one DEC- with `Status: pending` listing the proposals, and report them in the summary as *pending — not applied*; the Gate is asked again at the next session start. The recommended option is never taken by default, and this Gate is never delegated, whatever `decisions.delegate_gates` says: a rule of the project changes only on the user's answer.
 
 4. **Technical debt** — if debt items were flagged, create backlog entries in `.gse/backlog.yaml` (pool, not assigned to a sprint), with a priority based on the impact assessment. These are not rule changes: no Gate, reported in the summary.
 

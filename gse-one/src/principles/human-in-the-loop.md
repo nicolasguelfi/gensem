@@ -40,15 +40,16 @@ Every structured interaction follows a consistent format that provides context, 
 5. **Decision tiers determine interaction style:**
    - **Auto (low risk)**: Agent proceeds, no interaction needed. Logged in sprint artefacts.
    - **Inform (moderate risk)**: Agent proceeds but reports what was done and why in the next status update.
-   - **Gate (high risk)**: Agent STOPS and presents the structured interaction pattern. Work does not proceed until the human responds.
+   - **Gate (high risk)**: Agent STOPS and presents the structured interaction pattern. Work that depends on the decision does not proceed until the human responds — or, when the human has delegated that kind of Gate, until the agent has decided and recorded it (P7 rule 8).
 
-6. **No implicit consent** — Silence or lack of response is NOT consent for Gate-tier decisions. If the human does not respond, the agent waits or works on other non-blocked tasks.
+6. **No implicit consent — a Gate without an answer stays pending** — Silence or lack of response is NOT consent for Gate-tier decisions. A Gate has no answer when the human does not respond, dismisses the question, or when the runtime cancels it (a run without a human: the question tool returns "cancelled" or "continue without an answer"); that result is neither an answer nor an instruction to decide. The agent then applies no option (never the recommended one by default), records the Gate as a DEC- with `Status: pending` and every option, goes on with the work that does not depend on it, and stops when everything left depends on it. A pending Gate comes back first, as soon as the human can answer: at `/gse:go`, at `/gse:resume` and at the start of the next activity. An answer given in advance counts only when the human's words name the decision and the option; a general instruction to proceed ("go ahead", "do the delivery", "use the defaults") answers no Gate.
 
 7. **Decision recording** — Every Gate-tier decision and its outcome MUST be recorded as a DEC- artefact (P3, P6) with:
    - The question posed
    - The options presented
    - The option chosen
    - The rationale (human's stated reason or "no rationale provided")
+   - Who decided: `user`, or `agent (delegated)` when the human delegated that Gate (P7 rule 8). A Gate-tier record never names the plain `agent`.
 
 8. **Escalation** — If the agent is uncertain about the risk tier of a decision, it MUST escalate to Gate tier. It is always safe to ask; it is never safe to assume.
 

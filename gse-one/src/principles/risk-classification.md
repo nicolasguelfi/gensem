@@ -28,7 +28,7 @@ Risk classification is not a one-time activity. The agent continuously evaluates
    |------|---------|---------------|------------|
    | **Auto** | ALL dimensions are Low | Agent proceeds without asking. Logs the action. | None (can review logs) |
    | **Inform** | At least one dimension is Moderate, none are High | Agent proceeds and reports in next status update. | Acknowledged post-hoc |
-   | **Gate** | ANY dimension is High | Agent STOPS and presents structured interaction (P4). | Must approve before agent continues |
+   | **Gate** | ANY dimension is High | Agent STOPS and presents structured interaction (P4). | Must approve before agent continues — unless the human delegated that kind of Gate (rule 8) |
 
 3. **HUG profile calibration** — The user's HUG (Human User Guide) profile adjusts thresholds:
    - **Beginner**: More decisions escalated to Gate (lower thresholds). Agent errs on the side of asking.
@@ -54,6 +54,14 @@ Risk classification is not a one-time activity. The agent continuously evaluates
    ```
 
 7. **Default tier for unknowns** — If the agent cannot assess a dimension (e.g., cost implications are unclear), that dimension defaults to High for the purpose of tier classification.
+
+8. **Level of automation — two axes** — How often the human is interrupted depends on two independent things, each with its own settings (spec §P7 — Level of automation):
+   - **How many Gates are raised**: the scoring above, moved by `it_expertise` and `decision_involvement` (profile), `decisions.tier_bias` and `decisions.always_gate` (project configuration), and the lifecycle mode. A decision lowered to Inform is no longer a Gate.
+   - **Who answers the Gates that are raised**: `decisions.delegate_gates` in the project configuration — `none` (default: the human answers every Gate), `reversible` (the agent answers a Gate whose recommended option is High neither on Reversibility nor on Security), `all` (the agent answers every Gate except the never-delegated list). A delegated Gate remains a Gate: same analysis, a full DEC- record with every option, `Decided by: agent (delegated)`, and a grouped review by the human at delivery.
+   - **Never delegated**: Emergency actions and Hard overrides; the `always_gate` categories; the rules the agent works under; what leaves the project, costs money or destroys work; what only the human has; a Gate raised by the agent's own low confidence; the review of delegated decisions itself.
+   - A delegated decision is provisional until the human has reviewed it at delivery; the setting is revocable at any time.
+   - `reversible` is an adaptive governance: what is costly to reverse, what bears on security and the never-delegated list still return to the human. `all` leaves governed decisions: the agent also decides alone choices that are costly to reverse, and the judgment rests on the human who chose the level.
+   - The level belongs to the human: the agent writes the setting only on an explicit request and never raises it on its own.
 
 ## Examples
 

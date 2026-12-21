@@ -108,9 +108,9 @@ A decision that was postponed must come back on its own: the agent remembering a
 
 1. **Search** (read-only):
    - `docs/sprints/sprint-{NN}/review.md`, and the previous sprint's review file when it exists: findings still open whose text announces a decision to take later ("Gate", "to decide", "deferred", "at the start of TASK-");
-   - `.gse/decisions.md`: DEC- entries that carry a `Review trigger`;
+   - `.gse/decisions.md`: DEC- entries that carry a `Review trigger`, and entries with `Status: pending` (a Gate left without an answer, or reopened at the delivery review — orchestrator — Gate Answer Invariant);
    - the notes of this TASK in `.gse/backlog.yaml` and of the sprint in `.gse/plan.yaml`.
-2. **Evaluate each match in one line.** For a deferred decision: is this the TASK, or the moment, it was deferred to? For a `Review trigger`: is the stated condition true now, given the project's state and what this TASK is about to change? When unsure, treat it as due.
+2. **Evaluate each match in one line.** For a deferred decision: is this the TASK, or the moment, it was deferred to? For a `Review trigger`: is the stated condition true now, given the project's state and what this TASK is about to change? A pending entry without a `Review trigger` is always due. When unsure, treat it as due.
 3. **Nothing due** — continue silently: no question, no Inform line.
 4. **One or more due** — present them before production in **one grouped Gate**. Each item shows its source id (RVW- or DEC-), the original sentence, and the options: **Decide now** (walk through the standard Gate of that decision), **Defer again** (only with a new explicit target — a TASK id or a condition — written back on the source record), **Discuss**. Record each outcome as a DEC-, or as an update of the original DEC-.
 

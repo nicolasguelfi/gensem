@@ -10,7 +10,7 @@ Arguments: $ARGUMENTS
 |--------------------|-------------|
 | (no args)          | Show full project status overview |
 | `--branches`       | Show detailed git branch information |
-| `--decisions`      | Show recent Gate decisions and the Auto-tier log |
+| `--decisions`      | Show the Gates waiting for an answer, the decisions taken under delegation, recent decisions and the Auto-tier log |
 | `--worktrees`      | Show detailed worktree status |
 | `--compact`        | Show minimal one-line status |
 | `--help`           | Show this command's usage summary |
@@ -36,7 +36,10 @@ Sprint:  S{NN} ({current_phase})
 Phase:   {current phase description}
 Last:    {last_activity} on {last_activity_timestamp}
 Health:  {health.score}/10
+Gates:   delegation {decisions.delegate_gates} · {N} waiting for you · {M} delegated, not reviewed
 ```
+
+The `Gates:` line is shown only when the delegation level is not `none`, or when N or M is not zero (counts as in Step 6.5 — Open Items).
 
 #### `--compact` flag
 
@@ -178,14 +181,24 @@ Run `git worktree list` and cross-reference with `backlog.yaml` TASK entries.
 
 #### `--decisions` flag
 
-If `--decisions` is specified, show recent Gate decisions:
+If `--decisions` is specified, show, from `.gse/decisions.md`:
 
 ```
+WAITING FOR YOU ({N})
+  {DEC-id} | {Date} | {Decision} | recommended: {option} | ask again: {Review trigger, or "now"}
+
+DECIDED BY THE AGENT UNDER DELEGATION ({N}) — delegation level: {decisions.delegate_gates}
+  {DEC-id} | S{NN} | {Date} | {Decision} | chosen: {Chosen} | reviewed: {kept | reopened | not yet}
+
 DECISIONS (last 10)
-  {Date} | {Tier} | {Type} | {Decision} | {Rationale}
+  {Date} | {Tier} | {Type} | {Decision} | {Decided by} | {Rationale}
 ```
 
 *(columns mirror the authoritative DEC- fields of `gse-one/src/templates/decisions.md`)*
+
+- **WAITING FOR YOU** — every entry with `Status: pending` (a Gate left without an answer, or reopened at the delivery review), oldest first. Hidden when there is none.
+- **DECIDED BY THE AGENT UNDER DELEGATION** — every entry of the current sprint with `Decided by: agent (delegated)`, plus the entries of earlier sprints that carry no `Reviewed:` line. Hidden when there is none. They return to the user at `/gse:deliver` Step 1.7 — Delegated Decisions Review; the user can also ask to reopen one at any time.
+- A Gate-tier entry with plain `Decided by: agent` is shown in the last block with the mark `⚠ no answer recorded` (neither the user nor a delegation answered it — orchestrator — Gate Answer Invariant).
 
 Then, when `.gse/decisions-auto.log` exists, show its last 10 lines as they are, under the heading `AUTO-TIER (last 10)` (the compact log of the decisions the agent took alone — spec §11.3 — Auto Decisions). When the file does not exist, show nothing more.
 
@@ -207,6 +220,13 @@ OPEN ITEMS
     docs/intent.md, docs/sprints/sprint-{NN}/*.md (and sprint-{NN+1}/*.md when seeded)
       • OQ-{NNN}  resolves_in: {PLAN|REQS|DESIGN}  {short text}
 
+  Decisions waiting for your answer
+    .gse/decisions.md
+      • DEC-{NNN}  {short title}   since: {Date}
+
+  Decisions taken under delegation, not yet reviewed
+      • DEC-{NNN}  {short title}   chosen: {option}   sprint: S{NN}
+
   Worktrees not aligned with current git state
       • {path}    {OK | CHANGED | DIRTY | MISSING | LOST}
 
@@ -218,10 +238,12 @@ Sourcing rules (read-only, deterministic — no inference):
 - **Findings**: parse `docs/sprints/sprint-{NN}/review.md` for RVW-NNN entries whose `status` is not `fixed`. A finding kept open by an acceptance DEC- stays listed, with its DEC- id when one cites it.
 - **TASKs**: filter `backlog.yaml` items where `status ∈ {planned, in-progress, review, fixing}` AND `sprint == current_sprint`.
 - **Open Questions**: scan `## Open Questions` blocks in `docs/intent.md`, the current sprint's artefacts, and the seeded files of the next sprint folder when one exists (`status: seeded` — pending questions carried over by `/gse:compound` Step 4.5 — Sprint Consolidation); report entries with `status: pending`. A question carried over keeps its OQ id: list it once.
+- **Decisions waiting**: the DEC- entries of `.gse/decisions.md` with `Status: pending`.
+- **Delegated, not reviewed**: the DEC- entries with `Decided by: agent (delegated)` and no `Reviewed:` line (same reading as the `--decisions` flag).
 - **Worktrees**: cross-reference `git worktree list` with `backlog.yaml` TASK branches (same logic as `--worktrees` flag, but summarised to one line per worktree).
 - **Hotfixes since deliver**: list the commits on `main` since the last `v*` tag whose subject starts with `fix`: `git log $(git describe --tags --abbrev=0 --match 'v*' main)..main --grep='^fix' --oneline`. When no `v*` tag exists, the section is empty.
 
-When all five sections are empty, display: `OPEN ITEMS — none. State is consistent.` This positive confirmation is itself pedagogically valuable: it tells the user there is nothing hidden in the corners.
+When all seven sections are empty, display: `OPEN ITEMS — none. State is consistent.` This positive confirmation is itself pedagogically valuable: it tells the user there is nothing hidden in the corners.
 
 This step is **purely a read of existing files** — it does not modify state, does not call other activities, and adds no Gate. It is the most reliable answer to *"where do I stand?"* and replaces ad-hoc "where are we?" exchanges with a single deterministic snapshot.
 

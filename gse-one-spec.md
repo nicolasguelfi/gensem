@@ -438,7 +438,7 @@ GSE-One is built for a fundamental asymmetry: the **user has the intent** but th
 | **Sprint** | A complexity-budgeted iteration. All work is organized in sprints. A sprint ends when its complexity budget is consumed or all tasks are delivered — not by calendar. |
 | **Backlog** | The single list of all work items (TASK). Unplanned items are in the pool; planned items are in a sprint. |
 | **Artefact** | Any project deliverable: code, requirements, design, tests, documentation, learning notes. |
-| **Decision tier** | Every decision is classified as Auto (agent decides), Inform (agent decides + explains), or Gate (user must validate). |
+| **Decision tier** | Every decision is classified as Auto (agent decides), Inform (agent decides + explains), or Gate (the user decides — or the agent, when the project delegates that kind of Gate; a Gate without an answer stays pending). |
 | **Guardrail** | Protection against high-consequence actions. Three levels: Soft (warn), Hard (block until override), Emergency (halt, no override). |
 | **Health score** | A 0–10 composite metric reflecting project quality across 8 dimensions. |
 | **Worktree** | An isolated working directory per task — the user and agent can work on multiple tasks in parallel without interference. |
@@ -538,7 +538,14 @@ omitted for approval/navigation Gates)
 
 The Inform note MUST NOT fire on content-forced fallbacks; spamming runtime notices on every free-text question defeats the signal.
 
-**No implicit consent:** Silence or lack of response is NOT consent for Gate-tier decisions. If the user does not respond, the agent waits or works on other non-blocked tasks. The agent never assumes approval.
+**No implicit consent — a Gate without an answer stays pending:** Silence or lack of response is NOT consent for Gate-tier decisions. A Gate has no answer when the user does not respond, when the user dismisses the question, or when the runtime cancels it (a run without a user: the question tool returns "cancelled" or "continue without an answer"). That result is not an answer, and it is not an instruction to decide. The agent never assumes approval. It then:
+
+1. applies no option — never the recommended one "by default" — and never records the Gate as decided by the agent;
+2. records the Gate as a DEC- entry with `Status: pending`, listing every option with its consequence and the one it recommends (§11.2 — Format);
+3. goes on with the work that does not depend on the outcome, and stops when everything left depends on it, with a closing summary that lists each pending Gate and its options;
+4. brings the Gate back as soon as the user can answer: at `/gse:go`, at `/gse:resume` and at the start of the next activity, before anything else, in one grouped question.
+
+After one cancelled question the run is treated as unattended: the following Gates are recorded as pending without calling the question tool again, until the user writes a message. A choice that the user stated beforehand is an answer only when their words name that decision and the option ("squash the feature branches"). A general instruction to proceed — "go ahead", "go through the delivery", "use the defaults" — answers no Gate and is never recorded as a decision of the user; a request to decide in the user's place for what follows is a request for a delegation level (P7 — Level of automation). The only case in which the agent answers a Gate itself is a delegation set by the user (P7 — Level of automation). Cost: no question added; a run without a user stops at the first Gate that everything depends on. Exit: answer the Gate, or delegate.
 
 **Escalation when uncertain:** If the agent is uncertain about the risk tier of a decision, it MUST escalate to Gate tier. It is always safe to ask; it is never safe to assume.
 
@@ -680,14 +687,63 @@ Based on this assessment, the decision is classified into one of three tiers:
 | Tier | Risk Level | Agent Behavior |
 |------|-----------|----------------|
 | **Auto** | Low risk across all dimensions, trivially reversible | Agent decides, logs silently. User can review in decision log anytime. |
-| **Inform** | Moderate risk on one or more dimensions, reversible with effort | Agent decides, explains why in one line. User can override. |
-| **Gate** | High risk on any dimension, irreversible or costly to reverse | Full risk analysis presented (P8). Agent waits for formal user validation. Traced in decision journal. |
+| **Inform** | Moderate risk on one or more dimensions, reversible with effort | Agent decides, explains why in one line. User can override: at once, or at the closure of the activity (P16 — Inform-Tier Decisions Summary). |
+| **Gate** | High risk on any dimension, irreversible or costly to reverse | Full risk analysis presented (P8). Agent waits for formal user validation — or decides it itself when the user delegated that kind of Gate (Level of automation, below). Traced in decision journal. |
 
 **Composite risk rule:** When 3 or more dimensions are assessed as Moderate, the decision escalates to Gate tier — even if no single dimension is High. Multiple moderate risks compound into a high overall risk.
 
 **Default for unknowns:** If the agent cannot assess a dimension (insufficient information, unfamiliar domain), that dimension defaults to High for the purpose of tier classification. It is always safe to over-protect; it is never safe to assume low risk.
 
 The classification threshold is calibrated by the user profile (HUG). A senior engineer receives more Auto/Inform decisions; a first-time user receives more Gate decisions. The user can also explicitly configure their preferred thresholds and force-gate specific categories (see Section 13).
+
+#### Level of automation — how many Gates, and who answers them
+
+Two independent axes set how often the user is interrupted. Each has its own settings; changing one does not change the other.
+
+**Axis 1 — how many Gates are raised.** The scoring above gives each decision its tier. Five settings move the thresholds:
+
+| Setting | File | Effect |
+|---------|------|--------|
+| `it_expertise` | `.gse/profile.yaml` | Beginner: more Gates. Expert: fewer. |
+| `decision_involvement` | `.gse/profile.yaml` | `supervised`: every technical choice in PRODUCE is a Gate and open questions are neutral Gates. `autonomous`: low-impact open questions are answered by the agent (Inform). `collaborative`: the scoring as is. |
+| `decisions.tier_bias` | `.gse/config.yaml` | `hands-off`: a *borderline* Gate becomes Inform. `hands-on`: a borderline Inform becomes a Gate. `balanced`: the scoring as is. A decision is borderline when it sits at the exact threshold of the composite rule: a Gate raised by three Moderate dimensions with none High, or an Inform with two Moderate dimensions. `hands-off` never lowers an `always_gate` category or an irreversible action. |
+| `decisions.always_gate` | `.gse/config.yaml` | The listed categories are always Gates, whatever the scoring. |
+| `lifecycle.mode` | `.gse/config.yaml` | Micro: Gates on security or destructive actions only. Lightweight: Auto and Gate. Full: the three tiers (§13.2 — Lightweight Mode). |
+
+(`guardrails.sensitivity` sets when Soft and Hard guardrails trigger — §9.4 — Calibration; a Hard guardrail presents a Gate.) A decision that this axis lowers to Inform is no longer a Gate: the agent decides, says so in one line, and lists it at the closure of the activity (P16 — Inform-Tier Decisions Summary).
+
+**Axis 2 — who answers the Gates that are raised.** One setting, `decisions.delegate_gates` in `.gse/config.yaml`:
+
+| Level | The agent answers |
+|-------|-------------------|
+| `none` (default) | No Gate: every Gate returns to the user. |
+| `reversible` | A Gate whose recommended option is rated High neither on Reversibility nor on Security (a dimension the agent cannot assess counts as High). |
+| `all` | Every Gate, except the never-delegated list below — including choices that are costly to reverse. This level leaves governed decisions (see *What each level means for governance*). |
+
+The agent settles who answers before it raises the Gate, in this order: the never-delegated list (the user); then the delegation level (the agent, when the level covers the Gate — it does not ask, even when the user is present); otherwise the user. A run without a user does not change this order: it only turns a Gate that goes to the user into a pending Gate (P4 — No implicit consent).
+
+A delegated Gate remains a Gate. The agent makes the same analysis (options, consequence horizons, excluded alternative), takes the option it would have recommended, and records a full DEC- entry: every option with its consequence, and `Decided by: agent (delegated)` (§11.2 — Format). It tells the user in one line — *"[Delegated] DEC-012 — Storage format: JSON file."* — and goes on. A delegated decision is provisional: it stands until the user has seen it at delivery, where it is kept or reopened. The setting itself has no duration; it is revocable at any time.
+
+**Never delegated, at any level:**
+
+1. guardrails — an Emergency action is refused; at a Hard guardrail the agent applies the remedy and never takes *Override* (§9.1 — Purpose);
+2. the categories of `decisions.always_gate`;
+3. the rules the agent works under — the grouped Gate of `/gse:integrate` (Axe 1), the lifecycle mode, and any change under `decisions:`, `guardrails:` or `hooks:` in `.gse/config.yaml`;
+4. what leaves the project, costs money or destroys work — a public submission, a deployment, creating or destroying infrastructure, an option that discards work or deletes unmerged branches;
+5. what only the user has — an identity, a credential, a typed confirmation, a consent, the profile, a learning proposal, the pushback checkpoint;
+6. a Gate raised because the agent is not confident (P15 — Confidence escalation), and the review of delegated decisions itself.
+
+Such a Gate returns to the user; without an answer it stays pending (P4 — No implicit consent). In Micro mode the delegation has no object: the only Gates of that mode are in this list.
+
+**What each level means for governance.** What the method treats as consequential, at every level, is: a decision that is costly to reverse or that bears on security, and the never-delegated list. With `none` and with `reversible`, all of these return to the user. `reversible` is an adaptive governance: the user gives the agent a mandate — recorded, revocable, which the agent cannot widen — over decisions that can be undone at low or medium cost, and inspects at delivery what was decided under it. With `all`, the agent also decides alone choices that are costly to reverse and that fall in no never-delegated family (the split of an application into modules, the public syntax of its commands). A user who selects `all` degrades the method on purpose: for these decisions the project is no longer governed by the method, and the judgment rests on the user, as in what practitioners call vibe engineering (§13.2 — Lightweight Mode, "Reading the three modes against the vibe coding vocabulary"). The record, the delivery review and the audit check remain. When the user asks for `all`, the agent says this once, in one line, and then writes the level.
+
+**Who sets the level.** The user: by editing `.gse/config.yaml`, or by asking in words ("delegate the reversible decisions") — the agent then writes the key and records a DEC- with `Decided by: user`. The agent never raises the level on its own and mentions the setting only when the user asks for fewer questions. `/gse:hug` does not ask for it. At a Gate, a user who answers "you decide" delegates that one Gate, which is recorded as delegated.
+
+**Review.** The decisions taken under delegation return to the user once per sprint: `/gse:deliver` Step 1.7 — Delegated Decisions Review lists them before any merge and asks one grouped question (*Keep all* / *Reopen some* / *Discuss*). A reopened decision becomes a pending Gate for the next sprint (`/gse:plan --strategic` Step 0.5 — Previous Sprint Analysis); nothing is undone in the sprint being delivered. `/gse:status --decisions` lists the pending and the delegated decisions at any time. Two checks do not depend on the user: the devil's advocate challenges the delegated decisions during `/gse:review`, and the project audit flags a Gate recorded as decided by the agent without a delegation (§15.6 — Pre-release scope (Phase 1), Check 18 — `decision-authorship`).
+
+**What is enforced.** The classification, the pending record and the delegation are carried by instructions: the model that acts applies them. The project audit verifies after the fact what the decision journal records; it cannot see a decision that was never recorded.
+
+Cost: with `none`, nothing changes. With a delegation: fewer questions during the sprint, one grouped question at delivery. Exit: set the level back to `none`; the decisions already taken stay recorded.
 
 **Config Application Transparency (Inform-tier discipline):** whenever an activity **materializes** a project configuration choice — that is, performs a concrete action whose shape is determined by a `config.yaml` field with user-visible consequences (e.g., `git.strategy` creates worktrees/branches, `testing.coverage.minimum` sets a test gate, `git.tag_on_deliver` tags a release, etc.) — the agent MUST emit a **one-line Inform note** at the moment of materialization. The note names the field, its applied value, its origin (methodology default vs. user choice), and the path to change it. Rationale: the methodology defines many defaults that users have not explicitly validated, and silent application can lead to surprise (e.g., unexpected directory creation via worktrees). A single visible line at the moment of action respects the Inform tier — no interruption, but the user sees what is happening and can intervene. **Origin classification:** the agent compares the current config value to the methodology default (defined in the config.yaml template). Equal → *methodology default*. Different → *user choice* (via HUG update or manual edit). **Format:** *"Config applied: `<field>` = `<value>` (<origin> — to change: `/gse:hug --update` or edit `.gse/config.yaml`)"*. Adapted to P9 for beginners (plain-language translation of field names). **Scope for v0.30:** the rule is documented as a general discipline and implemented for `git.strategy` (the field first observed to cause surprise in training feedback). Additional fields are added as activities are updated — each activity lists the config fields it materializes in its spec.
 
@@ -1110,6 +1166,7 @@ The counter is **reset to 0** when:
 - Inform-tier acknowledgments (the user was not asked to decide)
 - Auto-tier decisions (the user was not involved)
 - Simple navigation confirmations ("should I continue?" → "yes") that are not Gate decisions
+- A Gate decided under delegation or left pending (the user did not answer it — P7 — Level of automation)
 
 **Agent response (after detecting passive acceptance):**
 
@@ -1219,7 +1276,7 @@ The HUG activity captures and maintains the following profile dimensions:
 | **Language** | Adapt interaction and production languages | `chat: fr`, `artifacts: en`, `overrides: {requirement: fr}`. Default: chat=detected, artifacts=en. Changeable at any time globally or per document. |
 | **Preferred verbosity** | Control response length | terse / normal / detailed |
 | **Domain background** | Source of analogies for adaptive communication (P9) | Teaching / Business / Science / Engineering / Design |
-| **Decision involvement** | Calibrate decision tier thresholds (P7) | autonomous (more Auto) / collaborative / supervised (more Gate) |
+| **Decision involvement** | Calibrate decision tier thresholds (P7) — how many Gates are raised; who answers them is the project setting `decisions.delegate_gates` (P7 — Level of automation) | autonomous (more Auto) / collaborative / supervised (more Gate) |
 | **Project domain** | Adapt engineering recommendations | web / api / cli / data / mobile / embedded / library / scientific / other (9 canonical values — see `plugin/templates/profile.yaml`) |
 | **Team context** | Adapt collaboration recommendations | Solo / Pair / Small team / Large team |
 | **Learning goals** | Drive proactive learning proposals (P14) | "I want to understand testing" / "Learn git basics" / None |
@@ -1301,7 +1358,7 @@ The agent also creates backlog items **automatically** during other activities (
 | `/gse:preview` | **Preview** | Simulate and show what the planned artefacts will look like before building them. Two variants are officially supported and chosen at activity start via a Gate: **(a) static description** (default, any domain) — wireframes, API contracts, component diagrams, user story walkthroughs written into the preview artefact, throwaway; **(b) scaffold-as-preview** (recommended for web/mobile) — minimal runnable project (framework scaffold) that becomes the base for the following `/gse:produce`, with placeholder code marked by `PREVIEW:` comments (idiomatic per language: `//`, `#`, `<!-- -->`) for later replacement. The variant choice is adapted to the project domain (web/mobile → scaffold recommended; api/cli/library/scientific → static recommended). **Sprint-level skip:** PREVIEW is legitimately skipped when the current sprint contains no user-visible or demonstrable task (foundation sprints doing infrastructure only) — recorded in `plan.yaml → workflow.skipped`, no deviation. Preview-ahead (previewing future-sprint tasks from the current sprint) is explicitly NOT supported — PREVIEW is just-in-time. See Section 5. |
 | `/gse:tests` | **Tests** | Define test strategy, write tests, set up test environment, execute test campaigns, and produce test evidence. Covers verification (unit, integration), validation (acceptance, E2E, visual), **policy** (static structural enforcement: architecture layering, license compliance, conventions — see Section 6), and dynamic constraints (accessibility, performance, compatibility). Adapts the test pyramid to the project domain. Installs required tools (test frameworks, browsers, coverage tools). Produces test campaign reports with screenshots and optional video. See Section 6 |
 | `/gse:produce` | **Produce** | **Create feature branch + worktree** for the task, then execute the production plan in the isolated worktree. All code, tests, and docs are committed to the feature branch. With `testing.strategy` `atdd` (or `auto` on a code task with acceptance criteria), the task's acceptance test is written, run and seen failing, and committed before the code; tests are then executed after production and results are attached as evidence. |
-| `/gse:deliver` | **Deliver** | **Merge** reviewed feature branches into the sprint branch, merge sprint branch into `main`, tag release, generate changelog. **Optionally deploy:** if `git.post_tag_hook` is configured, execute the deployment command after tagging. If deployment fails, propose rollback (Gate). Clean up branches and worktrees (see Section 10.3) |
+| `/gse:deliver` | **Deliver** | **Merge** reviewed feature branches into the sprint branch, merge sprint branch into `main`, tag release, generate changelog. Before any merge, returns to the user the decisions the agent took under delegation, in one grouped question (P7 — Level of automation). **Optionally deploy:** if `git.post_tag_hook` is configured, execute the deployment command after tagging. If deployment fails, propose rollback (Gate). Clean up branches and worktrees (see Section 10.3) |
 
 ### 3.7 Quality
 
@@ -1329,7 +1386,7 @@ The agent also creates backlog items **automatically** during other activities (
 
 **Why `/gse:integrate` stays a standalone command** (decision 2026-06-10, pre-release review): although it almost always follows `/gse:compound`, merging it into compound's closure Gates would lose three real standalone uses — **replay** (route tickets after the fact, e.g., retry a submission that partly failed on a rate limit — the draft keeps the remaining tickets), **`--dry-run`** (inspect the integration plan without executing), and **`--axis` filtering** (route a single axis). The two-step shape also keeps compound's closure Gate small (capitalize first, route later).
 
-**The project's feedback loop (Axe 1).** What a sprint taught changes the rules the next sprint runs under, in three moves. *What is written:* `/gse:integrate` Step 1 — Axe 1: Project Integration turns each lesson that has a prevention strategy into a check of the project's reviews (`review.custom_checks` in `.gse/config.yaml`), and a constraint into a change of an existing configuration key. *Who decides:* the user — the proposed changes are shown together in one grouped Gate (Apply all / Choose / Skip / Discuss), nothing is written before the answer (without an answer, nothing is written at all and the proposals stay pending), and the outcome is recorded as one DEC-; the `hooks:` switches are never proposed. *What reads it:* `/gse:review` Step 1 — Identify Review Scope loads `review.custom_checks` at each run and hands the checks to every reviewer; a finding raised from one of them names it. The loop has the reliability of an instruction: no program verifies that the checks were applied. Cost: no question when the sprint taught nothing to route; one grouped question per sprint otherwise.
+**The project's feedback loop (Axe 1).** What a sprint taught changes the rules the next sprint runs under, in three moves. *What is written:* `/gse:integrate` Step 1 — Axe 1: Project Integration turns each lesson that has a prevention strategy into a check of the project's reviews (`review.custom_checks` in `.gse/config.yaml`), and a constraint into a change of an existing configuration key. *Who decides:* the user — the proposed changes are shown together in one grouped Gate (Apply all / Choose / Skip / Discuss), nothing is written before the answer (without an answer, nothing is written to the configuration and the Gate is recorded as pending — P4, "No implicit consent"; this Gate is never delegated — P7 — Level of automation), and the outcome is recorded as one DEC-; the `hooks:` switches are never proposed. *What reads it:* `/gse:review` Step 1 — Identify Review Scope loads `review.custom_checks` at each run and hands the checks to every reviewer; a finding raised from one of them names it. The loop has the reliability of an instruction: no program verifies that the checks were applied. Cost: no question when the sprint taught nothing to route; one grouped question per sprint otherwise.
 
 ### 3.10 Commands by Lifecycle Phase
 
@@ -2238,7 +2295,9 @@ Safety tags are prefixed `gse-backup/` and retained for 30 days (configurable vi
 
 The agent automatically maintains a decision journal (`.gse/decisions.md`). Its authoritative format is defined in `plugin/templates/decisions.md`. It records every Inform-tier and Gate-tier decision. This prevents "why did we do this?" amnesia and enables informed revisiting of past choices.
 
-**Deferred decisions come back by a sweep, not by memory.** A decision may be postponed to a named TASK or to a condition (the `Review trigger` field of a DEC-, or a finding that announces a later Gate). At the start of each TASK, `/gse:produce` and `/gse:fix` search the open findings and the decision journal for what is now due, and present it before the work, in one grouped Gate; `/gse:review` raises a finding for a trigger that became true without a decision. The search reads wording: it is an instruction carried by the agent, not a program.
+**Who decided is part of the record.** `Decided by` takes three values: `user` (the user answered the Gate), `agent` (an Inform or Auto decision — never a Gate), `agent (delegated)` (a Gate that the agent answered under `decisions.delegate_gates`, or that the user left to it — P7 — Level of automation). A Gate that has no answer yet is recorded with `Status: pending`: nothing was applied (P4 — No implicit consent). A delegated entry receives a `Reviewed:` line when the user has seen it at `/gse:deliver` Step 1.7 — Delegated Decisions Review.
+
+**Deferred decisions come back by a sweep, not by memory.** A decision may be postponed to a named TASK or to a condition (the `Review trigger` field of a DEC-, or a finding that announces a later Gate). At the start of each TASK, `/gse:produce` and `/gse:fix` search the open findings and the decision journal for what is now due — pending Gates included — and present it before the work, in one grouped Gate; `/gse:go` and `/gse:resume` present the pending Gates at the start of a session; `/gse:review` raises a finding for a trigger that became true without a decision. The search reads wording: it is an instruction carried by the agent, not a program.
 
 ### 11.2 Format
 
@@ -2271,6 +2330,8 @@ The agent automatically maintains a decision journal (`.gse/decisions.md`). Its 
 - **Decided by:** user
 ```
 
+`Status` is `draft | pending | accepted | superseded`; `Decided by` is `user | agent | agent (delegated)`. A delegated or pending entry lists every option with its consequence in one line under `Options considered` (the user did not see the Gate), and a delegated entry later receives `- **Reviewed:** YYYY-MM-DD — kept | reopened (DEC-NNN)`.
+
 ### 11.3 Auto Decisions
 
 Auto-tier decisions are logged in a compact format in `.gse/decisions-auto.log`:
@@ -2280,7 +2341,7 @@ Auto-tier decisions are logged in a compact format in `.gse/decisions-auto.log`:
 2026-04-10 DEC-A043 Auto: named component UserProfileCard (follows existing naming convention)
 ```
 
-This log is not shown to the user by default but is available via `/gse:status --decisions`.
+This log is not shown to the user by default but is available via `/gse:status --decisions`, which also lists the Gates waiting for an answer and the decisions taken under delegation.
 
 ---
 
@@ -2772,6 +2833,7 @@ decisions:
     - data-model
     - external-dependency
     - merge-strategy                   # merges are always Gate
+  delegate_gates: none                 # none | reversible | all — who answers the Gates (P7 — Level of automation); a human-only setting
 
 guardrails:
   sensitivity: auto                    # auto (from HUG) | relaxed | standard | strict
@@ -3141,6 +3203,7 @@ Evaluate states **in order** — the first matching row wins.
 | Sprint plan status is *completed* and `/gse:compound` has not run | Start LC03 (`COMPOUND` > `INTEGRATE`) |
 | Sprint plan status is *completed* and `/gse:compound` + `/gse:integrate` are done | Propose next sprint → LC01. The number of the sprint in progress only advances when `/gse:plan --strategic` promotes the successor sprint. Until then, the current sprint remains the delivered one, frozen (see *Sprint Freeze* guardrail). |
 | Sprint stale (> `lifecycle.stale_sprint_sessions` sessions without progress) | Stale detection (Step 3) — *out-of-band check: evaluated on every invocation (per `/gse:go` Step 4 — Stale Sprint Detection), not as a row in the first-match-wins order above* |
+| A Gate is pending (`Status: pending` in the decision journal) and due | Present it first, in one grouped question — *out-of-band check: evaluated on every invocation, before the rows above (P4 — No implicit consent)* |
 
 **Lifecycle guardrails (mode-differentiated):**
 1. **No PRODUCE without REQS (Full and Lightweight)** — No TASK can move to `in-progress` unless at least one active REQ- artefact (status not `retired`) with testable acceptance criteria is traced to it. In Full mode, the quality assurance checklist (Step 7) must also have been run. REQS is test-driven: acceptance criteria ARE the future validation test specs. Exit: Override, recorded as a DEC- (§9.1). **Exception:** Micro mode and `artefact_type: spike`.
@@ -3277,7 +3340,7 @@ The audit does **not** replace any of the above — it catches what the others m
 
 ### 15.6 Pre-release scope (Phase 1)
 
-For the current pre-release, only the deterministic layer ships, with 17 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3 heading, RVW square brackets, health nested path), workflow coherence, git-state consistency, sprint-freeze, intent artefact, backlog traces, coach observations, open-questions resolution, REQ↔TST traceability, and evidence references (campaign files and fix commits that exist). Existence checks ignore seeded files and folders; the REQ checks skip retired REQs.
+For the current pre-release, only the deterministic layer ships, with 18 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3 heading, RVW square brackets, health nested path), workflow coherence, git-state consistency, sprint-freeze, intent artefact, backlog traces, coach observations, open-questions resolution, REQ↔TST traceability, evidence references (campaign files and fix commits that exist), and decision authorship (Check 18 — `decision-authorship`: a Gate recorded as decided by the agent without a delegation, HIGH; a decision without a readable author, MEDIUM; delegated decisions of a delivered sprint never reviewed, MEDIUM; a Gate pending since an earlier sprint, LOW). Existence checks ignore seeded files and folders; the REQ checks skip retired REQs.
 
 **Check 16 — `traceability`** reads every sprint, `docs/sprints/` and `docs/archive/` merged, against the latest `reqs.md` (seeded included). It also runs alone via `project-audit.py --check traceability`, which `/gse:compound` Step 4.5 — Sprint Consolidation calls every sprint:
 
@@ -3339,6 +3402,9 @@ If you are new to GSE-One, these 20 concepts form the minimum vocabulary to get 
 | **Traceability** | The ability to link any artefact to its origin artefacts and dependents |
 | **Validation gate** | A human-in-the-loop checkpoint between activities where the user confirms readiness to proceed |
 | **Decision tier** | Classification of a decision by reversibility and impact: Auto, Inform, or Gate |
+| **Pending Gate** | A Gate that was raised and has no answer yet (silence, dismissed or cancelled question). Nothing is applied; it is recorded with `Status: pending` and asked again as soon as the user can answer (P4) |
+| **Delegated Gate** | A Gate that the agent answers because the user set `decisions.delegate_gates` (`reversible` or `all`), or left that one Gate to it. Recorded with every option and `Decided by: agent (delegated)`; provisional until the user reviews it at delivery (P7 — Level of automation) |
+| **Level of automation** | The two axes that set how often the user is interrupted: how many Gates are raised (profile, `tier_bias`, `always_gate`, mode) and who answers them (`delegate_gates`) |
 | **Consequence horizon** | Projection of an option's impact at three time scales: now, 3 months, 1 year |
 | **Complexity budget** | Finite capacity for work within a sprint, measured in complexity points. A point captures **coupled effort + complexity for the AI + user pair**: code complexity added, AI generation effort, human review effort (treated as a single scalar because entangled in practice). Indicative temporal anchor: 1 pt ≈ 1 pair-session hour (no solo-human equivalent is given: the speed-up ratio has not been measured) |
 | **Composite risk** | When 3 or more risk dimensions are Moderate, the decision escalates to Gate tier — multiple moderate risks compound |
@@ -3570,7 +3636,7 @@ This appendix states, for each of the 16 principles (Section 2 — Core Principl
 
 **Known objections, and where the method answers them.** Böckeler's assessment of spec-driven tools [D2] raises three criticisms that apply to any method of this kind: the workflow is too heavy for small tasks (answered by Micro and Lightweight modes — Section 13.2 — Lightweight Mode); it replaces code review by the review of long generated documents (partly answered by risk-based Gates — P7; the cost remains real in Full mode); and it may give a false sense of control (answered only by evidence that does not exist yet — see "What this appendix does not claim").
 
-**Specified but not yet enacted (state at release 0.93.18).** Some mechanisms described in this specification are not executed by the implementation. Each is tracked as an issue of the repository; until it is closed, read the corresponding text as intent, not as behaviour. *Not enacted:* the rules stated only in the 16 principle files are not deployed, and their coverage by the deployed corpus is not measured (issue #17 — "Principles: audit the real coverage of the 16 principle files by the deployed corpus"). Three contradictions between statements about guardrails were resolved in release 0.93.14: the Emergency level is absolute for the agent, and the force-push switch belongs to the human (§9.1 — Purpose); a sprint planned over budget is stopped by a Gate, not by a Hard guardrail (P10 — Complexity Budget); no Hard override is approved in advance. Two mechanisms moved in release 0.93.15 from *not enacted* to *carried by instructions*: a decision deferred to a later task, and the review trigger of a decision record, are swept at the start of `/gse:produce` and `/gse:fix` (§11.1 — Purpose); the integrity counters of P16 — Adversarial Self-Review and User Pushback are written by the main agent right after each Gate is answered. Both were checked by a headless run of the agent on a throwaway project, not by a full sprint. Since release 0.93.16, `test_evidence` and `fixed_by_commit` are computed by a program from the campaign report and from git, and `/gse:audit` reports a reference that resolves to nothing; calling the program remains an instruction, and the figures of the campaign report itself are still copied by the agent from the test runner's output. Since release 0.93.18 the project's feedback loop is closed: the checks a sprint adds through `/gse:integrate` are accepted by the user in one grouped Gate and read by `/gse:review` at the next run (§3.9 — Capitalization); before that release they were written without a decision and read by nothing. The loop is carried by instructions and was checked by a headless run on a throwaway project, not by a full sprint. What a program does outside the model is limited to the three guardrail hooks of P13 — Event-Driven Behaviors (Hooks): two refuse an action (a commit on `main`, a forced push) and the third only warns (a push while review findings are open). Every other rule has the reliability of an instruction.
+**Specified but not yet enacted (state at release 0.93.18).** Some mechanisms described in this specification are not executed by the implementation. Each is tracked as an issue of the repository; until it is closed, read the corresponding text as intent, not as behaviour. *Not enacted:* the rules stated only in the 16 principle files are not deployed, and their coverage by the deployed corpus is not measured (issue #17 — "Principles: audit the real coverage of the 16 principle files by the deployed corpus"). Three contradictions between statements about guardrails were resolved in release 0.93.14: the Emergency level is absolute for the agent, and the force-push switch belongs to the human (§9.1 — Purpose); a sprint planned over budget is stopped by a Gate, not by a Hard guardrail (P10 — Complexity Budget); no Hard override is approved in advance. Two mechanisms moved in release 0.93.15 from *not enacted* to *carried by instructions*: a decision deferred to a later task, and the review trigger of a decision record, are swept at the start of `/gse:produce` and `/gse:fix` (§11.1 — Purpose); the integrity counters of P16 — Adversarial Self-Review and User Pushback are written by the main agent right after each Gate is answered. Both were checked by a headless run of the agent on a throwaway project, not by a full sprint. Since release 0.93.16, `test_evidence` and `fixed_by_commit` are computed by a program from the campaign report and from git, and `/gse:audit` reports a reference that resolves to nothing; calling the program remains an instruction, and the figures of the campaign report itself are still copied by the agent from the test runner's output. Since release 0.93.18 the project's feedback loop is closed: the checks a sprint adds through `/gse:integrate` are accepted by the user in one grouped Gate and read by `/gse:review` at the next run (§3.9 — Capitalization); before that release they were written without a decision and read by nothing. The loop is carried by instructions and was checked by a headless run on a throwaway project, not by a full sprint. Since release 0.93.37 a Gate without an answer is recorded as pending instead of being answered by the agent, and the user may delegate Gates by level (P4 — Human-in-the-Loop by Default, "No implicit consent"; P7 — Level of automation); in the releases before, the agent took its own recommendation when the runtime cancelled a question. Both rules are carried by instructions; a program reads their trace in the decision journal after the fact (§15.6 — Pre-release scope (Phase 1), Check 18 — `decision-authorship`). They were checked by headless runs on throwaway projects, not by a full sprint with a user. What a program does outside the model is limited to the three guardrail hooks of P13 — Event-Driven Behaviors (Hooks): two refuse an action (a commit on `main`, a forced push) and the third only warns (a push while review findings are open). Every other rule has the reliability of an instruction.
 
 **Sources.**
 

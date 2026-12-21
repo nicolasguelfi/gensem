@@ -10,6 +10,9 @@ History:
 - 2026-12-04 v0.93.8 (engine 0.2.1): test waiver `**Tests:** waived — DEC-NNN (reason)` on a REQ —
   Check 16 no longer reports the waived Must REQ every sprint; an unknown DEC- id is LOW.
 - 2026-12-20 v0.93.16 (engine 0.3.0): Check 17 `evidence-references` (issue #27).
+- 2026-12-21 v0.93.37 (engine 0.4.0): Check 18 `decision-authorship` (issue #37) — an agent answered
+  cancelled Gates by itself and recorded `Decided by: agent`; 104 of 208 records of the first cohort
+  had no readable author.
 """
 from __future__ import annotations
 
@@ -401,7 +404,7 @@ class CheckSelectorCli(unittest.TestCase):
             (sd / "test-strategy.md").write_text(_strategy_md(_tst("TST-009", "REQ-042")), encoding="utf-8")
             proc = self.run_tool(d, "--check", "traceability", "--json")
             out = json.loads(proc.stdout)
-            self.assertEqual(out["audit_version"], "0.3.0")
+            self.assertEqual(out["audit_version"], "0.4.0")
             self.assertEqual(out["checks"], ["traceability"])
             # no dashboard-freshness finding although docs/dashboard.html is missing
             self.assertEqual({f["category"] for f in out["findings"]}, {"traceability"})
@@ -420,9 +423,91 @@ class CheckSelectorCli(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
             self.assertIn("no-such-check", proc.stderr)
 
-    def test_seventeen_checks_registered(self):
-        self.assertEqual(len(project_audit.CHECKS), 17)
-        self.assertEqual(project_audit.CHECKS[-1][0], "evidence-references")
+    def test_eighteen_checks_registered(self):
+        self.assertEqual(len(project_audit.CHECKS), 18)
+        self.assertEqual(project_audit.CHECKS[-1][0], "decision-authorship")
+
+
+def _dec(num, tier="Gate", status="accepted", sprint=1, by="user", reviewed=None, bold=True):
+    b = "**" if bold else ""
+    lines = [f"### DEC-{num:03d} — Decision {num}", "",
+             f"- {b}Sprint:{b} {sprint}", f"- {b}Type:{b} architectural", f"- {b}Tier:{b} {tier}",
+             f"- {b}Decision:{b} something", f"- {b}Status:{b} {status}"]
+    if by is not None:
+        lines.append(f"- {b}Decided by:{b} {by}")
+    if reviewed:
+        lines.append(f"- {b}Reviewed:{b} {reviewed}")
+    return "\n".join(lines) + "\n\n"
+
+
+class DecisionAuthorship(_ProjectFixture):
+    """2026-12-21 (#37): who answered the Gates, read from the decision journal."""
+
+    HEADER = ("# Decision Journal\n\n## Format\n\n### DEC-NNN — <Short title>\n\n"
+              "- **Tier:** Gate | Inform | Auto\n- **Status:** draft | pending | accepted | superseded\n"
+              "  <!-- pending: a Gate raised and not answered -->\n"
+              "- **Decided by:** user | agent | agent (delegated)\n\n")
+
+    def run_check(self):
+        return sorted((f.severity, f.title) for f in project_audit.check_decision_authorship([0]))
+
+    def journal(self, *entries):
+        self.write(".gse/decisions.md", self.HEADER + "".join(entries))
+
+    def test_no_journal_no_finding(self):
+        self.assertEqual(self.run_check(), [])
+
+    def test_template_placeholder_is_not_an_entry(self):
+        self.journal()
+        self.assertEqual(project_audit._parse_decisions(), [])
+        self.assertEqual(self.run_check(), [])
+
+    def test_clean_journal(self):
+        self.journal(_dec(1), _dec(2, tier="Inform", by="agent"),
+                     _dec(3, by="agent (delegated)", reviewed="2026-12-21 — kept"),
+                     _dec(4, status="pending", by="—"))
+        self.assertEqual(self.run_check(), [])
+
+    def test_gate_decided_by_plain_agent_is_high(self):
+        self.journal(_dec(1, by="agent"), _dec(2, tier="Inform", by="agent"))
+        self.assertEqual(self.run_check(),
+                         [("HIGH", "DEC-001: a Gate decided by the agent without delegation")])
+
+    def test_unbolded_and_capitalised_fields_are_read(self):
+        self.journal(_dec(1, by="Agent", bold=False))
+        self.assertEqual([s for s, _ in self.run_check()], ["HIGH"])
+
+    def test_missing_or_unknown_author_is_one_grouped_medium(self):
+        self.journal(_dec(1, by=None), _dec(2, by="the team"), _dec(3, status="draft", by=None))
+        self.assertEqual(self.run_check(), [("MEDIUM", "2 decision(s) without a readable author")])
+
+    def test_delegated_unreviewed_counts_only_when_sprint_delivered(self):
+        self.journal(_dec(1, by="agent (delegated)"))
+        self.assertEqual(self.run_check(), [])                       # sprint 1 in progress
+        self.write(".gse/plan.yaml", "sprint: 1\nstatus: completed\n")
+        self.assertEqual(self.run_check(),
+                         [("MEDIUM", "1 delegated decision(s) of a delivered sprint never reviewed")])
+        self.write(".gse/plan.yaml", "sprint: 2\nstatus: active\n")
+        self.status(2)
+        self.assertEqual([s for s, _ in self.run_check()], ["MEDIUM"])  # earlier sprint
+
+    def test_hyphenated_delegated_spelling_is_accepted(self):
+        self.journal(_dec(1, by="agent-delegated", reviewed="2026-12-21 — reopened (DEC-002)"))
+        self.assertEqual(self.run_check(), [])
+
+    def test_pending_from_an_earlier_sprint_is_low(self):
+        self.journal(_dec(1, status="pending", by="—"), _dec(2, status="pending", by="—", sprint=2))
+        self.status(2)
+        self.assertEqual(self.run_check(), [("LOW", "1 Gate(s) pending since an earlier sprint")])
+
+    def test_cli_exit_code_is_2_on_a_gate_answered_by_the_agent(self):
+        self.journal(_dec(1, by="agent"))
+        r = subprocess.run([sys.executable, "-B", str(TOOL), "--check", "decision-authorship", "--json"],
+                           capture_output=True, text=True, cwd=self.root)
+        out = json.loads(r.stdout)
+        self.assertEqual(out["checks"], ["decision-authorship"])
+        self.assertEqual(out["phase"], "Phase 1 deterministic (checks 1-18)")
+        self.assertEqual(r.returncode, 2)
 
 
 

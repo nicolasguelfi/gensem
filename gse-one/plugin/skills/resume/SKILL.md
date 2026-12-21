@@ -183,9 +183,17 @@ Sprint progress:
   ⚠ Alerts:     {list of active alerts}
 ```
 
+**If `.gse/decisions.md` holds entries with `Status: pending`** (Gates left without an answer — orchestrator — Gate Answer Invariant), append:
+
+```
+  Waiting for you: {N} decision(s) — {DEC-ids}
+```
+
 This is more precise than `status.yaml.last_activity` alone (which says "where we were" but not "where we're going"). For beginners, translate the activity names per P9 Adaptive Communication (e.g., `reqs` → "writing down what the app should do", `produce` → "building").
 
 ### Step 5 — Propose Next Action
+
+**Pending Gates first.** When the briefing listed decisions waiting for the user, present those that are due (no `Review trigger`, or a trigger that is true now) in one grouped Gate before proposing anything else.
 
 Determine the next action using, in priority order:
 1. **Primary — `.gse/plan.yaml.workflow.active`** if `plan.yaml` exists with `status: active`. The workflow's `active` field is the declarative source of truth for "what comes next" (see orchestrator Decision Tree). This is more reliable than inferring from `last_activity`.

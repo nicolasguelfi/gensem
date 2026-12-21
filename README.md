@@ -36,6 +36,7 @@ GSE-One (Generative Software Engineering One) is an AI engineering companion tha
 - **24 commands** covering the full SDLC — from onboarding (`/gse:hug`) to capitalization (`/gse:compound`)
 - **3 modes** — Micro, Lightweight, Full — auto-selected by complexity assessment, user-overridable
 - **Adaptive risk analysis** — 3-tier decision system (Auto / Inform / Gate) calibrated to user expertise, backed by 3-level guardrails (Soft / Hard / Emergency) for high-consequence actions
+- **Adjustable level of automation** — two separate settings: how many decisions come back to you (`decisions.tier_bias`, `decisions.always_gate`), and whether the agent may answer them (`decisions.delegate_gates: none | reversible | all`, off by default). A decision left to the agent is recorded with every option, is provisional and returns to you at delivery (`all` also hands over choices that are costly to reverse: a deliberate step out of governed decisions); a question without an answer stays pending — the agent never picks its own recommendation
 - **Unified backlog** — single task tracking with git state per-task
 - **Health dashboard, up to 8 dimensions (3 in Lightweight, off in Micro)** — generated HTML with radar chart, kanban, lifecycle checklist
 - **AI integrity guardrails** — confidence levels, verification gates, devil's advocate agent

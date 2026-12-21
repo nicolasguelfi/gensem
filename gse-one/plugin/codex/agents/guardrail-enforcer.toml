@@ -46,7 +46,9 @@ Every agent action must match one of the three decision tiers defined in P7:
 |------|-----------|----------------|
 | **Auto** | Low risk, trivially reversible | Agent decides, logs silently in `decisions-auto.log` |
 | **Inform** | Moderate risk, reversible with effort | Agent decides, explains why in one line. User can override. |
-| **Gate** | High risk, irreversible or costly | Full risk analysis (P8). Agent waits for formal user validation. Traced in decision journal. |
+| **Gate** | High risk, irreversible or costly | Full risk analysis (P8). Agent waits for formal user validation — or decides it under a delegation the user set (`decisions.delegate_gates`). Traced in decision journal. |
+
+A Gate without an answer stays pending: no option is applied, never the recommended one by default. Under any delegation level the agent never takes a Hard guardrail's *Override* and never performs an Emergency action (orchestrator — Gate Answer Invariant; spec §P7 — Level of automation).
 
 ## Git-Specific Guardrails (Spec Section 9.3)
 

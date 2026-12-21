@@ -419,6 +419,15 @@ Read `.gse/config.yaml` → `git.strategy`.
 3. Check for uncommitted changes in worktrees:
    If any → **Gate**: Commit / Stash / Discard / Discuss.
 
+#### Step 1.7 — Delegated Decisions Review
+
+Before any merge, list the DEC- entries of `.gse/decisions.md` with
+`Decided by: agent (delegated)` and no `Reviewed:` line. None → no question.
+Otherwise one grouped Gate, never delegated: Keep all / Reopen some / Discuss.
+A reopened decision becomes a pending Gate for the next sprint; the sprint
+being delivered is not modified (see §5.16 — Gate Answers: Pending and
+Delegated Gates, and deliver.md Step 1.7 — Delegated Decisions Review).
+
 #### Step 2 — Merge Feature Branches into Sprint Branch
 
 For each feature branch in the merge queue (ordered by dependency):
@@ -590,7 +599,7 @@ Git:
 
 Flags:
   --branches    Show all gse/* branches
-  --decisions   Show auto-decision log
+  --decisions   Show pending Gates, delegated decisions, recent decisions, auto-decision log
   --worktrees   Show detailed worktree info
 ````
 
@@ -1137,7 +1146,8 @@ After the standard quality review (the `[IMPL]` tier per spec §6.5), activate t
 
 The agent tracks a `consecutive_acceptances` counter in `.gse/status.yaml`:
 
-1. After each Gate decision:
+1. After each Gate decision answered by the user (a Gate decided under delegation or left
+   pending moves no counter — §5.16 — Gate Answers: Pending and Delegated Gates):
    - If user chose the recommended option without discussion: increment counter via
      `counters.py incr consecutive_acceptances` (see §5.18 — Integrity-counter helper;
      never hand-edit the YAML)
@@ -1274,6 +1284,7 @@ Evaluate states in order — the first matching row wins.
 | Compound done, no integrate | Continue LC03: INTEGRATE |
 | Compound and integrate done | Propose next sprint via `/gse:plan --strategic` (promotion rule increments the sprint counter; adopts the seeded `sprint-{NN+1}/` folder and shows `alignment.md` at Step 0.7, Inform) → LC01 |
 | Sprint stale (> `lifecycle.stale_sprint_sessions` sessions without progress) | Stale detection — *out-of-band check: evaluated on every invocation (per `/gse:go` Step 4 — Stale Sprint Detection), not as a row in the first-match-wins order above* |
+| A Gate is pending (`Status: pending` in `.gse/decisions.md`) and due | Present it first, in one grouped question — *out-of-band check: evaluated on every invocation, before the rows above (`/gse:go` Step 3 — Determine Next Action, "Pending Gates first")* |
 
 **Post-activity protocol:** after each activity completes, the orchestrator updates `.gse/plan.yaml` per the Sprint Plan Maintenance protocol (workflow transition, coherence evaluation, alerts by mode). See the orchestrator document for the full protocol.
 
@@ -1633,6 +1644,36 @@ The orchestrator detects user messages matching bug-report patterns ("doesn't wo
 - Evidence test requires a user action (e.g., "open the console and tell me what you see") → agent waits; no counter increment until the user responds and a patch is attempted.
 - No code-level finding → the devil-advocate returns at least one `[INFO] [AI-INTEGRITY] — External cause suspected` suggestion (environment, cache, network, permissions), handled like any finding: addressed (fixed, dismissed with a DEC-, or resolved by user input) before any further patch.
 
+**Gate Answers: Pending and Delegated Gates — Design Mechanics (spec §P4 — Human-in-the-Loop by Default, "No implicit consent"; spec §P7 — Level of automation; issue 37):**
+
+*The defect.* When the runtime cancelled a question (a run without a user), the agent took the recommended option, applied it and recorded `Decided by: agent`. Observed on 2026-12-20 on four activities (integration of project rules, pause commit, sprint selection, and again in four of five replays). The rule "silence is not consent" existed only in the specification and in a principle file that is not deployed; the text the agent reads did not carry it.
+
+*Two axes.* The number of Gates and the author of their answer are separate settings. Axis 1 (how many) is the existing set: `it_expertise`, `decision_involvement`, `decisions.tier_bias`, `decisions.always_gate`, `lifecycle.mode`. Axis 2 (who answers) is one new key, `decisions.delegate_gates: none | reversible | all`. `tier_bias: hands-off` and a delegation both reduce questions, with a different record: a decision lowered to Inform leaves one line and a closure summary; a delegated Gate keeps the Gate analysis, a full DEC- entry with every option, and a review by the user.
+
+*Single source of truth: `.gse/decisions.md`.* No state field is added. Three values of existing or new DEC- fields carry the mechanism:
+
+| Field | Value | Meaning | Writer | Readers |
+|-------|-------|---------|--------|---------|
+| `Status` | `pending` | Gate raised, no answer, nothing applied | any activity, through the orchestrator's Gate Answer Invariant | `/gse:go` Step 3 — Determine Next Action, `/gse:resume` Step 4 — Context Briefing and Step 5 — Propose Next Action, `/gse:pause` Step 4 — Report, `/gse:produce` Step 1.5 — Deferred-Decision Sweep (and `/gse:fix` through it), `/gse:review` Step 1 — Identify Review Scope, `/gse:plan --strategic` Step 0.5 — Previous Sprint Analysis, `/gse:status` (`--decisions`, Step 6.5 — Open Items), `project-audit.py` |
+| `Decided by` | `agent (delegated)` | Gate answered by the agent under a delegation | the activity that raised the Gate | `/gse:deliver` Step 1.7 — Delegated Decisions Review, `/gse:status`, devil-advocate checklist, `project-audit.py` |
+| `Reviewed` | `YYYY-MM-DD — kept \| reopened (DEC-NNN)` | The user saw the delegated decision | `/gse:deliver` Step 1.7 — Delegated Decisions Review | `/gse:status`, `project-audit.py` |
+
+The pending entries are found by one search (`grep -n '\*\*Status:\*\* pending' .gse/decisions.md`): the journal is not loaded for it. A pending entry with a `Review trigger` waits for its trigger; without one it is due as soon as the user can answer.
+
+*Unattended runs.* After one cancelled question the agent stops calling the question tool for the rest of the run and records the following Gates as pending: a cancelled tool call is not retried. With `delegate_gates: all`, such a run proceeds until a never-delegated Gate that everything depends on — by default the merge strategy, which is in `always_gate` — and stops there with the list of pending Gates and of delegated decisions.
+
+*Advance answers.* A replay of 2026-12-21 showed the same defect under another name: asked to "go through the delivery", the agent read the sentence as a standing instruction, took the recommended option of three Gates and recorded `Decided by: user`. The rule therefore states that an advance answer names the decision and the option; a general instruction to proceed answers no Gate.
+
+*Reopened decisions.* *Reopen* at the delivery review creates a new pending DEC- (`Review trigger: opening of sprint {NN+1}`, `derives_from` the delegated one). The delivered sprint is not modified. At the opening of the next sprint the user keeps the option or changes it; a change creates a pool TASK for the rework and marks the delegated entry `superseded`.
+
+*Levels and governance (boards t37b and t37c, 2026-12-21).* A Gate and a consequential decision are not the same set. What the method treats as consequential at every level is what is costly to reverse, what bears on security, and the never-delegated list. `reversible` delegates Gates outside that set: a mandate given by the user, recorded, revocable, not widened by the agent, whose decisions are provisional until the delivery review. `all` also delegates choices that are costly to reverse outside the never-delegated families: the user degrades the method on purpose, and the agent says so in one Inform line when asked to set the level. Two designs were set aside: removing `all` (users who want that autonomy would fall back on `tier_bias: hands-off`, which leaves a weaker record, or leave the method), and blocking the merge until the costly-to-reverse delegated decisions are reviewed (one more Hard stop, on a decision that is already implemented). A delegation that expires at each sprint was set aside too (one more choice per sprint for users who asked for fewer questions).
+
+*Who may set the key.* The user only. The agent writes it on an explicit request naming a level, records a DEC- with `Decided by: user`, never raises it on its own, and `/gse:integrate` never proposes a higher level. Changes under `decisions:`, `guardrails:` and `hooks:` are in the never-delegated list, so a delegation cannot widen itself.
+
+*What is a program and what is not.* The rule is carried by instructions in the orchestrator (full and condensed editions) and in the activities above. One program reads its trace: `project-audit.py` Check 18 — `decision-authorship` (§5.19 — `/gse:audit` — Project methodology audit). No hook prevents an agent from writing the key or a false author: this limit is stated in spec §P7 — Level of automation, "What is enforced".
+
+*Cost (Meta-4).* `none`: no question added; an unattended run stops at the first Gate everything depends on (before: it went on with the agent's own answer). With a delegation: one grouped question per sprint at delivery, only when at least one Gate was delegated.
+
 **Scope Reconciliation & Inform-Tier Summary — Design Mechanics (spec P6 Scope Reconciliation + P16 Inform-Tier Decisions Summary):**
 
 Two complementary closure mechanisms for creator activities. The first (Scope Reconciliation) detects *what* was delivered outside the plan; the second (Inform-Tier Summary) detects *how* the delivered work was shaped (micro-decisions). Both fire at the end of creator activities.
@@ -1673,7 +1714,7 @@ The first command gives the list of changed files (status: A/M/D/R). The second 
 
 **f. Execute the chosen option:**
 
-- **Option 1 (Accept as deliberate):** append a single grouped DEC-NNN to `docs/sprints/sprint-{NN}/decisions.md`:
+- **Option 1 (Accept as deliberate):** append a single grouped DEC-NNN to `.gse/decisions.md`:
   ```markdown
   ### DEC-{next_id} — Out-of-scope additions during {activity} (TASK-{ID})
   
@@ -1897,7 +1938,7 @@ At Step 0 of `/gse:assess`, `/gse:plan`, `/gse:reqs`, and `/gse:design`, the age
 For each resolved question, the agent:
 
 1. Updates the origin artefact's `## Open Questions` entry in place (sets `status: resolved`, fills `resolved_at`, `resolved_in`, `answer`, `answered_by`, `confidence`, `traces`).
-2. If the resolution is substantial (scope-shaping OR architectural OR otherwise judged non-trivial), creates a `DEC-NNN` entry in `docs/sprints/sprint-{NN}/decisions.md` with `traces.derives_from: [OQ-NNN]` and a short rationale.
+2. If the resolution is substantial (scope-shaping OR architectural OR otherwise judged non-trivial), creates a `DEC-NNN` entry in `.gse/decisions.md` with `traces.derives_from: [OQ-NNN]` and a short rationale.
 3. If the resolution has `impact: scope-shaping` AND the current sprint plan exists (`.gse/plan.yaml`), propagates the sizing delta: update affected TASK entries in `backlog.yaml`, and if the total exceeds the sprint budget, triggers a `/gse:plan --tactical` Gate.
 
 **Mode mapping to spec P7 tiers:**
@@ -2131,7 +2172,7 @@ compound:
 Closes the loop between `/gse:integrate` Axe 1 and `/gse:review` (issue #33: until 0.93.17 the key `review.custom_checks` was written without a decision and read by no activity).
 
 - **Schema:** `.gse/config.yaml → review.custom_checks`, a list of `{check, since_sprint, decision}` (section "Review" of `gse-one/src/templates/config.yaml`; default `[]`). `check` is one sentence a reviewer can verify on a diff; `decision` is the DEC- that accepted it.
-- **Writer:** `/gse:integrate` Step 1 — Axe 1: Project Integration. It builds the list of proposed changes read-only, presents them in one grouped Gate (Apply all / Choose / Skip / Discuss), writes only what was accepted and records one DEC- (`Type: behavioral`), also on Skip. No question when there is nothing to route. When no answer can be obtained (a run without a user, a question cancelled by the runtime), nothing is written and the proposals are reported as pending: the recommended option is never taken by default. The `hooks:` section is out of scope (human-only switches). `--dry-run` shows the list and stops.
+- **Writer:** `/gse:integrate` Step 1 — Axe 1: Project Integration. It builds the list of proposed changes read-only, presents them in one grouped Gate (Apply all / Choose / Skip / Discuss), writes only what was accepted and records one DEC- (`Type: behavioral`), also on Skip. No question when there is nothing to route. When no answer can be obtained (a run without a user, a question cancelled by the runtime), nothing is written to the configuration and the Gate is recorded as one pending DEC- listing the proposals (§5.16 — Gate Answers: Pending and Delegated Gates): the recommended option is never taken by default, and this Gate is never delegated. The `hooks:` section is out of scope (human-only switches). `--dry-run` shows the list and stops.
 - **Reader:** `/gse:review` Step 1 — Identify Review Scope, item 6. A non-empty list is handed to every reviewer and traced by a `Project checks applied: {N}` line at the top of `review.md`; a finding raised from a check carries `project check: DEC-NNN`.
 - **Reliability:** carried by instructions; no program verifies that a reviewer applied the checks.
 
@@ -2474,7 +2515,7 @@ Policy tests enforce **structural rules** on the codebase via static analysis. T
 At strategy definition time (Step 1 of `/gse:tests --strategy`), the agent scans:
 
 - `docs/sprints/sprint-{NN}/design.md` — specifically the *Architecture Overview*, *Component Diagram*, and *Shared State* sections (carried over by the consolidation; when the current sprint has no `design.md`, the latest one in `docs/sprints/` or `docs/archive/`). If layered architecture is documented (e.g., "domain layer / storage layer / UI layer") → propose a policy test enforcing the layering.
-- `docs/sprints/sprint-{NN}/decisions.md` — DEC- entries with architectural rules (e.g., "DEC-005: framework-free domain module") → propose a policy test enforcing the rule.
+- `.gse/decisions.md` — DEC- entries of the sprint with architectural rules (e.g., "DEC-005: framework-free domain module") → propose a policy test enforcing the rule.
 - `config.yaml → project.domain` — apply the baseline Policy percentage from the pyramid.
 
 Proposals are presented as Inform-tier suggestions with concrete tool recommendations for the project's language. The user accepts, adjusts, or declines. Each accepted policy test gets its own TST-NNN artefact with `level: policy` in its frontmatter.
@@ -2647,7 +2688,7 @@ Design pattern mirrors `plugin/tools/dashboard.py`:
 
 Each check is a pure function `check_<name>(id_counter) -> List[Finding]`. The `id_counter` is a mutable single-element list used as a counter box (ensures AUD-NNN allocation is monotonic across checks). IDs are allocation-time, not persistent across audits — stable within a single report, not between reports.
 
-Phase 1 ships 17 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3, RVW brackets, health nested), workflow coherence, git-state, sprint-freeze, intent, backlog-traces, coach-observations, open-questions, traceability, evidence-references. See `plugin/tools/project-audit.py` for the canonical list and implementation. Engine version `0.3.0` (v0.93.16). Check 2 skips retired REQs; existence checks (Check 3 required files, Check 9) ignore seeded files and folders.
+Phase 1 ships 18 checks covering: dashboard-freshness, test-evidence, file-structure, format (REQ H3, RVW brackets, health nested), workflow coherence, git-state, sprint-freeze, intent, backlog-traces, coach-observations, open-questions, traceability, evidence-references, decision-authorship. See `plugin/tools/project-audit.py` for the canonical list and implementation. Engine version `0.3.0` (v0.93.16). Check 2 skips retired REQs; existence checks (Check 3 required files, Check 9) ignore seeded files and folders.
 
 **Check 16 — `traceability`** (category `traceability`). Helpers: `_all_sprint_dirs()` (`docs/sprints/sprint-*` and `docs/archive/sprint-*`, merged and sorted by number), `_parse_reqs(path)` → `{id: {status, priority, feature, since, changed, supersedes, superseded_by, tests_waived, waiver_dec}}`, `_parse_tsts(path)` → `{tst_id: [req ids]}` over the three link forms of §3.4. The latest `reqs.md` is the one in the highest-numbered sprint dir that holds one (seeded included). Findings:
 
@@ -2663,14 +2704,25 @@ Performance target: < 2 s on 20 sprints × 50 REQs.
 
 **Check 17 — `evidence-references`** (category `evidence-references`, v0.93.16). Delegates to `evidence.py` `check(ROOT)`: a `campaign_ref` that names no file (neither in `docs/sprints/` nor in `docs/archive/`) and a `fixed_by_commit` unknown to git are HIGH; `pass`/`fail` evidence without `written_by: evidence.py` is one grouped LOW finding (TASKs of `/gse:task --quick` excepted). Outside a git repository the commits are not judged.
 
+**Check 18 — `decision-authorship`** (category `decision-authorship`, v0.93.37, engine 0.4.0). Helper: `_parse_decisions()` reads `.gse/decisions.md` and returns one record per `DEC-NNN` heading with its `Tier`, `Status`, `Sprint`, `Decided by` and `Reviewed` fields (HTML comments removed, bold markers and case ignored). The check exists because the property drifted: 104 of 208 decision records of the first cohort had no readable author, and an agent answered cancelled Gates by itself (issue 37).
+
+| Finding | Severity | Condition |
+|---------|----------|-----------|
+| Gate decided by the agent without delegation | HIGH | A `Tier: Gate` entry, not pending, whose `Decided by` is plain `agent`. One finding per entry. |
+| Decisions without a readable author | MEDIUM | Entries that are neither pending nor draft whose `Decided by` is missing or is not `user`, `agent` or `agent (delegated)`. One grouped finding. |
+| Delegated decisions never reviewed | MEDIUM | `Decided by: agent (delegated)` entries without a `Reviewed` line whose sprint is delivered (earlier than the current sprint, or the current one when `plan.yaml` is `completed`). One grouped finding. |
+| Gate pending since an earlier sprint | LOW | `Status: pending` entries whose sprint is earlier than the current one. One grouped finding. |
+
+The check reads what the journal records: a decision that was never recorded, or recorded with a false author, is out of its reach.
+
 #### Finding JSON schema
 
 ```json
 {
-  "audit_version": "0.3.0",
+  "audit_version": "0.4.0",
   "timestamp": "2026-04-22T14:30:00+00:00",
   "project_root": "/path/to/project",
-  "phase": "Phase 1 deterministic (checks 1-17)",
+  "phase": "Phase 1 deterministic (checks 1-18)",
   "findings": [
     {
       "id": "AUD-001",
@@ -2945,7 +2997,7 @@ The `marketplace.json` install path is `"plugin"` (not `"dist/claude"`), reflect
 ├── backlog.yaml                     # Unified work items (TASK) with git state per item
 ├── backlog-archive.yaml             # Delivered TASKs compacted out of backlog.yaml (orchestrator / compound)
 ├── sources.yaml                     # External source registry
-├── decisions.md                     # Decision journal (Inform + Gate tiers)
+├── decisions.md                     # Decision journal (Inform + Gate tiers; pending and delegated Gates)
 ├── decisions-auto.log               # Auto-tier decision log
 ├── deploy.json                      # Infrastructure state for /gse:deploy (phases, server, Coolify, applications)
 └── checkpoints/                     # Session checkpoints

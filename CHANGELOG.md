@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.39] - 2026-12-30
+
+### Changed
+- Changed the definition of spec §1.3 — GSE-One Overview and its glossary row: the process artefact is specialised for development by generative models.
+- Changed the same definition: human governance is a level of human control that is defined, managed and justified, exercised directly or through a recorded mandate.
+
 ## [0.93.38] - 2026-12-21
 
 ### Changed

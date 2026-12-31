@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers have the form MAJOR.MINOR.PATCH. Since 2026-11-23 every release increments the last number only, whatever it contains; the first two numbers move by an explicit decision of the maintainer.
 
+## [0.93.40] - 2026-12-31
+
+### Changed
+- Changed the parameters of `LICENSE` and `gse-one/LICENSE`: the licensor and copyright holder is Right-on-skill S.à r.l.
+- Changed the licensed work to "GSE-One 0.8.0 or later" and the contact address to the company's; the terms of the licence are unchanged.
+
 ## [0.93.39] - 2026-12-30
 
 ### Changed
